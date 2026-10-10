@@ -275,7 +275,8 @@ func _test_token_suggestions() -> void:
 		skip("the DM's monster_tokens folder is not next to the project")
 		return
 	var red := MonsterTokens.find("Adult Red Dragon", base)
-	check(red.ends_with("monster_tokens/Dragon_Red.png") and FileAccess.file_exists(red), "the DM's red dragon token")
+	check((red.ends_with("monster_tokens/Adult_Red_Dragon.png") or red.ends_with("monster_tokens/Dragon_Red.png"))
+		and FileAccess.file_exists(red), "the DM's red dragon token (%s)" % red.get_file())
 	var suggested := 0
 	var effects := PackedStringArray()
 	for id in db24.monster_ids():

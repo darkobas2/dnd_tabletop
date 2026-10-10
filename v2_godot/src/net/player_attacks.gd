@@ -1,0 +1,178 @@
+class_name PlayerAttacks
+extends RefCounted
+
+## A phone's attack (ROADMAP §6.4): the player picks one of the character's attacks (AttackMath.character_attacks) and a
+## visible creature; the table rolls the d20 against its AC (or the target's save) and the damage at once, so the roll is
+## never taken back. The damage then waits for the DM ("Ask me first") or lands at once ("attacks" policy). The phone
+## learns hit or miss and the damage, never the AC. A real d20 (and damage total) from the player is used as given.
+
+const MAX_DAMAGE := 999
+
+
+## {ok, t: "attack", target, target_name, key, name, kind, hit, crit, total, d20, damage, text, public, warnings} or a
+## refusal.
+static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
+	var enc: EncounterState = ctx.get("enc")
+	var c: CreatureState = ctx.get("creature")
+	if enc == null or c == null:
+		return PlayerActions.refuse("not_on_map")
+	if c.is_down():
+		return PlayerActions.refuse("cannot_attack")
+	var tid := PlayerActions.text_of(msg.get("target"))
+	var target := enc.get_creature(tid)
+	if target == null or not target.is_visible or target == c:
+		return PlayerActions.refuse("no_target")
+	if target.is_dead():
+		return PlayerActions.refuse("dead")
+	var rec: Dictionary = ctx.get("rec", {})
+	if rec.is_empty():
+		return PlayerActions.refuse("no_sheet")
+	var model := CharacterModel.new(rec)
+	var key := PlayerActions.text_of(msg.get("key"))
+	var o := {}
+	for x in AttackMath.character_attacks(model):
+		if str(x["key"]) == key:
+			o = x
+	if o.is_empty():
+		return PlayerActions.refuse("no_attack")
+	var dist := AttackMath.distance_ft(c, target)
+	var rr := AttackMath.in_range(o, dist)
+	if not rr["ok"]:
+		var r := PlayerActions.refuse("attack_range")
+		r["msg"] = "%s is %d ft away: %s." % [target.name, dist, rr["why"]]
+		return r
+	var warnings := PackedStringArray()
+	if enc.initiative.in_combat:
+		var active := enc.initiative.get_active()
+		if active != null and active != c and active.summoned_by != c.id:
+			warnings.append("not their turn")
+	if AttackMath.same_side(c, target):
+		warnings.append("%s is on their side" % target.name)
+	var rng: RandomNumberGenerator = ctx.get("rng")
+	var real_d20: Variant = PlayerActions._int_in(msg.get("d20"), 1, 20)
+	var real_dmg: Variant = PlayerActions._int_in(msg.get("damage"), 0, MAX_DAMAGE)
+	var a := {"ok": true, "t": "attack", "target": target.id, "target_name": target.name, "key": key, "name": o["name"],
+		"kind": o["kind"], "warnings": warnings, "manual": real_d20 != null}
+	if str(o["kind"]) == "save":
+		return _save_attack(a, o, target, rng, real_dmg)
+	var exh := model.exhaustion_effects()
+	var sit := AttackMath.situation(c, target, o, AttackMath.foes_of(enc, c), exh)
+	if str(sit["blocked"]) != "":
+		return PlayerActions.refuse("cannot_attack")
+	var asked := PlayerActions.text_of(msg.get("adv"))
+	var mode := AttackMath.combine(asked == "adv" or not (sit["adv"] as Array).is_empty(),
+		asked == "dis" or not (sit["dis"] as Array).is_empty())
+	var roll := AttackMath.roll_attack(o, target.ac, mode, rng, 0, int(exh.get("d20_penalty", 0)),
+		int(real_d20) if real_d20 != null else 0, bool(sit["auto_crit"]), AttackMath.crit_range(model))
+	var dmg := {"parts": [], "total": 0}
+	var after := {"total": 0, "notes": []}
+	if roll["hit"]:
+		dmg = AttackMath.roll_damage(o, roll["crit"], rng, "advantage" if mode == "adv" else "")
+		if real_dmg != null:
+			dmg["total"] = int(real_dmg)
+			for p: Dictionary in dmg["parts"]:
+				p["total"] = 0
+			if not (dmg["parts"] as Array).is_empty():
+				dmg["parts"][0]["total"] = int(real_dmg)
+		after = AttackMath.after_defenses(target, dmg["parts"], model.ruleset_id())
+	a["hit"] = roll["hit"]
+	a["crit"] = roll["crit"]
+	a["total"] = roll["total"]
+	a["d20"] = roll["d20"]
+	a["mode"] = mode
+	a["damage"] = int(after["total"])
+	a["types"] = _types(dmg)
+	var why := PackedStringArray()
+	for x: Variant in sit["adv"]:
+		why.append("▲ " + str(x))
+	for x: Variant in sit["dis"]:
+		why.append("▼ " + str(x))
+	a["text"] = AttackMath.result_text(o, target.name, roll, dmg, int(after["total"])) + \
+		(" (%s)" % ", ".join(after["notes"]) if not (after["notes"] as Array).is_empty() else "") + \
+		(" — %s" % ", ".join(why) if not why.is_empty() else "")
+	a["public"] = _public(o, target.name, roll, int(after["total"]), a["types"])
+	return a
+
+
+static func _save_attack(a: Dictionary, o: Dictionary, target: CreatureState, rng: RandomNumberGenerator,
+		real_dmg: Variant) -> Dictionary:
+	var sv: Dictionary = o["save"]
+	var s := AttackMath.roll_save(target, str(sv["ability"]), int(sv["dc"]), {}, rng)
+	var dmg := AttackMath.roll_damage(o, false, rng)
+	if real_dmg != null and not (dmg["parts"] as Array).is_empty():
+		dmg["parts"][0]["total"] = int(real_dmg)
+		dmg["total"] = int(real_dmg)
+	var full := int(AttackMath.after_defenses(target, dmg["parts"]).get("total", 0))
+	var amount := full
+	if bool(s["saved"]):
+		amount = floori(full / 2.0) if bool(sv.get("half", false)) else 0
+	a["hit"] = amount > 0
+	a["crit"] = false
+	a["total"] = int(s["total"])
+	a["d20"] = int(s["d20"])
+	a["damage"] = amount
+	a["types"] = _types(dmg)
+	a["saved"] = bool(s["saved"])
+	var verdict := "saves" if s["saved"] else "fails"
+	a["text"] = "%s: %s %s the DC %d %s save (%d) — %d %s damage" % [o["name"], target.name, verdict, int(sv["dc"]),
+		sv["ability"], int(s["total"]), amount, "/".join(a["types"])]
+	a["public"] = "%s: %s %s the save — %d %s damage" % [o["name"], target.name, verdict, amount, "/".join(a["types"])]
+	return a
+
+
+static func _types(dmg: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for p: Dictionary in dmg.get("parts", []):
+		if str(p.get("type", "")) != "" and not str(p["type"]) in out:
+			out.append(str(p["type"]))
+	return out
+
+
+## What everyone sees: the roll and hit or miss, never the AC.
+static func _public(o: Dictionary, target_name: String, roll: Dictionary, amount: int, types: PackedStringArray) -> String:
+	if not roll["hit"]:
+		return "%s at %s: %d — miss%s" % [o["name"], target_name, int(roll["total"]), " (natural 1)" if roll["fumble"] else ""]
+	return "%s at %s: %d — %s %d %s damage" % [o["name"], target_name, int(roll["total"]), "CRITICAL HIT!" if roll["crit"] else "hit,",
+		amount, "/".join(types)]
+
+
+## Before the DM's tap is applied: the target is still on the map and alive.
+static func recheck(ctx: Dictionary, a: Dictionary) -> Dictionary:
+	var enc: EncounterState = ctx.get("enc")
+	var t := enc.get_creature(str(a.get("target", ""))) if enc != null else null
+	if t == null:
+		var r := PlayerActions.refuse("no_target")
+		r["msg"] = "%s is no longer on the map." % a.get("target_name", "The target")
+		return r
+	if t.is_dead():
+		return PlayerActions.refuse("dead")
+	return a
+
+
+## Applies the damage to the target: {ok, undo, what}.
+static func apply(ctx: Dictionary, a: Dictionary) -> Dictionary:
+	var enc: EncounterState = ctx.get("enc")
+	var t := enc.get_creature(str(a.get("target", ""))) if enc != null else null
+	if t == null:
+		return PlayerActions.refuse("no_target")
+	var before := PlayerEdits._fields(t, PlayerEdits.HP_FIELDS)
+	var amount := int(a.get("damage", 0))
+	if amount > 0:
+		enc.damage(t.id, amount, bool(a.get("crit", false)))
+	return {"ok": true, "what": describe(a),
+		"undo": {"kind": "table", "creature": t.id, "before": before, "after": PlayerEdits._fields(t, PlayerEdits.HP_FIELDS)}}
+
+
+static func describe(a: Dictionary) -> String:
+	return "%d %s damage to %s (%s)" % [int(a.get("damage", 0)), "/".join(a.get("types", PackedStringArray())),
+		a.get("target_name", ""), a.get("name", "")]
+
+
+## The character's attacks for its phone: {key, name, kind, summary, reach, range, save}.
+static func sheet_part(model: CharacterModel) -> Array:
+	var out: Array = []
+	for o in AttackMath.character_attacks(model):
+		out.append({"key": o["key"], "name": o["name"], "kind": o["kind"], "summary": AttackMath.summary(o),
+			"reach": int(o.get("reach", 0)), "range": o.get("range", []), "note": str(o.get("note", "")),
+			"save": str((o.get("save", {}) as Dictionary).get("ability", "")), "mastery": str(o.get("mastery", ""))})
+	return out

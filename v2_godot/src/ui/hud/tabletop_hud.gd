@@ -55,6 +55,9 @@ const TM_ASK_ROLL := 41
 const TM_TURN_LEFT := 42
 const TM_TURN_RIGHT := 43
 const TM_FACE_SOUTH := 44
+## Token menu: "⚔ Attack…" (this creature attacks) and "⚔ <acting> attacks this…".
+const TM_ATTACK := 46
+const TM_ATTACKED := 47
 ## 3D: Q / E and the token menu turn a figure (Shift: the fine step), degrees.
 const TURN_STEP := 45.0
 const TURN_FINE := 15.0
@@ -319,6 +322,36 @@ func open_hp_dialog(creature_ids: Array, mode: StringName) -> void:
 	d.applied.connect(func(_m: StringName, summary: String) -> void: show_toast(summary, &"success"))
 	d.message.connect(show_toast)
 	_show_dialog(d)
+
+
+## [param attacker_id] attacks (the target preselected when given).
+func open_attack(attacker_id: String, target_id: String = "") -> AttackDialog:
+	var enc := Session.encounter
+	var who := enc.get_creature(attacker_id) if enc != null else null
+	if who == null:
+		return null
+	var d := AttackDialog.new()
+	d.open_for(enc, who, target_id, Session.spells.table_ruleset(), creature_record)
+	d.message.connect(show_toast)
+	d.resolved.connect(func(summary: String) -> void: show_toast(summary, &"success"))
+	_show_dialog(d)
+	return d
+
+
+## The character record of a creature on the table ({} for a monster or a creature without character).
+static func creature_record(c: CreatureState) -> Dictionary:
+	var cid := Session.characters.character_of(c.id) if c != null else ""
+	return Session.characters.record(cid) if cid != "" else {}
+
+
+## Who attacks from a creature's menu: the active creature in a fight, else the selected one.
+func acting_creature() -> CreatureState:
+	var enc := Session.encounter
+	if enc == null:
+		return null
+	if enc.initiative.in_combat and enc.initiative.get_active() != null:
+		return enc.initiative.get_active()
+	return enc.get_creature(selected_creature_id) if selected_creature_id != "" else null
 
 
 func open_creature_editor(creature_id: String) -> void:

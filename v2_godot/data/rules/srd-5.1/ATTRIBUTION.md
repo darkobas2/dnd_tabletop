@@ -16,3 +16,5 @@ The SRD text and numbers were taken from these datasets at pinned commits and ch
 The monster stat blocks (monsters.json) were read from the official SRD PDF (https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf, SHA-256 2504d2a0abb0a4d491a939be4f17910a2dde0312570ab8d208080225ccf0a1f0).
 
 The datasets' licence notices are in THIRD_PARTY_NOTICES.
+
+The weapons table (weapons.json) was entered by hand from the SRD's Weapons table: damage, properties, ranges.

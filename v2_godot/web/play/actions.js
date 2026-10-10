@@ -1,5 +1,5 @@
 "use strict";
-// The player's table actions: the turn bar (End turn, Ready, Delay; initiative and death saves when they are due), the
+// The player's table actions: the turn bar (Attack in a fight; End turn, Ready, Delay; initiative and death saves when they are due), the
 // DM's roll requests in the bar under the header, messages with the DM, and pings (a long press on the map).
 (function () {
   var A = window.App;
@@ -101,6 +101,11 @@
       }
       if (me.death_save === "due") {
         add(bar, button("primary", "💀 Death save", function () { A.openDeathSave(); }));
+        show = true;
+      }
+      // Off their turn (an opportunity attack) the sheet's Attacks card still opens it.
+      if (st && st.combat_started && me.my_turn && A.canAttack && A.canAttack()) {
+        add(bar, button("primary", "⚔ Attack", function () { A.openAttack(); }));
         show = true;
       }
       if (st && st.combat_started && me.my_turn && A.policy().turn !== "off") {

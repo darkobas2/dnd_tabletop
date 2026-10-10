@@ -1865,6 +1865,38 @@ keeping its place with a change waiting, toasts at the top over the level-up; no
 waiting Fireball and level-up that reach their seat only. `tools/capture/spell_phone_shots.gd` screenshots the DM's
 side.
 
+### 18.3 Attacks (DM dialog and phone)
+
+- **`AttackMath`** (`src/core/rules/attack_math.gd`, pure): attack options `{key, name, source, kind (melee|ranged|save),
+  bonus, reach, range [normal, long], damage [{dice, type, cond}], save {ability, dc, half}, area, recharge, count,
+  mastery, note}` from a stat block (`monster_attacks(m)`: actions and bonus actions with an attack roll or a save with
+  damage; `multiattack(m)` gives the count per attack) or a character (`character_attacks(model)`: the record's
+  `"weapons"` `[{id, bonus, name}]`, else the SRD weapons named in its equipment text (`weapons_in_text`, "+1 longsword"
+  keeps the bonus); versatile and thrown options, unarmed strike (monk die), ready attack or save cantrips with tier dice).
+  Weapon proficiency from the class's `weapons` categories, the 2014 single weapons (`PROF_2014`) and the 2024 monk /
+  rogue martial weapons by property. `monster_of(c)`: the creature's stat block link, else one named like it ("Goblin 3"
+  → 2024 Goblin Warrior, then the 2014 Goblin). `distance_ft` (nearest squares, diagonals 5 ft), `in_range` (reach, long
+  range = Disadvantage), `situation(attacker, target, o, foes, exhaustion)` (conditions on both sides, Prone near/far,
+  a foe within 5 ft of a ranged attacker, auto-crit on Paralyzed/Unconscious within 5 ft, `blocked` when incapacitated),
+  `roll_attack(o, ac, mode, rng, cover, penalty, d20, auto_crit, crit_min)` (natural 20/1, a real d20),
+  `roll_damage(o, crit, rng, with_cond)` (critical dice doubled via `crit_dice`; "if the attack roll had Advantage"
+  parts with Advantage), `after_defenses(target, parts)` (stat block resistances, immunities, vulnerabilities; Petrified),
+  `roll_save(target, ability, dc, rec)` (auto-fail STR/DEX when paralyzed etc.), `crit_range(model)` (Champion).
+  Weapons: `data/rules/<ruleset>/weapons.json` (`RulesDB.weapon(id)`, `weapon_ids()`; custom files may add `weapons`).
+- **`AttackDialog`** (`src/ui/dialogs/attack_dialog.gd`): `TabletopHUD.open_attack(attacker_id, target_id := "")` from
+  the token menu (⚔ Attack… on any creature; ⚔ <acting> attacks <this>… with `acting_creature()` = the active creature
+  in a fight, else the selected one). Attack, target (nearest first, out of reach marked), mode preset from
+  `situation` with the reasons, cover, the Multiattack count, 🎲 Roll, the damage (editable), Apply = one `attack` log
+  line + `EncounterState.damage` (rolls first when nothing was rolled). A save action ticks the foes within its area
+  size and rolls each one's save. The sheet's Combat tab lists the attacks and edits the weapons (magic bonus).
+- **Phone** (`PlayerAttacks`, `web/play/attack.js`): `{t: "attack", key, target, adv?, d20?, damage?}` →
+  `PlayerDesk.attack`: checked (on the map, the target visible, the attack on the sheet, in reach), rolled at once and
+  logged (`attack`, vs AC) and told to everyone as an `attack` event without the AC; the ack carries `{hit, crit, text,
+  waiting, pid}`. Damage on a hit follows the seat's `attacks` policy (default approve: a proposal the DM approves —
+  `PlayerAttacks.recheck`, not a re-roll —, apply with Undo, or off). The sheet's `attacks` list feeds ⚔ Attack in the
+  turn bar on the player's turn and the sheet's Attacks card (any time: opportunity attacks). Tests: `tests/test_attacks.gd`, `tests/ui/test_attack_dialog.gd`,
+  `tests/net/test_phone_attacks.gd`.
+
 ## 19. Campaigns (`BASE/campaigns`, ROADMAP §4 B1 and §8)
 
 An adventure the DM owns, hosted chapter by chapter: `BASE/campaigns/<Campaign>/<NN Chapter>/<NN Encounter>/` holds the

@@ -44,13 +44,13 @@ const CLOSE_TOO_MANY := 4029
 const CLOSE_ABUSE := 1008
 
 const FEATURES: PackedStringArray = ["move", "roll", "sheet", "edit", "turn", "requests", "ping", "whisper", "claim", "portrait",
-	"cast", "levelup"]
+	"cast", "levelup", "attack"]
 ## What each action may do per socket and second (burst): pings, whispers (10 a minute), photo chunks.
 const PING_RATE := [1.0, 3.0]
 const WHISPER_RATE := [10.0 / 60.0, 5.0]
 const UPLOAD_RATE := [20.0, 40.0]
 const SEAT_ACTIONS: PackedStringArray = ["move", "roll", "hp", "condition", "resource", "sheet", "end_turn", "cancel", "ping",
-	"whisper", "upload", "portrait", "portrait_answer", "cast", "prepare", "levelup", "levelup_plan", "table_pick"]
+	"whisper", "upload", "portrait", "portrait_answer", "cast", "prepare", "levelup", "levelup_plan", "table_pick", "attack"]
 
 var server: PlayerHttpServer
 var seats: SeatRegistry
@@ -639,11 +639,11 @@ func _action(c: PlayerHttpServer.Conn, msg: Dictionary) -> void:
 			_ack(c, n, {"ok": false, "code": "duplicate", "msg": "Already handled."})
 			return
 	var res := {}
-	var limit: Variant = {"roll": "rolls", "ping": "pings", "whisper": "whispers"}.get(t)
+	var limit: Variant = {"roll": "rolls", "attack": "rolls", "ping": "pings", "whisper": "whispers"}.get(t)
 	if limit != null and not (d[limit] as TokenBucket).take():
 		_strike(c)
-		res = {"ok": false, "code": "rate_limited", "msg": "Too many %s; wait a moment." % {"roll": "rolls", "ping": "pings",
-			"whisper": "messages"}[t]}
+		res = {"ok": false, "code": "rate_limited", "msg": "Too many %s; wait a moment." % {"roll": "rolls", "attack": "attacks",
+			"ping": "pings", "whisper": "messages"}[t]}
 	# A request can always be taken back, and a photo always withdrawn (the consent screen promises it).
 	elif paused and not t in ["cancel", "portrait_answer"]:
 		res = PlayerActions.refuse("paused")
@@ -656,6 +656,8 @@ func _action(c: PlayerHttpServer.Conn, msg: Dictionary) -> void:
 				res = _move(seat, msg)
 			"roll":
 				res = desk.roll(seat, msg)
+			"attack":
+				res = desk.attack(seat, msg)
 			"ping":
 				res = desk.ping(seat, msg)
 			"whisper":
@@ -828,7 +830,7 @@ func _ack(c: PlayerHttpServer.Conn, n: int, res: Dictionary) -> String:
 	if str(res.get("code", "")) != "":
 		a["code"] = res["code"]
 		a["msg"] = str(res.get("msg", ""))
-	for k: String in ["pid", "current", "current_rev", "plan"]:
+	for k: String in ["pid", "current", "current_rev", "plan", "hit", "crit", "text", "waiting"]:
 		if res.has(k):
 			a[k] = res[k]
 	var text := JSON.stringify(a)

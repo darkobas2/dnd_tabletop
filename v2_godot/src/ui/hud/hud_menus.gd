@@ -26,6 +26,11 @@ static func fill_token_menu(hud: TabletopHUD, m: PopupMenu, c: CreatureState) ->
 	m.add_item("🎯 Set HP…", TabletopHUD.TM_SET_HP_DLG)
 	m.add_item("🛡 Temp HP…", TabletopHUD.TM_TEMP_HP_DLG)
 	hud.menu_sep(m)
+	var acting := hud.acting_creature()
+	if acting != null and acting != c and not acting.is_dead():
+		m.add_item("⚔ %s attacks %s…" % [acting.name, c.name], TabletopHUD.TM_ATTACKED)
+	m.add_item("⚔ Attack…", TabletopHUD.TM_ATTACK)
+	m.set_item_tooltip(m.item_count - 1, "%s attacks: its stat block's or character's attacks, rolled against a target's AC" % c.name)
 	var conds := PopupMenu.new()
 	conds.name = "Conditions"
 	conds.hide_on_checkable_item_selection = false
@@ -129,6 +134,11 @@ static func handle_token(id: int, hud: TabletopHUD, creature_id: String) -> void
 		TabletopHUD.TM_HEAL_DLG: hud.open_hp_dialog([creature_id], &"heal")
 		TabletopHUD.TM_SET_HP_DLG: hud.open_hp_dialog([creature_id], &"set")
 		TabletopHUD.TM_TEMP_HP_DLG: hud.open_hp_dialog([creature_id], &"temp")
+		TabletopHUD.TM_ATTACK: hud.open_attack(creature_id)
+		TabletopHUD.TM_ATTACKED:
+			var acting := hud.acting_creature()
+			if acting != null:
+				hud.open_attack(acting.id, creature_id)
 		TabletopHUD.TM_DEATH_SUCCESS: enc.death_save_success(creature_id)
 		TabletopHUD.TM_DEATH_FAILURE: enc.death_save_failure(creature_id)
 		TabletopHUD.TM_DEATH_ROLL:

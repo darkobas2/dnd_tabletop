@@ -7,7 +7,7 @@ const DATA_DIR := "res://data/rules"
 const DEFAULT_RULESET := "srd-5.2.1"
 const CUSTOM_FOLDER := "_rules_custom"
 ## Custom files may use "races" for species.
-const KINDS := ["classes", "subclasses", "features", "spells", "species", "backgrounds", "feats"]
+const KINDS := ["classes", "subclasses", "features", "spells", "species", "backgrounds", "feats", "weapons"]
 const ABILITIES := ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
 
 var id := ""
@@ -21,6 +21,7 @@ var spells: Dictionary = {}
 var species: Dictionary = {}
 var backgrounds: Dictionary = {}
 var feats: Dictionary = {}
+var weapons: Dictionary = {}
 var custom_files := PackedStringArray()
 ## Load problems (missing files, bad JSON, bad custom records); never fatal.
 var errors := PackedStringArray()
@@ -101,6 +102,14 @@ func feature(feature_id: String) -> Dictionary:
 
 func spell(spell_id: String) -> Dictionary:
 	return spells.get(spell_id, {})
+
+
+func weapon(weapon_id: String) -> Dictionary:
+	return weapons.get(weapon_id, {})
+
+
+func weapon_ids() -> PackedStringArray:
+	return PackedStringArray(_order.get("weapons", []))
 
 
 func spell_ids() -> PackedStringArray:

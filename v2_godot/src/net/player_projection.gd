@@ -147,6 +147,7 @@ static func sheet(rec: Dictionary) -> Dictionary:
 		"levelup_rev": PlayerLevelUp.rev(rec), "levels_available": Advancement.levels_available(rec, m), "at_max": LevelUp.at_max_level(m),
 	}
 	out.merge(PlayerSpells.sheet_part(rec, m))
+	out["attacks"] = PlayerAttacks.sheet_part(m)
 	return out
 
 

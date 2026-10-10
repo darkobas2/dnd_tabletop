@@ -1,0 +1,155 @@
+"use strict";
+// Attacks from the phone: "⚔ Attack" in the turn bar on the player's turn (and the sheet's Attacks card) picks one of the
+// character's attacks, then a creature on the map (nearest first; out of reach greyed), Advantage or Disadvantage and
+// optionally the real dice. The table rolls against the target's AC; everyone sees hit or miss, the DM applies the
+// damage (or it lands at once, as the DM set it).
+(function () {
+  var A = window.App;
+  if (!A) return;
+  var S = A.S, el = A.el, add = A.add, button = A.button, card = A.card;
+  var FEET = 5;
+  var pick = { key: "", target: "", adv: "" };
+
+  function attacks() { return A.sheet().attacks || []; }
+  function allowed() { return (A.policy().attacks || "off") !== "off"; }
+
+  function canAttack() {
+    var me = S.me, c = A.character();
+    return !A.TV && !!me && me.on_map && !me.locked && !!c && c.hp > 0 && allowed() && attacks().length > 0;
+  }
+  A.canAttack = canAttack;
+
+  function myCreature() {
+    var id = S.me ? S.me.creature_id : null;
+    var list = (S.state && S.state.creatures) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function cells(c) {
+    var n = Math.max(1, Math.round(c.footprint || 1)), p = c.position || [0, 0], out = [];
+    for (var x = 0; x < n; x++) for (var y = 0; y < n; y++) out.push([p[0] + x, p[1] + y]);
+    return out;
+  }
+
+  // Feet between the nearest squares (diagonals 5 ft, as reach counts them).
+  function distance(a, b) {
+    var best = 1e9;
+    cells(a).forEach(function (p) {
+      cells(b).forEach(function (q) { best = Math.min(best, Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]))); });
+    });
+    return best * FEET;
+  }
+
+  function reachOf(o, d) {
+    if (o.kind === "melee") {
+      var r = Math.max(FEET, o.reach || FEET);
+      return d <= r ? "" : "out of reach (" + r + " ft)";
+    }
+    var rg = o.range || [];
+    if (!rg.length) return "";
+    var far = rg[rg.length - 1];
+    if (d > far) return "out of range (" + far + " ft)";
+    if (d > rg[0]) return "long range: Disadvantage";
+    return "";
+  }
+
+  function friendly(c) { return !!(c && (c.is_player || c.summoned_by || c.ally)); }
+
+  function openAttack(key) {
+    if (!canAttack()) return;
+    var list = attacks();
+    if (typeof key === "string" && key) pick.key = key;
+    if (!list.some(function (o) { return o.key === pick.key; })) pick.key = list[0].key;
+    render();
+  }
+  A.openAttack = openAttack;
+
+  function render() {
+    var panel = A.openSheet("⚔ Attack", "attack");
+    var me = myCreature();
+    var c1 = card(panel, "With");
+    attacks().forEach(function (o) {
+      var b = add(c1, button("rowbtn spellrow" + (o.key === pick.key ? " on" : ""), null, function () { pick.key = o.key; render(); }));
+      add(b, el("span", "lbl", (o.key === pick.key ? "● " : "") + o.name));
+      add(b, el("span", "src", o.summary + (o.note ? " · " + o.note : "")));
+    });
+    var o = attacks().filter(function (x) { return x.key === pick.key; })[0];
+    if (!o) return;
+    var c2 = card(panel, o.kind === "save" ? "Who must save" : "Target");
+    var others = ((S.state && S.state.creatures) || []).filter(function (c) { return !me || c.id !== me.id; });
+    if (me) others.sort(function (a, b) {
+      var d = distance(me, a) - distance(me, b);
+      return d !== 0 ? d : (friendly(a) ? 1 : 0) - (friendly(b) ? 1 : 0);
+    });
+    if (!others.length) add(c2, el("p", "muted", "Nobody else is on the map."));
+    if (!others.some(function (c) { return c.id === pick.target; })) {
+      var first = others.filter(function (c) { return !friendly(c) && (!me || !reachOf(o, distance(me, c)) || reachOf(o, distance(me, c)).indexOf("long") === 0); })[0];
+      pick.target = first ? first.id : "";
+    }
+    others.forEach(function (c) {
+      var d = me ? distance(me, c) : 0;
+      var why = me ? reachOf(o, d) : "";
+      var out = why !== "" && why.indexOf("long") !== 0;
+      var b = add(c2, button("rowbtn spellrow" + (out ? " dim" : "") + (c.id === pick.target ? " on" : ""), null, function () {
+        pick.target = c.id;
+        render();
+      }));
+      add(b, el("span", "lbl", (c.id === pick.target ? "● " : "") + c.name + (friendly(c) ? " (ally)" : "")));
+      add(b, el("span", "src", d + " ft" + (why ? " · " + why : "")));
+    });
+    if (o.kind !== "save") {
+      var c3 = card(panel, "Roll");
+      A.segment(c3, [["", "Normal"], ["adv", "▲ Advantage"], ["dis", "▼ Disadvantage"]], pick.adv, function (v) { pick.adv = v; });
+      add(c3, el("p", "muted", "The table adds what your conditions and the range give (Prone, Poisoned, long range…)."));
+    }
+    var go = add(panel, button("primary", "⚔ Attack!", function () { send({}); }));
+    go.style.width = "100%";
+    go.style.marginTop = "10px";
+    var phys = add(panel, el("div", "row"));
+    var d20 = add(phys, el("input", "grow"));
+    d20.type = "number"; d20.inputMode = "numeric"; d20.min = "1"; d20.max = "20";
+    d20.placeholder = o.kind === "save" ? "Real damage dice total" : "Real d20 (kept die)";
+    var dmg = null;
+    if (o.kind !== "save") {
+      dmg = add(phys, el("input", "grow"));
+      dmg.type = "number"; dmg.inputMode = "numeric"; dmg.min = "0"; dmg.max = "999";
+      dmg.placeholder = "Real damage total";
+    }
+    add(phys, button("ghost", "Send", function () {
+      var extra = {};
+      var v = parseInt(d20.value, 10);
+      if (o.kind === "save") {
+        if (!(v >= 0)) { A.toast("Type the damage your dice show.", "warn"); return; }
+        extra.damage = v;
+      } else {
+        if (!(v >= 1 && v <= 20)) { A.toast("Type the number the d20 shows (1–20).", "warn"); return; }
+        extra.d20 = v;
+        var w = parseInt(dmg.value, 10);
+        if (w >= 0) extra.damage = w;
+      }
+      send(extra);
+    }));
+  }
+
+  function send(extra) {
+    if (!pick.target) { A.toast("Pick a target.", "warn"); return; }
+    var msg = { t: "attack", key: pick.key, target: pick.target, adv: pick.adv, cb: function (a) {
+      if (a.ok) {
+        A.toast(a.text + (a.waiting ? " — the DM applies it" : ""), a.crit ? "good" : (a.hit ? "" : "warn"), 6000);
+        A.vibrate(a.hit ? [40, 40, 40] : 40);
+      }
+      return false;
+    } };
+    for (var k in extra) msg[k] = extra[k];
+    A.act(msg);
+    A.closeSheet();
+  }
+
+  // Everyone else hears about it; the attacker's own answer comes with the ack.
+  A.on("event", function (ev, fresh) {
+    if (ev.kind !== "attack" || !fresh) return;
+    if (ev.by && ev.by.seat === A.mySeat()) return;
+    A.toast("⚔ " + ev.text, ev.crit ? "good" : "", A.TV ? 6000 : 4000);
+  });
+})();

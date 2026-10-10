@@ -152,7 +152,10 @@ func _test_keyer() -> void:
 	var refused := PortraitKeyer.key_out(busy)
 	check(not refused["ok"] and str(refused["error"]).contains("not one flat colour"), "a busy background is refused (generate again)")
 	check(not PortraitKeyer.key_out(Image.create(8, 8, false, Image.FORMAT_RGB8))["ok"] and not PortraitKeyer.key_out(null)["ok"], "tiny or no image")
-	var art_path := asset_file("player_sprites/Human_Fighter.png")
+	# The library's art lost its white sticker rim (BASE/_token_originals keeps the art as it came, rim and all).
+	var art_path := asset_file("_token_originals/player_sprites/Human_Fighter.png")
+	if not FileAccess.file_exists(art_path):
+		art_path = asset_file("player_sprites/Human_Fighter.png")
 	if FileAccess.file_exists(art_path):
 		var art := Image.load_from_file(art_path)
 		var c := Fx.composite(art, 512, PortraitPrompts.KEY_GREEN)

@@ -7,20 +7,21 @@ const APPLY := "apply"
 const APPROVE := "approve"
 const OFF := "off"
 ## Damage and healing, and ending a condition the table set, wait for the DM's tap; the rest applies at once and the DM
-## can undo it. Death saves apply on the creature's own turn in a fight; out of a fight the DM confirms each one. A spell
+## can undo it. An attack is rolled at once; its damage waits for the DM's tap. Death saves apply on the creature's own turn in a fight; out of a fight the DM confirms each one. A spell
 ## is cast once the DM accepts it (an aimed area always waits for the DM), a level-up only with the DM's approval (D20).
 const DEFAULTS := {"hp": APPROVE, "temp_hp": APPLY, "conditions": APPLY, "conditions_dm": APPROVE, "resources": APPLY,
-	"notes": APPLY, "turn": APPLY, "death_saves": APPLY, "cast": APPROVE, "prepared": APPLY, "levelup": APPROVE}
+	"notes": APPLY, "turn": APPLY, "death_saves": APPLY, "cast": APPROVE, "prepared": APPLY, "levelup": APPROVE, "attacks": APPROVE}
 const MODES := {
 	"hp": [APPROVE, APPLY, OFF], "temp_hp": [APPLY, APPROVE, OFF], "conditions": [APPLY, APPROVE, OFF],
 	"conditions_dm": [APPROVE, APPLY, OFF], "resources": [APPLY, APPROVE, OFF], "notes": [APPLY, OFF], "turn": [APPLY, OFF],
 	"death_saves": [APPLY, APPROVE, OFF], "cast": [APPROVE, APPLY, OFF], "prepared": [APPLY, APPROVE, OFF],
-	"levelup": [APPROVE, OFF],
+	"levelup": [APPROVE, OFF], "attacks": [APPROVE, APPLY, OFF],
 }
 const LABELS := {"hp": "Damage and healing", "temp_hp": "Temporary HP", "conditions": "Conditions",
 	"conditions_dm": "End conditions you set", "resources": "Spell slots, Hit Point Dice, resources",
 	"notes": "Notes and equipment", "turn": "End turn, Ready, Delay", "death_saves": "Death saves on their turn",
-	"cast": "Casting spells", "prepared": "Prepared spells", "levelup": "Level-ups"}
+	"cast": "Casting spells", "prepared": "Prepared spells", "levelup": "Level-ups",
+	"attacks": "Damage of their attacks"}
 const MODE_LABELS := {APPLY: "Apply at once (you can undo)", APPROVE: "Ask me first", OFF: "Not from the phone"}
 
 

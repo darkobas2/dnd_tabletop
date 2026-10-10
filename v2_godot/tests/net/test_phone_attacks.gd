@@ -1,0 +1,222 @@
+extends "res://tests/lib/assertions.gd"
+
+## Attacks from the phone over raw sockets: the sheet's attacks, /app/attack.js, an attack rolled at once (everyone hears
+## hit or miss, never the AC) whose damage waits for the DM, approve and undo, a miss, the "apply" policy, refusals
+## (out of reach, a hidden target, an unknown attack, the policy off) and a save cantrip (Sacred Flame).
+## Run: godot --headless --path . -s res://tests/net/test_phone_attacks.gd
+
+const Fixture := preload("res://tests/launcher/fixture_builder.gd")
+const TcpProbe := preload("res://tests/net/tcp_probe.gd")
+const V2 := preload("res://tests/net/v2_client.gd")
+const MAP := "Forest/Witchs Herbgarden - 32x22.jpg"
+const PORT := 18957
+
+var S: Node
+var PV: Node
+var base := ""
+var ids := {}
+var goblin: CreatureState
+var _did := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	reset_sandbox()
+	S = root.get_node("Session")
+	PV = root.get_node("PlayerView")
+	_setup()
+	await _test_sheet()
+	await _test_attack_waits()
+	await _test_miss_and_apply()
+	await _test_refusals()
+	await _test_save_cantrip()
+	PV.stop()
+	S.end_encounter()
+	ConfigManager.base_dir_override = ""
+	reset_sandbox()
+	finish()
+
+
+func _setup() -> void:
+	base = Fixture.build(self, "attacks", false)
+	var lib := base.path_join("map_library")
+	ConfigManager.base_dir_override = base
+	S.load_settings(base.path_join("settings.cfg"))
+	S.set_setting("grid_autodetect", false)
+	PV.seats.path = base.path_join("player_seats.json")
+	var db := RulesDB.load_ruleset("srd-5.2.1")
+	var brak := CharacterBuilder.build(CharacterStore.new_id(), {"name": "Brak", "player": "Ana", "sprite": "Elf_Cleric2.png",
+		"species": "human", "background": "soldier", "class": "fighter", "level": 3,
+		"scores": {"STR": 16, "DEX": 14, "CON": 14, "INT": 8, "WIS": 12, "CHA": 10}}, db)
+	brak["equipment"] = "Chain mail, longsword, shield, longbow and 20 arrows"
+	ids["brak"] = _create(brak)
+	var tova := CharacterBuilder.build(CharacterStore.new_id(), {"name": "Tova", "player": "Bo", "sprite": "Aasimar_Cleric.png",
+		"species": "human", "background": "acolyte", "class": "cleric", "level": 5,
+		"scores": {"STR": 10, "DEX": 12, "CON": 14, "INT": 10, "WIS": 16, "CHA": 13}}, db)
+	tova["spells"] = {"cleric": {"cantrips": ["sacred-flame", "guidance"], "prepared": ["healing-word"]}}
+	ids["tova"] = _create(tova)
+	CharacterStore.adopt_party(lib)
+	S.start_encounter(lib.path_join(MAP), Vector2i.ZERO)
+	S.resolve_character_edits(false)
+	S.set_map_pixel_size(Vector2(795, 555))
+	S.encounter.end_combat()
+	check(PV.start(PORT) == OK, "the player view runs")
+	_pc("brak").position = Vector2i(4, 4)
+	_pc("tova").position = Vector2i(2, 8)
+	goblin = CreatureState.from_dict(MonsterFields.creature_fields(db.monster("goblin-warrior"), "srd-5.2.1"))
+	goblin.position = Vector2i(5, 4)
+	goblin.hp = 40
+	goblin.hp_max = 40
+	S.encounter.add_creature(goblin)
+
+
+func _create(rec: Dictionary) -> String:
+	rec["state"]["updated"] = CharacterStore.now_iso()
+	return str(CharacterStore.create(rec).get("id", ""))
+
+
+func _pc(key: String) -> CreatureState:
+	return S.characters.creature_for(ids[key])
+
+
+func _seat(key: String) -> String:
+	return str(PV.seats.seat_for_character(ids[key]).get("id", ""))
+
+
+func _phone(key: String) -> RefCounted:
+	_did += 1
+	var c := V2.new(self)
+	await c.open(PV.get_port())
+	c.hello({"mode": "player", "k": str(PV.seats.get_seat(_seat(key))["token"]), "inst": "%016x" % (0x9000 + _did),
+		"did": "%016x" % (0xa000 + _did), "dev": "test phone"})
+	await c.wait_type("me")
+	return c
+
+
+func _me(c: RefCounted) -> Dictionary:
+	var list: Array = c.of_type("me", 0)
+	return list[-1] if not list.is_empty() else {}
+
+
+func _act(c: RefCounted, msg: Dictionary) -> Dictionary:
+	var mark: int = c.got.size()
+	var n: int = c.act(msg)
+	return await c.wait_ack(n, mark)
+
+
+func _fetch(path: String) -> Dictionary:
+	var p := TcpProbe.new(self)
+	await p.connect_to(PV.get_port())
+	var r: Dictionary = await p.request("GET", path, {"Host": "127.0.0.1:%d" % PV.get_port()})
+	p.close()
+	return r
+
+
+func _attack_logs() -> Array:
+	return S.encounter.log.get_entries().filter(func(e: Dictionary) -> bool: return str(e["type"]) == "attack")
+
+
+func _key(c: RefCounted, name: String) -> String:
+	for a: Dictionary in _me(c).get("character", {}).get("sheet", {}).get("attacks", []):
+		if str(a["name"]) == name:
+			return str(a["key"])
+	return ""
+
+
+func _test_sheet() -> void:
+	section("the sheet's attacks")
+	var page := ((await _fetch("/play"))["body"] as PackedByteArray).get_string_from_utf8()
+	check(page.contains("/app/attack.js?v=") and page.find("/app/actions.js") < page.find("/app/attack.js"), "/play loads attack.js after actions.js")
+	var js: Dictionary = await _fetch("/app/attack.js")
+	var text := (js.get("body", PackedByteArray()) as PackedByteArray).get_string_from_utf8()
+	check(js.get("status") == 200 and js["body"] == FileAccess.get_file_as_bytes("res://web/play/attack.js"), "/app/attack.js is served")
+	for sink in ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"]:
+		check(not text.contains(sink), "no %s in attack.js" % sink)
+	var c: RefCounted = await _phone("brak")
+	var names := (_me(c)["character"]["sheet"]["attacks"] as Array).map(func(a: Dictionary) -> String: return a["name"])
+	check("Longsword" in names and "Longsword (two-handed)" in names and "Longbow" in names and "Unarmed Strike" in names,
+		"Brak's attacks from the equipment text: %s" % ", ".join(names))
+	var welcome: Array = c.of_type("welcome", 0)
+	check(not welcome.is_empty() and welcome[0]["policy"]["attacks"] == "approve" and "attack" in welcome[0]["features"],
+		"policy: attacks wait for the DM; the feature is announced")
+	c.close()
+
+
+func _test_attack_waits() -> void:
+	section("an attack waits for the DM")
+	var c: RefCounted = await _phone("brak")
+	var other: RefCounted = await _phone("tova")
+	var mark: int = other.got.size()
+	var logs := _attack_logs().size()
+	var hp := goblin.hp
+	var ack := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id, "d20": 20})
+	check(ack.get("ok") == true and ack.get("hit") == true and ack.get("crit") == true and ack.get("waiting") == true,
+		"a natural 20: a critical hit, the damage waits (%s)" % str(ack))
+	check(not str(ack.get("text", "")).contains("AC"), "the phone hears no AC: %s" % ack.get("text", ""))
+	var ev: Dictionary = await other.wait_for(func(m: Dictionary) -> bool: return m.get("t") == "event" and m.get("kind") == "attack", mark, 3000)
+	check(str(ev.get("text", "")).begins_with("Brak — Longsword at %s" % goblin.name), "the others hear it: %s" % ev.get("text", ""))
+	check(_attack_logs().size() == logs + 1 and str(_attack_logs()[-1]["text"]).contains("vs AC"), "the DM's log has the roll vs AC")
+	check(goblin.hp == hp, "no damage yet")
+	var waiting: Array = PV.requests.waiting()
+	check(waiting.size() == 1 and str(waiting[0]["text"]).contains("damage to %s" % goblin.name), "the DM's list: %s" % (waiting[0]["text"] if waiting.size() else ""))
+	var r: Dictionary = PV.requests.approve(str(ack["pid"]))
+	var dmg := hp - goblin.hp
+	check(r.get("ok") == true and dmg >= 5, "approved: %d damage (1d8 twice + 3)" % dmg)
+	var ch: Array = PV.requests.changes(_seat("brak"))
+	var u: Dictionary = PV.requests.undo(str(ch[0]["uid"]))
+	check(u.get("ok") == true and goblin.hp == hp, "undo gives the HP back")
+	c.close()
+	other.close()
+
+
+func _test_miss_and_apply() -> void:
+	section("a miss, and the apply policy")
+	var c: RefCounted = await _phone("brak")
+	var ack := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id, "d20": 1})
+	check(ack.get("ok") == true and ack.get("hit") == false and not ack.has("pid") and PV.requests.waiting().is_empty(),
+		"a natural 1 misses; nothing waits")
+	PV.requests.set_seat_policy(_seat("brak"), "attacks", "apply")
+	var hp := goblin.hp
+	ack = await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id, "d20": 19, "damage": 7})
+	check(ack.get("ok") == true and ack.get("hit") == true and goblin.hp == hp - 7, "apply: 7 damage from the real dice lands at once")
+	PV.requests.set_seat_policy(_seat("brak"), "attacks", "")
+	c.close()
+
+
+func _test_refusals() -> void:
+	section("refusals")
+	var c: RefCounted = await _phone("brak")
+	var tova := _pc("tova")
+	var far := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": tova.id, "d20": 10})
+	check(far.get("ok") == false and far.get("code") == "attack_range" and str(far.get("msg")).contains("ft away"),
+		"out of reach: %s" % far.get("msg", ""))
+	var bow := await _act(c, {"t": "attack", "key": _key(c, "Longbow"), "target": tova.id, "d20": 1})
+	check(bow.get("ok") == true, "the longbow reaches her (a miss, so no harm)")
+	S.encounter.set_visible(goblin.id, false)
+	var hid := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id})
+	check(hid.get("code") == "no_target", "a hidden creature cannot be picked")
+	S.encounter.set_visible(goblin.id, true)
+	var bad := await _act(c, {"t": "attack", "key": "w:greataxe:0", "target": goblin.id})
+	check(bad.get("code") == "no_attack", "an attack not on the sheet")
+	PV.requests.set_seat_policy(_seat("brak"), "attacks", "off")
+	var off := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id})
+	check(off.get("code") == "not_allowed", "the policy off")
+	PV.requests.set_seat_policy(_seat("brak"), "attacks", "")
+	c.close()
+
+
+func _test_save_cantrip() -> void:
+	section("a save cantrip")
+	var c: RefCounted = await _phone("tova")
+	var key := _key(c, "Sacred Flame")
+	check(key != "", "Sacred Flame is among Tova's attacks")
+	var ack := await _act(c, {"t": "attack", "key": key, "target": goblin.id})
+	check(ack.get("ok") == true and (str(ack.get("text", "")).contains("saves") or str(ack.get("text", "")).contains("fails")),
+		"the goblin rolls its DEX save: %s" % ack.get("text", ""))
+	check(ack.get("hit") == false or ack.get("waiting") == true, "damage on a failed save waits for the DM")
+	for w: Dictionary in PV.requests.waiting():
+		PV.requests.deny(str(w["id"]))
+	c.close()

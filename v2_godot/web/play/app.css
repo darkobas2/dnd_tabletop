@@ -332,6 +332,8 @@ img.draft { display: block; width: 220px; height: 220px; object-fit: contain; ma
 .spellrow .tags { color: var(--violet); font-size: 12px; font-weight: 700; }
 .spellrow .src { color: var(--dim); font-size: 11px; max-width: 40%; text-align: right; }
 .spellrow.dim .lbl { color: var(--dim); }
+.spellrow.on { border-color: var(--gold); background: rgba(251,191,36,0.10); }
+.spellrow.on .lbl { color: var(--gold); }
 .card h3 .lvleft { text-transform: none; letter-spacing: 0; color: var(--dim); font-weight: 400; }
 .attrib { font-size: 11px; color: var(--dim); padding: 0 4px; }
 .attrib p { margin: 6px 0; }

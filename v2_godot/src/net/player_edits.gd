@@ -14,7 +14,8 @@ const NOTE_KEYS: PackedStringArray = ["player_notes", "equipment"]
 const DM_CONDITIONS: PackedStringArray = ["Dead", "Unconscious", "Stable", "Exhaustion"]
 ## The policy key that rules each action (PlayerPolicy).
 const POLICY_KEY := {"hp": "hp", "condition": "conditions", "resource": "resources", "sheet": "notes", "end_turn": "turn",
-	"death": "death_saves", "cast": "cast", "prepare": "prepared", "levelup": "levelup"}
+	"death": "death_saves", "cast": "cast", "prepare": "prepared", "levelup": "levelup",
+	"attack": "attacks"}
 const HP_FIELDS: PackedStringArray = ["hp", "hp_temp", "death_saves", "conditions"]
 ## The player ends it at will (5e): never a condition the table set.
 const OWN_CONDITIONS: PackedStringArray = ["Concentrating"]
@@ -78,6 +79,8 @@ static func apply(ctx: Dictionary, a: Dictionary) -> Dictionary:
 			r = PlayerSpells.apply_prepare(ctx, a)
 		"levelup":
 			r = PlayerLevelUp.apply(ctx, a)
+		"attack":
+			r = PlayerAttacks.apply(ctx, a)
 	if not kept.is_empty() and r.get("ok", false) and r.has("undo"):
 		var ended := _ended(ctx, kept)
 		if not ended.is_empty():
@@ -122,6 +125,8 @@ static func describe(a: Dictionary) -> String:
 			return ("prepares %s (%s)" if bool(a.get("on", false)) else "no longer prepares %s (%s)") % [a.get("name", ""), a.get("label", "")]
 		"levelup":
 			return PlayerLevelUp.describe(a)
+		"attack":
+			return PlayerAttacks.describe(a)
 	return "?"
 
 

@@ -13,6 +13,18 @@
   function allowed(key) { return pol(key) !== "off" && !(S.me && S.me.locked); }
   function onMap() { return !!(S.me && S.me.on_map); }
 
+  // The character's attacks; a tap opens ⚔ Attack with it when the phone may attack.
+  function attacksCard(c, sh) {
+    sh.attacks.forEach(function (o) {
+      var b = add(c, A.button("rowbtn spellrow", null, function () {
+        if (A.canAttack && A.canAttack()) A.openAttack(o.key);
+        else A.toast("Attacks need your character on the map, and the DM allowing them.", "warn");
+      }));
+      add(b, el("span", "lbl", o.name));
+      add(b, el("span", "src", o.summary + (o.note ? " · " + o.note : "")));
+    });
+  }
+
   A.renderSheet = function () {
     var root = A.$("sheet");
     var pane = A.$("pane-sheet");
@@ -29,6 +41,7 @@
     var right = add(cols, el("div"));
     abilities(left, sh);
     skills(right, sh);
+    if ((sh.attacks || []).length) attacksCard(card(root, "Attacks"), sh);
     if ((sh.casting || []).length || (sh.spells || []).length) spells(card(root, "Spellcasting"), sh);
     if ((sh.hit_dice || []).length || (sh.resources || []).length) uses(card(root, "Hit Point Dice and resources"), sh);
     if ((sh.features || []).length || sh.features_text) {

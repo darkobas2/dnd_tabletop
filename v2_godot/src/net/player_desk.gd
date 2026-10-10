@@ -187,6 +187,41 @@ func roll(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	return {"ok": true}
 
 
+## An attack from the phone: rolled and logged at once (everyone sees hit or miss), its damage applied or waiting for the
+## DM by the seat's "attacks" policy. The ack carries {hit, text}.
+func attack(seat: Dictionary, msg: Dictionary) -> Dictionary:
+	if bool(seat.get("locked", false)):
+		return PlayerActions.refuse("locked")
+	var mode := str(PlayerPolicy.of(seat).get("attacks", PlayerPolicy.OFF))
+	if mode == PlayerPolicy.OFF:
+		return PlayerActions.refuse("not_allowed")
+	if mode == PlayerPolicy.APPROVE and _waiting.filter(func(e: Dictionary) -> bool: return e["seat"] == seat["id"]).size() >= MAX_WAITING:
+		return PlayerActions.refuse("too_many")
+	var ctx := _ctx(seat)
+	ctx["rng"] = rng
+	var a := PlayerAttacks.check(ctx, msg)
+	if not a["ok"]:
+		return a
+	var c: CreatureState = ctx["creature"]
+	var src := "player:%s" % seat["id"]
+	enc.log_event("attack", "%s: %s%s" % [ctx["name"], a["text"], " (%s)" % ", ".join(a["warnings"]) if not (a["warnings"] as PackedStringArray).is_empty() else ""],
+		{"id": c.id, "target": a["target"], "attack": a["name"], "damage": a["damage"], "source": src, "manual": a["manual"]})
+	event_out.emit("attack", {"by": {"seat": seat["id"], "name": ctx["name"]}, "text": "%s — %s" % [ctx["name"], a["public"]],
+		"hit": a["hit"], "crit": a["crit"], "target": a["target"], "damage": a["damage"]}, "", true)
+	var out := {"ok": true, "hit": a["hit"], "crit": a["crit"], "text": a["public"]}
+	if not a["hit"] or int(a["damage"]) <= 0:
+		return out
+	if mode == PlayerPolicy.APPROVE:
+		var p := _propose(seat, ctx, a, msg)
+		if not p["ok"]:
+			return p
+		out["pid"] = p["pid"]
+		out["waiting"] = true
+		return out
+	var r := _apply(seat, ctx, a, false)
+	return out if r["ok"] else r
+
+
 ## A cell on the map for everyone to see.
 func ping(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	if enc == null or enc.geometry == null:
@@ -255,8 +290,10 @@ func approve(pid: String) -> Dictionary:
 		return {"ok": false, "msg": "%s has no seat any more." % e["name"]}
 	var ctx := _ctx(seat)
 	ctx["dm"] = true
-	# Checked again: the table may have changed since the phone asked (an absolute value then is stale).
-	var a := PlayerEdits.check(ctx, e["msg"])
+	# Checked again: the table may have changed since the phone asked (an absolute value then is stale). An attack was
+	# rolled when it was made: only its target is checked.
+	var a := PlayerAttacks.recheck(ctx, e["a"]) if str((e["a"] as Dictionary).get("t", "")) == "attack" \
+		else PlayerEdits.check(ctx, e["msg"])
 	var fresh := fresh_warnings(e, a)
 	if a["ok"] and not bool(a.get("noop", false)):
 		a = _apply(seat, ctx, a, true)

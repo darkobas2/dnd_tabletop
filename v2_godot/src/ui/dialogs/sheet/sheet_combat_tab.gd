@@ -27,9 +27,13 @@ var ac_rules_check: CheckBox
 var speed_spin: SpinBox
 var speed_rules_check: CheckBox
 var init_spin: SpinBox
+var attacks_box: VBoxContainer
+var weapons_box: VBoxContainer
+var add_weapon: OptionButton
 
 var _dice_sig := ""
 var _res_sig := ""
+var _atk_sig := ""
 
 
 func _init(p_sheet: CharacterSheetDialog) -> void:
@@ -52,6 +56,7 @@ func _init(p_sheet: CharacterSheetDialog) -> void:
 	_build_entered(left)
 	_build_conditions(right)
 	_build_resources(right)
+	_build_attacks(right)
 
 
 ## Exhaustion's effect per edition: "−4 to D20 Tests, Speed −10 ft" (2024) or the 2014 levels so far.
@@ -174,6 +179,98 @@ func _build_resources(parent: Control) -> void:
 	resources_box = SheetUI.vbox(parent, 4)
 
 
+func _build_attacks(parent: Control) -> void:
+	var head := SheetUI.header(parent, "Attacks")
+	head.tooltip_text = "What ⚔ Attack and the player's phone offer: weapons, unarmed strike, attack and save cantrips"
+	attacks_box = SheetUI.vbox(parent, 2)
+	weapons_box = SheetUI.vbox(parent, 4)
+	var row := SheetUI.hbox(parent, 6)
+	add_weapon = OptionButton.new()
+	add_weapon.custom_minimum_size = Vector2(200, 0)
+	add_weapon.tooltip_text = "Add an SRD weapon to the character"
+	add_weapon.item_selected.connect(func(i: int) -> void:
+		if i > 0:
+			_add_weapon(str(add_weapon.get_item_metadata(i)))
+		add_weapon.select(0))
+	row.add_child(add_weapon)
+
+
+## The weapons as the record will keep them: its list, else the ones found in the equipment text.
+func _weapon_list(m: CharacterModel) -> Array:
+	var out: Array = []
+	for w in AttackMath.weapons_of(m):
+		out.append({"id": w["id"], "bonus": int(w.get("bonus", 0))})
+	return out
+
+
+func _set_weapons(list: Array, what: String) -> void:
+	sheet.commit(func(r: Dictionary) -> Dictionary:
+			var out := r.duplicate(true)
+			out["weapons"] = list
+			return out,
+		"%s: %s" % [sheet.char_name(), what])
+
+
+func _add_weapon(wid: String) -> void:
+	var list := _weapon_list(sheet.model)
+	list.append({"id": wid, "bonus": 0})
+	_set_weapons(list, "weapon %s added" % sheet.model.db.weapon(wid).get("name", wid))
+
+
+func _refresh_attacks(m: CharacterModel) -> void:
+	var list := _weapon_list(m)
+	var listed := typeof(sheet.record.get("weapons")) == TYPE_ARRAY
+	var opts := AttackMath.character_attacks(m)
+	var sig := JSON.stringify([list, listed, opts.map(func(o: Dictionary) -> String: return AttackMath.summary(o) + str(o["name"]))])
+	if sig == _atk_sig:
+		return
+	_atk_sig = sig
+	SheetUI.clear(attacks_box)
+	for o in opts:
+		var l := SheetUI.dim("%s — %s%s" % [o["name"], AttackMath.summary(o), " · " + str(o["note"]) if str(o.get("note", "")) != "" else ""], 330)
+		if str(o.get("mastery", "")) != "":
+			l.tooltip_text = "Mastery %s: %s" % [o["mastery"], AttackMath.MASTERY.get(o["mastery"], "")]
+		attacks_box.add_child(l)
+	SheetUI.clear(weapons_box)
+	if not list.is_empty():
+		weapons_box.add_child(SheetUI.caption("Weapons" + ("" if listed else " (found in the equipment text)")))
+	for i in list.size():
+		var w: Dictionary = list[i]
+		var row := SheetUI.hbox(weapons_box, 6)
+		var nm := Label.new()
+		nm.text = str(m.db.weapon(str(w["id"])).get("name", w["id"]))
+		nm.custom_minimum_size = Vector2(150, 0)
+		row.add_child(nm)
+		row.add_child(SheetUI.dim("magic +"))
+		var spin := SheetUI.spin(0, 3, 56, "A +1, +2 or +3 weapon: to hit and damage")
+		spin.value = int(w.get("bonus", 0))
+		spin.editable = not sheet.read_only
+		var idx := i
+		spin.value_changed.connect(func(v: float) -> void:
+			var l2 := _weapon_list(sheet.model)
+			if idx < l2.size():
+				l2[idx]["bonus"] = int(v)
+				_set_weapons(l2, "%s is +%d" % [nm.text, int(v)]))
+		row.add_child(spin)
+		var rm := Button.new()
+		rm.text = "✕"
+		rm.tooltip_text = "Remove this weapon"
+		rm.disabled = sheet.read_only
+		rm.focus_mode = Control.FOCUS_NONE
+		rm.pressed.connect(func() -> void:
+			var l3 := _weapon_list(sheet.model)
+			if idx < l3.size():
+				l3.remove_at(idx)
+				_set_weapons(l3, "weapon %s removed" % nm.text))
+		row.add_child(rm)
+	add_weapon.clear()
+	add_weapon.add_item("＋ Add a weapon…")
+	for wid in m.db.weapon_ids():
+		add_weapon.add_item(str(m.db.weapon(wid)["name"]))
+		add_weapon.set_item_metadata(add_weapon.item_count - 1, wid)
+	add_weapon.disabled = sheet.read_only
+
+
 func refresh() -> void:
 	var m := sheet.model
 	var over := SheetUI.dict(sheet.record.get("overrides"))
@@ -193,6 +290,7 @@ func refresh() -> void:
 		init_spin.set_value_no_signal(Coerce.to_int(over.get("initiative_bonus"), 0))
 	_refresh_conditions(hp)
 	_refresh_resources(m)
+	_refresh_attacks(m)
 
 
 ## An entered number with its "from the rules" box: unchecked = the spin box holds the entered value.

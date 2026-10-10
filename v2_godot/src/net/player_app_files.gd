@@ -10,7 +10,7 @@ const FILES := {"app.js": "application/javascript; charset=utf-8", "board.js": "
 	"aim.js": "application/javascript; charset=utf-8",
 	"sheet.js": "application/javascript; charset=utf-8", "actions.js": "application/javascript; charset=utf-8",
 	"spells.js": "application/javascript; charset=utf-8", "levelup.js": "application/javascript; charset=utf-8",
-	"photo.js": "application/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8"}
+	"photo.js": "application/javascript; charset=utf-8", "attack.js": "application/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8"}
 ## The spell text the phones show: the shipped SRD rulesets only (the DM's own spells reach their owners in the sheet).
 const CATALOG := "data/spells.json"
 const RULESETS: PackedStringArray = ["srd-5.2.1", "srd-5.1"]

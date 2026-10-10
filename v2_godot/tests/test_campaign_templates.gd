@@ -377,8 +377,11 @@ func _check_installed(installed: Dictionary) -> void:
 	var od := DirAccess.open(str(oak["path"]))
 	od.include_hidden = true
 	var generic := Array(od.get_files()).filter(func(f: String) -> bool: return f.begins_with(TemplateInstaller.TOKEN_PREFIX))
-	check(not generic.is_empty() and str(oak["data"]["creatures"][0]["token"]).begins_with(TemplateInstaller.TOKEN_PREFIX),
-		"a monster without art gets a generated token in its encounter folder (%s)" % ", ".join(generic))
+	# The library now has art for most SRD monsters (the Tough among them); a generated token only stands in without one.
+	var tok := str(oak["data"]["creatures"][0]["token"])
+	var from_library := FileAccess.file_exists(library.get_base_dir().path_join("monster_tokens").path_join(tok.get_file()))
+	check(from_library or (not generic.is_empty() and tok.begins_with(TemplateInstaller.TOKEN_PREFIX)),
+		"a monster wears the library's art, else a generated token in its encounter folder (%s)" % tok)
 	var ready := CampaignReadiness.check(scan, encs[1], [])
 	check(ready["ready"] and ready["todo"] == 0, "the checklist: ready to run (%s)" % JSON.stringify(ready["items"].map(
 		func(it: Dictionary) -> String: return "%s %s" % [it["key"], it["state"]])))
