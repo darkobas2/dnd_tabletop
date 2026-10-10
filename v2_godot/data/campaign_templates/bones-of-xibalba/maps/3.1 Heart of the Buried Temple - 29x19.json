@@ -1,0 +1,267 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:47:39Z",
+      "billed": "yes",
+      "cost_usd": 0.1011,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 87.172,
+  "cols": 29,
+  "cost_usd": 0.1011,
+  "created": "2026-10-04T01:47:39Z",
+  "encounter": "3.1",
+  "file": "maps/3.1 Heart of the Buried Temple - 29x19.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1656
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 29,
+    "file": "maps/3.1 Heart of the Buried Temple - 29x19.jpg",
+    "rows": 19,
+    "walls": {
+      "add_rects": [
+        [
+          9,
+          0,
+          17,
+          0
+        ],
+        [
+          8,
+          1,
+          8,
+          1
+        ],
+        [
+          18,
+          1,
+          18,
+          1
+        ],
+        [
+          8,
+          2,
+          8,
+          2
+        ],
+        [
+          18,
+          2,
+          18,
+          2
+        ],
+        [
+          8,
+          3,
+          8,
+          3
+        ],
+        [
+          18,
+          3,
+          18,
+          3
+        ],
+        [
+          8,
+          4,
+          8,
+          4
+        ],
+        [
+          18,
+          4,
+          18,
+          4
+        ],
+        [
+          7,
+          5,
+          8,
+          5
+        ],
+        [
+          19,
+          5,
+          19,
+          5
+        ],
+        [
+          7,
+          6,
+          7,
+          6
+        ],
+        [
+          19,
+          6,
+          19,
+          6
+        ],
+        [
+          7,
+          7,
+          7,
+          7
+        ],
+        [
+          19,
+          7,
+          19,
+          7
+        ],
+        [
+          6,
+          8,
+          6,
+          8
+        ],
+        [
+          19,
+          8,
+          19,
+          8
+        ],
+        [
+          6,
+          9,
+          6,
+          9
+        ],
+        [
+          19,
+          9,
+          19,
+          9
+        ],
+        [
+          6,
+          10,
+          6,
+          10
+        ],
+        [
+          19,
+          10,
+          19,
+          10
+        ],
+        [
+          6,
+          11,
+          6,
+          11
+        ],
+        [
+          18,
+          11,
+          18,
+          11
+        ],
+        [
+          6,
+          12,
+          6,
+          12
+        ],
+        [
+          17,
+          12,
+          17,
+          12
+        ],
+        [
+          7,
+          13,
+          7,
+          13
+        ],
+        [
+          17,
+          13,
+          17,
+          13
+        ],
+        [
+          7,
+          14,
+          7,
+          14
+        ],
+        [
+          18,
+          14,
+          19,
+          14
+        ],
+        [
+          6,
+          15,
+          7,
+          15
+        ],
+        [
+          19,
+          15,
+          20,
+          15
+        ],
+        [
+          5,
+          16,
+          5,
+          16
+        ],
+        [
+          21,
+          16,
+          21,
+          16
+        ],
+        [
+          5,
+          17,
+          5,
+          17
+        ],
+        [
+          21,
+          17,
+          21,
+          17
+        ],
+        [
+          5,
+          18,
+          5,
+          18
+        ],
+        [
+          21,
+          18,
+          21,
+          18
+        ]
+      ]
+    }
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; the ruins of an ancient rainforest city and the tombs beneath it: carved green stone with jade inlay, old bones, roots, moss and creepers; deep green shadow lit by warm torchlight; hand-painted with bold, clear shapes and rich colour; empty of any figure or animal.\nScene: Heart of the Buried Temple. The sun door grinds open on a sunken plaza under a ceiling of roots and rock. At its far end a fire burns on an altar shaped like the sun, though nothing feeds it, and its light throws long shadows across nine rings carved into the floor. As you step inside, the smoke above the altar gathers and turns, and a slow, dry voice from within it bids its servants rise.\nTerrain: Fallen stones around the plaza give half cover. The nine floor rings mark the ritual: a creature standing in the centre ring when its turn ends takes 2d6 necrotic damage. The altar fire deals 3d6 fire damage to anyone who walks into it, and holy water or a gallon of water puts it out.\nPlaces the encounter uses (paint the places, never the creatures): If the altar fire is put out, the Regent can no longer leave the plaza. Breaking the jade heart in the altar ends the ritual: the Regent loses its resistances and every undead below the stair crumbles.\nFeatures: fire (the sun-shaped altar with its fire that nothing feeds), stairs (steps down from the sun door into the sunken plaza), rubble (fallen stones around the plaza).\nScale: the picture shows an area 145 feet wide and 95 feet tall, 29 by 19 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.",
+  "rows": 19,
+  "size": "2K",
+  "sketch": false,
+  "template": "bones-of-xibalba",
+  "title": "Heart of the Buried Temple",
+  "total_cost_usd": 0.1011
+}

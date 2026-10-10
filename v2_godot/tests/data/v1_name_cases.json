@@ -1,0 +1,1677 @@
+{
+ "generated_by": "V1 core/name_utils.py extract_creature_name()",
+ "cases": [
+  [
+   "Bandit.png",
+   "Bandit"
+  ],
+  [
+   "Basilisk.png",
+   "Basilisk"
+  ],
+  [
+   "Beholder.png",
+   "Beholder"
+  ],
+  [
+   "Bugbear.png",
+   "Bugbear"
+  ],
+  [
+   "Commoner.png",
+   "Commoner"
+  ],
+  [
+   "Cultist.png",
+   "Cultist"
+  ],
+  [
+   "Death_Knight.png",
+   "Death Knight"
+  ],
+  [
+   "Dire_Wolf.png",
+   "Dire Wolf"
+  ],
+  [
+   "Displacer_Beast.png",
+   "Displacer"
+  ],
+  [
+   "Dragon_Black.png",
+   "Dragon Black"
+  ],
+  [
+   "Dragon_Blue.png",
+   "Dragon Blue"
+  ],
+  [
+   "Dragon_Green.png",
+   "Dragon Green"
+  ],
+  [
+   "Dragon_Red.png",
+   "Dragon Red"
+  ],
+  [
+   "Dragon_White.png",
+   "Dragon White"
+  ],
+  [
+   "Drow.png",
+   "Drow"
+  ],
+  [
+   "Fire_Giant.png",
+   "Fire"
+  ],
+  [
+   "Frost_Giant.png",
+   "Frost"
+  ],
+  [
+   "Gargoyle.png",
+   "Gargoyle"
+  ],
+  [
+   "Gelatinous_Cube.png",
+   "Gelatinous Cube"
+  ],
+  [
+   "Ghost.png",
+   "Ghost"
+  ],
+  [
+   "Giant_Rat.png",
+   "Giant Rat"
+  ],
+  [
+   "Gnoll.png",
+   "Gnoll"
+  ],
+  [
+   "Goblin.png",
+   "Goblin"
+  ],
+  [
+   "Goblin_Archer.png",
+   "Goblin Archer"
+  ],
+  [
+   "Goblin_Boss.png",
+   "Goblin Boss"
+  ],
+  [
+   "Goblin_Captain.png",
+   "Goblin Captain"
+  ],
+  [
+   "Goblin_Mob1.png",
+   "Goblin Mob"
+  ],
+  [
+   "Goblin_Mob2.png",
+   "Goblin Mob"
+  ],
+  [
+   "Goblin_Scout.png",
+   "Goblin Scout"
+  ],
+  [
+   "Goblin_Shaman.png",
+   "Goblin Shaman"
+  ],
+  [
+   "Goblin_Warrior.png",
+   "Goblin Warrior"
+  ],
+  [
+   "Griffon.png",
+   "Griffon"
+  ],
+  [
+   "Guard.png",
+   "Guard"
+  ],
+  [
+   "Harpy.png",
+   "Harpy"
+  ],
+  [
+   "Hill_Giant.png",
+   "Hill"
+  ],
+  [
+   "Hobgoblin.png",
+   "Hobgoblin"
+  ],
+  [
+   "Hydra.png",
+   "Hydra"
+  ],
+  [
+   "Iron_Golem.png",
+   "Iron Golem"
+  ],
+  [
+   "Kobold.png",
+   "Kobold"
+  ],
+  [
+   "Lich.png",
+   "Lich"
+  ],
+  [
+   "Manticore.png",
+   "Manticore"
+  ],
+  [
+   "Medusa.png",
+   "Medusa"
+  ],
+  [
+   "Mimic.png",
+   "Mimic"
+  ],
+  [
+   "Mind_Flayer.png",
+   "Mind Flayer"
+  ],
+  [
+   "Ogre.png",
+   "Ogre"
+  ],
+  [
+   "Orc.png",
+   "Orc"
+  ],
+  [
+   "Owlbear.png",
+   "Owl Bear"
+  ],
+  [
+   "Skeleton.png",
+   "Skeleton"
+  ],
+  [
+   "Troll.png",
+   "Troll"
+  ],
+  [
+   "Vampire.png",
+   "Vampire"
+  ],
+  [
+   "Werewolf.png",
+   "Werewolf"
+  ],
+  [
+   "Wight.png",
+   "Wight"
+  ],
+  [
+   "Wraith.png",
+   "Wraith"
+  ],
+  [
+   "Wyvern.png",
+   "Wyvern"
+  ],
+  [
+   "Yuan_Ti.png",
+   "Yuan-Ti"
+  ],
+  [
+   "Zombie.png",
+   "Zombie"
+  ],
+  [
+   "Aasimar_Barbarian.png",
+   "Aasimar Barbarian"
+  ],
+  [
+   "Aasimar_Bard.png",
+   "Aasimar Bard"
+  ],
+  [
+   "Aasimar_Cleric.png",
+   "Aasimar Cleric"
+  ],
+  [
+   "Aasimar_Druid.png",
+   "Aasimar Druid"
+  ],
+  [
+   "Aasimar_Fighter.png",
+   "Aasimar Fighter"
+  ],
+  [
+   "Aasimar_Monk.png",
+   "Aasimar Monk"
+  ],
+  [
+   "Aasimar_Paladin.png",
+   "Aasimar Paladin"
+  ],
+  [
+   "Aasimar_Ranger.png",
+   "Aasimar Ranger"
+  ],
+  [
+   "Aasimar_Rogue.png",
+   "Aasimar Rogue"
+  ],
+  [
+   "Aasimar_Sorcerer.png",
+   "Aasimar Sorcerer"
+  ],
+  [
+   "Aasimar_Warlock.png",
+   "Aasimar Warlock"
+  ],
+  [
+   "Aasimar_Wizard.png",
+   "Aasimar Wizard"
+  ],
+  [
+   "Artificer.png",
+   "Artificer"
+  ],
+  [
+   "Dragonborn_Barbarian.png",
+   "Dragonborn Barbarian"
+  ],
+  [
+   "Dragonborn_Bard.png",
+   "Dragonborn Bard"
+  ],
+  [
+   "Dragonborn_Cleric.png",
+   "Dragonborn Cleric"
+  ],
+  [
+   "Dragonborn_Druid.png",
+   "Dragonborn Druid"
+  ],
+  [
+   "Dragonborn_Fighter.png",
+   "Dragonborn Fighter"
+  ],
+  [
+   "Dragonborn_Fighter2.png",
+   "Dragonborn Fighter"
+  ],
+  [
+   "Dragonborn_Fighter3.png",
+   "Dragonborn Fighter"
+  ],
+  [
+   "Dragonborn_Monk.png",
+   "Dragonborn Monk"
+  ],
+  [
+   "Dragonborn_Paladin.png",
+   "Dragonborn Paladin"
+  ],
+  [
+   "Dragonborn_Paladin2.png",
+   "Dragonborn Paladin"
+  ],
+  [
+   "Dragonborn_Paladin3.png",
+   "Dragonborn Paladin"
+  ],
+  [
+   "Dragonborn_Ranger.png",
+   "Dragonborn Ranger"
+  ],
+  [
+   "Dragonborn_Rogue.png",
+   "Dragonborn Rogue"
+  ],
+  [
+   "Dragonborn_Sorcerer.png",
+   "Dragonborn Sorcerer"
+  ],
+  [
+   "Dragonborn_Warlock.png",
+   "Dragonborn Warlock"
+  ],
+  [
+   "Dragonborn_Wizard.png",
+   "Dragonborn Wizard"
+  ],
+  [
+   "Dwarf_Barbarian.png",
+   "Dwarf Barbarian"
+  ],
+  [
+   "Dwarf_Barbarian2.png",
+   "Dwarf Barbarian"
+  ],
+  [
+   "Dwarf_Barbarian3.png",
+   "Dwarf Barbarian"
+  ],
+  [
+   "Dwarf_Bard.png",
+   "Dwarf Bard"
+  ],
+  [
+   "Dwarf_Cleric.png",
+   "Dwarf Cleric"
+  ],
+  [
+   "Dwarf_Cleric2.png",
+   "Dwarf Cleric"
+  ],
+  [
+   "Dwarf_Cleric3.png",
+   "Dwarf Cleric"
+  ],
+  [
+   "Dwarf_Druid.png",
+   "Dwarf Druid"
+  ],
+  [
+   "Dwarf_Fighter.png",
+   "Dwarf Fighter"
+  ],
+  [
+   "Dwarf_Fighter2.png",
+   "Dwarf Fighter"
+  ],
+  [
+   "Dwarf_Fighter3.png",
+   "Dwarf Fighter"
+  ],
+  [
+   "Dwarf_Monk.png",
+   "Dwarf Monk"
+  ],
+  [
+   "Dwarf_Paladin.png",
+   "Dwarf Paladin"
+  ],
+  [
+   "Dwarf_Ranger.png",
+   "Dwarf Ranger"
+  ],
+  [
+   "Dwarf_Rogue.png",
+   "Dwarf Rogue"
+  ],
+  [
+   "Dwarf_Sorcerer.png",
+   "Dwarf Sorcerer"
+  ],
+  [
+   "Dwarf_Warlock.png",
+   "Dwarf Warlock"
+  ],
+  [
+   "Dwarf_Wizard.png",
+   "Dwarf Wizard"
+  ],
+  [
+   "Elf_Barbarian.png",
+   "Elf Barbarian"
+  ],
+  [
+   "Elf_Barbarian2.png",
+   "Elf Barbarian"
+  ],
+  [
+   "Elf_Barbarian3.png",
+   "Elf Barbarian"
+  ],
+  [
+   "Elf_Bard.png",
+   "Elf Bard"
+  ],
+  [
+   "Elf_Bard2.png",
+   "Elf Bard"
+  ],
+  [
+   "Elf_Bard3.png",
+   "Elf Bard"
+  ],
+  [
+   "Elf_Cleric.png",
+   "Elf Cleric"
+  ],
+  [
+   "Elf_Cleric2.png",
+   "Elf Cleric"
+  ],
+  [
+   "Elf_Cleric3.png",
+   "Elf Cleric"
+  ],
+  [
+   "Elf_Druid.png",
+   "Elf Druid"
+  ],
+  [
+   "Elf_Druid2.png",
+   "Elf Druid"
+  ],
+  [
+   "Elf_Druid3.png",
+   "Elf Druid"
+  ],
+  [
+   "Elf_Fighter.png",
+   "Elf Fighter"
+  ],
+  [
+   "Elf_Fighter2.png",
+   "Elf Fighter"
+  ],
+  [
+   "Elf_Fighter3.png",
+   "Elf Fighter"
+  ],
+  [
+   "Elf_Monk.png",
+   "Elf Monk"
+  ],
+  [
+   "Elf_Monk2.png",
+   "Elf Monk"
+  ],
+  [
+   "Elf_Monk3.png",
+   "Elf Monk"
+  ],
+  [
+   "Elf_Paladin.png",
+   "Elf Paladin"
+  ],
+  [
+   "Elf_Paladin2.png",
+   "Elf Paladin"
+  ],
+  [
+   "Elf_Paladin3.png",
+   "Elf Paladin"
+  ],
+  [
+   "Elf_Ranger.png",
+   "Elf Ranger"
+  ],
+  [
+   "Elf_Ranger2.png",
+   "Elf Ranger"
+  ],
+  [
+   "Elf_Ranger3.png",
+   "Elf Ranger"
+  ],
+  [
+   "Elf_Rogue.png",
+   "Elf Rogue"
+  ],
+  [
+   "Elf_Rogue2.png",
+   "Elf Rogue"
+  ],
+  [
+   "Elf_Rogue3.png",
+   "Elf Rogue"
+  ],
+  [
+   "Elf_Sorcerer.png",
+   "Elf Sorcerer"
+  ],
+  [
+   "Elf_Sorcerer2.png",
+   "Elf Sorcerer"
+  ],
+  [
+   "Elf_Sorcerer3.png",
+   "Elf Sorcerer"
+  ],
+  [
+   "Elf_Warlock.png",
+   "Elf Warlock"
+  ],
+  [
+   "Elf_Warlock2.png",
+   "Elf Warlock"
+  ],
+  [
+   "Elf_Warlock3.png",
+   "Elf Warlock"
+  ],
+  [
+   "Elf_Wizard.png",
+   "Elf Wizard"
+  ],
+  [
+   "Elf_Wizard2.png",
+   "Elf Wizard"
+  ],
+  [
+   "Elf_Wizard3.png",
+   "Elf Wizard"
+  ],
+  [
+   "Firbolg_Barbarian.png",
+   "Firbolg Barbarian"
+  ],
+  [
+   "Firbolg_Bard.png",
+   "Firbolg Bard"
+  ],
+  [
+   "Firbolg_Cleric.png",
+   "Firbolg Cleric"
+  ],
+  [
+   "Firbolg_Druid.png",
+   "Firbolg Druid"
+  ],
+  [
+   "Firbolg_Fighter.png",
+   "Firbolg Fighter"
+  ],
+  [
+   "Firbolg_Monk.png",
+   "Firbolg Monk"
+  ],
+  [
+   "Firbolg_Paladin.png",
+   "Firbolg Paladin"
+  ],
+  [
+   "Firbolg_Ranger.png",
+   "Firbolg Ranger"
+  ],
+  [
+   "Firbolg_Rogue.png",
+   "Firbolg Rogue"
+  ],
+  [
+   "Firbolg_Sorcerer.png",
+   "Firbolg Sorcerer"
+  ],
+  [
+   "Firbolg_Warlock.png",
+   "Firbolg Warlock"
+  ],
+  [
+   "Firbolg_Wizard.png",
+   "Firbolg Wizard"
+  ],
+  [
+   "Gnome_Barbarian.png",
+   "Gnome Barbarian"
+  ],
+  [
+   "Gnome_Barbarian2.png",
+   "Gnome Barbarian"
+  ],
+  [
+   "Gnome_Barbarian3.png",
+   "Gnome Barbarian"
+  ],
+  [
+   "Gnome_Bard.png",
+   "Gnome Bard"
+  ],
+  [
+   "Gnome_Bard2.png",
+   "Gnome Bard"
+  ],
+  [
+   "Gnome_Bard3.png",
+   "Gnome Bard"
+  ],
+  [
+   "Gnome_Cleric.png",
+   "Gnome Cleric"
+  ],
+  [
+   "Gnome_Cleric2.png",
+   "Gnome Cleric"
+  ],
+  [
+   "Gnome_Cleric3.png",
+   "Gnome Cleric"
+  ],
+  [
+   "Gnome_Druid.png",
+   "Gnome Druid"
+  ],
+  [
+   "Gnome_Druid2.png",
+   "Gnome Druid"
+  ],
+  [
+   "Gnome_Druid3.png",
+   "Gnome Druid"
+  ],
+  [
+   "Gnome_Fighter.png",
+   "Gnome Fighter"
+  ],
+  [
+   "Gnome_Fighter2.png",
+   "Gnome Fighter"
+  ],
+  [
+   "Gnome_Fighter3.png",
+   "Gnome Fighter"
+  ],
+  [
+   "Gnome_Monk.png",
+   "Gnome Monk"
+  ],
+  [
+   "Gnome_Monk2.png",
+   "Gnome Monk"
+  ],
+  [
+   "Gnome_Monk3.png",
+   "Gnome Monk"
+  ],
+  [
+   "Gnome_Paladin.png",
+   "Gnome Paladin"
+  ],
+  [
+   "Gnome_Paladin2.png",
+   "Gnome Paladin"
+  ],
+  [
+   "Gnome_Paladin3.png",
+   "Gnome Paladin"
+  ],
+  [
+   "Gnome_Ranger.png",
+   "Gnome Ranger"
+  ],
+  [
+   "Gnome_Ranger2.png",
+   "Gnome Ranger"
+  ],
+  [
+   "Gnome_Ranger3.png",
+   "Gnome Ranger"
+  ],
+  [
+   "Gnome_Rogue.png",
+   "Gnome Rogue"
+  ],
+  [
+   "Gnome_Rogue2.png",
+   "Gnome Rogue"
+  ],
+  [
+   "Gnome_Rogue3.png",
+   "Gnome Rogue"
+  ],
+  [
+   "Gnome_Sorcerer.png",
+   "Gnome Sorcerer"
+  ],
+  [
+   "Gnome_Sorcerer2.png",
+   "Gnome Sorcerer"
+  ],
+  [
+   "Gnome_Sorcerer3.png",
+   "Gnome Sorcerer"
+  ],
+  [
+   "Gnome_Warlock.png",
+   "Gnome Warlock"
+  ],
+  [
+   "Gnome_Warlock2.png",
+   "Gnome Warlock"
+  ],
+  [
+   "Gnome_Warlock3.png",
+   "Gnome Warlock"
+  ],
+  [
+   "Gnome_Wizard.png",
+   "Gnome Wizard"
+  ],
+  [
+   "Gnome_Wizard2.png",
+   "Gnome Wizard"
+  ],
+  [
+   "Gnome_Wizard3.png",
+   "Gnome Wizard"
+  ],
+  [
+   "Goliath_Barbarian.png",
+   "Goliath Barbarian"
+  ],
+  [
+   "Goliath_Bard.png",
+   "Goliath Bard"
+  ],
+  [
+   "Goliath_Cleric.png",
+   "Goliath Cleric"
+  ],
+  [
+   "Goliath_Druid.png",
+   "Goliath Druid"
+  ],
+  [
+   "Goliath_Fighter.png",
+   "Goliath Fighter"
+  ],
+  [
+   "Goliath_Monk.png",
+   "Goliath Monk"
+  ],
+  [
+   "Goliath_Paladin.png",
+   "Goliath Paladin"
+  ],
+  [
+   "Goliath_Ranger.png",
+   "Goliath Ranger"
+  ],
+  [
+   "Goliath_Rogue.png",
+   "Goliath Rogue"
+  ],
+  [
+   "Goliath_Sorcerer.png",
+   "Goliath Sorcerer"
+  ],
+  [
+   "Goliath_Warlock.png",
+   "Goliath Warlock"
+  ],
+  [
+   "Goliath_Wizard.png",
+   "Goliath Wizard"
+  ],
+  [
+   "HalfElf_Barbarian.png",
+   "Half-Elf Barbarian"
+  ],
+  [
+   "HalfElf_Barbarian2.png",
+   "Half-Elf Barbarian"
+  ],
+  [
+   "HalfElf_Barbarian3.png",
+   "Half-Elf Barbarian"
+  ],
+  [
+   "HalfElf_Bard.png",
+   "Half-Elf Bard"
+  ],
+  [
+   "HalfElf_Bard2.png",
+   "Half-Elf Bard"
+  ],
+  [
+   "HalfElf_Bard3.png",
+   "Half-Elf Bard"
+  ],
+  [
+   "HalfElf_Cleric.png",
+   "Half-Elf Cleric"
+  ],
+  [
+   "HalfElf_Cleric2.png",
+   "Half-Elf Cleric"
+  ],
+  [
+   "HalfElf_Cleric3.png",
+   "Half-Elf Cleric"
+  ],
+  [
+   "HalfElf_Druid.png",
+   "Half-Elf Druid"
+  ],
+  [
+   "HalfElf_Druid2.png",
+   "Half-Elf Druid"
+  ],
+  [
+   "HalfElf_Druid3.png",
+   "Half-Elf Druid"
+  ],
+  [
+   "HalfElf_Fighter.png",
+   "Half-Elf Fighter"
+  ],
+  [
+   "HalfElf_Fighter2.png",
+   "Half-Elf Fighter"
+  ],
+  [
+   "HalfElf_Fighter3.png",
+   "Half-Elf Fighter"
+  ],
+  [
+   "HalfElf_Monk.png",
+   "Half-Elf Monk"
+  ],
+  [
+   "HalfElf_Monk2.png",
+   "Half-Elf Monk"
+  ],
+  [
+   "HalfElf_Monk3.png",
+   "Half-Elf Monk"
+  ],
+  [
+   "HalfElf_Paladin.png",
+   "Half-Elf Paladin"
+  ],
+  [
+   "HalfElf_Paladin2.png",
+   "Half-Elf Paladin"
+  ],
+  [
+   "HalfElf_Paladin3.png",
+   "Half-Elf Paladin"
+  ],
+  [
+   "HalfElf_Ranger.png",
+   "Half-Elf Ranger"
+  ],
+  [
+   "HalfElf_Ranger2.png",
+   "Half-Elf Ranger"
+  ],
+  [
+   "HalfElf_Ranger3.png",
+   "Half-Elf Ranger"
+  ],
+  [
+   "HalfElf_Rogue.png",
+   "Half-Elf Rogue"
+  ],
+  [
+   "HalfElf_Rogue2.png",
+   "Half-Elf Rogue"
+  ],
+  [
+   "HalfElf_Rogue3.png",
+   "Half-Elf Rogue"
+  ],
+  [
+   "HalfElf_Sorcerer.png",
+   "Half-Elf Sorcerer"
+  ],
+  [
+   "HalfElf_Sorcerer2.png",
+   "Half-Elf Sorcerer"
+  ],
+  [
+   "HalfElf_Sorcerer3.png",
+   "Half-Elf Sorcerer"
+  ],
+  [
+   "HalfElf_Warlock.png",
+   "Half-Elf Warlock"
+  ],
+  [
+   "HalfElf_Warlock2.png",
+   "Half-Elf Warlock"
+  ],
+  [
+   "HalfElf_Warlock3.png",
+   "Half-Elf Warlock"
+  ],
+  [
+   "HalfElf_Wizard.png",
+   "Half-Elf Wizard"
+  ],
+  [
+   "HalfElf_Wizard2.png",
+   "Half-Elf Wizard"
+  ],
+  [
+   "HalfElf_Wizard3.png",
+   "Half-Elf Wizard"
+  ],
+  [
+   "HalfOrc_Barbarian.png",
+   "Half-Orc Barbarian"
+  ],
+  [
+   "HalfOrc_Barbarian2.png",
+   "Half-Orc Barbarian"
+  ],
+  [
+   "HalfOrc_Bard.png",
+   "Half-Orc Bard"
+  ],
+  [
+   "HalfOrc_Cleric.png",
+   "Half-Orc Cleric"
+  ],
+  [
+   "HalfOrc_Druid.png",
+   "Half-Orc Druid"
+  ],
+  [
+   "HalfOrc_Fighter.png",
+   "Half-Orc Fighter"
+  ],
+  [
+   "HalfOrc_Fighter2.png",
+   "Half-Orc Fighter"
+  ],
+  [
+   "HalfOrc_Fighter3.png",
+   "Half-Orc Fighter"
+  ],
+  [
+   "HalfOrc_Monk.png",
+   "Half-Orc Monk"
+  ],
+  [
+   "HalfOrc_Paladin.png",
+   "Half-Orc Paladin"
+  ],
+  [
+   "HalfOrc_Ranger.png",
+   "Half-Orc Ranger"
+  ],
+  [
+   "HalfOrc_Rogue.png",
+   "Half-Orc Rogue"
+  ],
+  [
+   "HalfOrc_Sorcerer.png",
+   "Half-Orc Sorcerer"
+  ],
+  [
+   "HalfOrc_Warlock.png",
+   "Half-Orc Warlock"
+  ],
+  [
+   "HalfOrc_Wizard.png",
+   "Half-Orc Wizard"
+  ],
+  [
+   "Halfling_Barbarian.png",
+   "Halfling Barbarian"
+  ],
+  [
+   "Halfling_Barbarian2.png",
+   "Halfling Barbarian"
+  ],
+  [
+   "Halfling_Barbarian3.png",
+   "Halfling Barbarian"
+  ],
+  [
+   "Halfling_Bard.png",
+   "Halfling Bard"
+  ],
+  [
+   "Halfling_Bard2.png",
+   "Halfling Bard"
+  ],
+  [
+   "Halfling_Bard3.png",
+   "Halfling Bard"
+  ],
+  [
+   "Halfling_Cleric.png",
+   "Halfling Cleric"
+  ],
+  [
+   "Halfling_Cleric2.png",
+   "Halfling Cleric"
+  ],
+  [
+   "Halfling_Cleric3.png",
+   "Halfling Cleric"
+  ],
+  [
+   "Halfling_Druid.png",
+   "Halfling Druid"
+  ],
+  [
+   "Halfling_Druid2.png",
+   "Halfling Druid"
+  ],
+  [
+   "Halfling_Druid3.png",
+   "Halfling Druid"
+  ],
+  [
+   "Halfling_Fighter.png",
+   "Halfling Fighter"
+  ],
+  [
+   "Halfling_Fighter2.png",
+   "Halfling Fighter"
+  ],
+  [
+   "Halfling_Fighter3.png",
+   "Halfling Fighter"
+  ],
+  [
+   "Halfling_Monk.png",
+   "Halfling Monk"
+  ],
+  [
+   "Halfling_Monk2.png",
+   "Halfling Monk"
+  ],
+  [
+   "Halfling_Monk3.png",
+   "Halfling Monk"
+  ],
+  [
+   "Halfling_Paladin.png",
+   "Halfling Paladin"
+  ],
+  [
+   "Halfling_Paladin2.png",
+   "Halfling Paladin"
+  ],
+  [
+   "Halfling_Paladin3.png",
+   "Halfling Paladin"
+  ],
+  [
+   "Halfling_Ranger.png",
+   "Halfling Ranger"
+  ],
+  [
+   "Halfling_Ranger2.png",
+   "Halfling Ranger"
+  ],
+  [
+   "Halfling_Ranger3.png",
+   "Halfling Ranger"
+  ],
+  [
+   "Halfling_Rogue.png",
+   "Halfling Rogue"
+  ],
+  [
+   "Halfling_Rogue2.png",
+   "Halfling Rogue"
+  ],
+  [
+   "Halfling_Rogue3.png",
+   "Halfling Rogue"
+  ],
+  [
+   "Halfling_Sorcerer.png",
+   "Halfling Sorcerer"
+  ],
+  [
+   "Halfling_Sorcerer2.png",
+   "Halfling Sorcerer"
+  ],
+  [
+   "Halfling_Sorcerer3.png",
+   "Halfling Sorcerer"
+  ],
+  [
+   "Halfling_Warlock.png",
+   "Halfling Warlock"
+  ],
+  [
+   "Halfling_Warlock2.png",
+   "Halfling Warlock"
+  ],
+  [
+   "Halfling_Warlock3.png",
+   "Halfling Warlock"
+  ],
+  [
+   "Halfling_Wizard.png",
+   "Halfling Wizard"
+  ],
+  [
+   "Halfling_Wizard2.png",
+   "Halfling Wizard"
+  ],
+  [
+   "Halfling_Wizard3.png",
+   "Halfling Wizard"
+  ],
+  [
+   "Human_Barbarian.png",
+   "Human Barbarian"
+  ],
+  [
+   "Human_Bard.png",
+   "Human Bard"
+  ],
+  [
+   "Human_Cleric.png",
+   "Human Cleric"
+  ],
+  [
+   "Human_Cleric2.png",
+   "Human Cleric"
+  ],
+  [
+   "Human_Cleric3.png",
+   "Human Cleric"
+  ],
+  [
+   "Human_Druid.png",
+   "Human Druid"
+  ],
+  [
+   "Human_Fighter.png",
+   "Human Fighter"
+  ],
+  [
+   "Human_Fighter2.png",
+   "Human Fighter"
+  ],
+  [
+   "Human_Fighter3.png",
+   "Human Fighter"
+  ],
+  [
+   "Human_Monk.png",
+   "Human Monk"
+  ],
+  [
+   "Human_Paladin.png",
+   "Human Paladin"
+  ],
+  [
+   "Human_Ranger.png",
+   "Human Ranger"
+  ],
+  [
+   "Human_Rogue.png",
+   "Human Rogue"
+  ],
+  [
+   "Human_Rogue2.png",
+   "Human Rogue"
+  ],
+  [
+   "Human_Rogue3.png",
+   "Human Rogue"
+  ],
+  [
+   "Human_Sorcerer.png",
+   "Human Sorcerer"
+  ],
+  [
+   "Human_Warlock.png",
+   "Human Warlock"
+  ],
+  [
+   "Human_Wizard.png",
+   "Human Wizard"
+  ],
+  [
+   "Human_Wizard2.png",
+   "Human Wizard"
+  ],
+  [
+   "Human_Wizard3.png",
+   "Human Wizard"
+  ],
+  [
+   "Kenku_Barbarian.png",
+   "Kenku Barbarian"
+  ],
+  [
+   "Kenku_Bard.png",
+   "Kenku Bard"
+  ],
+  [
+   "Kenku_Cleric.png",
+   "Kenku Cleric"
+  ],
+  [
+   "Kenku_Druid.png",
+   "Kenku Druid"
+  ],
+  [
+   "Kenku_Fighter.png",
+   "Kenku Fighter"
+  ],
+  [
+   "Kenku_Monk.png",
+   "Kenku Monk"
+  ],
+  [
+   "Kenku_Paladin.png",
+   "Kenku Paladin"
+  ],
+  [
+   "Kenku_Ranger.png",
+   "Kenku Ranger"
+  ],
+  [
+   "Kenku_Rogue.png",
+   "Kenku Rogue"
+  ],
+  [
+   "Kenku_Sorcerer.png",
+   "Kenku Sorcerer"
+  ],
+  [
+   "Kenku_Warlock.png",
+   "Kenku Warlock"
+  ],
+  [
+   "Kenku_Wizard.png",
+   "Kenku Wizard"
+  ],
+  [
+   "Tabaxi_Barbarian.png",
+   "Tabaxi Barbarian"
+  ],
+  [
+   "Tabaxi_Bard.png",
+   "Tabaxi Bard"
+  ],
+  [
+   "Tabaxi_Cleric.png",
+   "Tabaxi Cleric"
+  ],
+  [
+   "Tabaxi_Druid.png",
+   "Tabaxi Druid"
+  ],
+  [
+   "Tabaxi_Fighter.png",
+   "Tabaxi Fighter"
+  ],
+  [
+   "Tabaxi_Monk.png",
+   "Tabaxi Monk"
+  ],
+  [
+   "Tabaxi_Paladin.png",
+   "Tabaxi Paladin"
+  ],
+  [
+   "Tabaxi_Ranger.png",
+   "Tabaxi Ranger"
+  ],
+  [
+   "Tabaxi_Rogue.png",
+   "Tabaxi Rogue"
+  ],
+  [
+   "Tabaxi_Sorcerer.png",
+   "Tabaxi Sorcerer"
+  ],
+  [
+   "Tabaxi_Warlock.png",
+   "Tabaxi Warlock"
+  ],
+  [
+   "Tabaxi_Wizard.png",
+   "Tabaxi Wizard"
+  ],
+  [
+   "Tiefling_Barbarian.png",
+   "Tiefling Barbarian"
+  ],
+  [
+   "Tiefling_Bard.png",
+   "Tiefling Bard"
+  ],
+  [
+   "Tiefling_Cleric.png",
+   "Tiefling Cleric"
+  ],
+  [
+   "Tiefling_Druid.png",
+   "Tiefling Druid"
+  ],
+  [
+   "Tiefling_Fighter.png",
+   "Tiefling Fighter"
+  ],
+  [
+   "Tiefling_Monk.png",
+   "Tiefling Monk"
+  ],
+  [
+   "Tiefling_Paladin.png",
+   "Tiefling Paladin"
+  ],
+  [
+   "Tiefling_Ranger.png",
+   "Tiefling Ranger"
+  ],
+  [
+   "Tiefling_Rogue.png",
+   "Tiefling Rogue"
+  ],
+  [
+   "Tiefling_Sorcerer.png",
+   "Tiefling Sorcerer"
+  ],
+  [
+   "Tiefling_Sorcerer2.png",
+   "Tiefling Sorcerer"
+  ],
+  [
+   "Tiefling_Warlock.png",
+   "Tiefling Warlock"
+  ],
+  [
+   "Tiefling_Warlock2.png",
+   "Tiefling Warlock"
+  ],
+  [
+   "Tiefling_Warlock3.png",
+   "Tiefling Warlock"
+  ],
+  [
+   "Tiefling_Wizard.png",
+   "Tiefling Wizard"
+  ],
+  [
+   "Tortle_Barbarian.png",
+   "Tortle Barbarian"
+  ],
+  [
+   "Tortle_Bard.png",
+   "Tortle Bard"
+  ],
+  [
+   "Tortle_Cleric.png",
+   "Tortle Cleric"
+  ],
+  [
+   "Tortle_Druid.png",
+   "Tortle Druid"
+  ],
+  [
+   "Tortle_Fighter.png",
+   "Tortle Fighter"
+  ],
+  [
+   "Tortle_Monk.png",
+   "Tortle Monk"
+  ],
+  [
+   "Tortle_Paladin.png",
+   "Tortle Paladin"
+  ],
+  [
+   "Tortle_Ranger.png",
+   "Tortle Ranger"
+  ],
+  [
+   "Tortle_Rogue.png",
+   "Tortle Rogue"
+  ],
+  [
+   "Tortle_Sorcerer.png",
+   "Tortle Sorcerer"
+  ],
+  [
+   "Tortle_Warlock.png",
+   "Tortle Warlock"
+  ],
+  [
+   "Tortle_Wizard.png",
+   "Tortle Wizard"
+  ],
+  [
+   "Air_Elemental.png",
+   "Air"
+  ],
+  [
+   "Bat_Familiar.png",
+   "Bat Familiar"
+  ],
+  [
+   "Bear.png",
+   "Bear"
+  ],
+  [
+   "Cat_Familiar.png",
+   "Cat Familiar"
+  ],
+  [
+   "Crab.png",
+   "Crab"
+  ],
+  [
+   "Earth_Elemental.png",
+   "Earth"
+  ],
+  [
+   "Elk.png",
+   "Elk"
+  ],
+  [
+   "Fire_Elemental.png",
+   "Fire"
+  ],
+  [
+   "Frog.png",
+   "Frog"
+  ],
+  [
+   "Giant_Rat.png",
+   "Giant Rat"
+  ],
+  [
+   "Giant_Spider.png",
+   "Giant Spider"
+  ],
+  [
+   "Hawk_Familiar.png",
+   "Hawk Familiar"
+  ],
+  [
+   "Imp.png",
+   "Imp"
+  ],
+  [
+   "Mage_Hand.png",
+   "Mage Hand"
+  ],
+  [
+   "Mastiff.png",
+   "Mastiff"
+  ],
+  [
+   "Owl_Familiar.png",
+   "Owl Familiar"
+  ],
+  [
+   "Pony.png",
+   "Pony"
+  ],
+  [
+   "Pseudodragon.png",
+   "Pseudo Dragon"
+  ],
+  [
+   "Quasit.png",
+   "Quasit"
+  ],
+  [
+   "Raven_Familiar.png",
+   "Raven Familiar"
+  ],
+  [
+   "Skeleton.png",
+   "Skeleton"
+  ],
+  [
+   "Snake.png",
+   "Snake"
+  ],
+  [
+   "Spider_Familiar.png",
+   "Spider Familiar"
+  ],
+  [
+   "Spiritual_Weapon.png",
+   "Spiritual Weapon"
+  ],
+  [
+   "Warhorse.png",
+   "Warhorse"
+  ],
+  [
+   "Water_Elemental.png",
+   "Water"
+  ],
+  [
+   "Weasel.png",
+   "Weasel"
+  ],
+  [
+   "Wolf.png",
+   "Wolf"
+  ],
+  [
+   "_token-editor_token-uploads_humanoid_halforcfighter1_2026-03-15T12_59_00.900Z.png",
+   "Half-Orc Fighter"
+  ],
+  [
+   "_token-editor_token-uploads_humanoid_humanbanditsniper1_2026-03-15T12_59_00.900Z.png",
+   "Human Bandit Sniper"
+  ],
+  [
+   "goblin_warrior.png",
+   "Goblin Warrior"
+  ],
+  [
+   "RedDragonWyrmling.png",
+   "Red Dragon Wyrmling"
+  ],
+  [
+   "humanbanditsniper1",
+   "Human Bandit Sniper"
+  ],
+  [
+   "Goblin_Mob1.png",
+   "Goblin Mob"
+  ],
+  [
+   "Elf_Cleric_2.png",
+   "Elf Cleric"
+  ],
+  [
+   "Displacer_Beast.png",
+   "Displacer"
+  ],
+  [
+   "Fire_Giant.png",
+   "Fire"
+  ],
+  [
+   "token.png",
+   "Token"
+  ],
+  [
+   "12.png",
+   "12"
+  ],
+  [
+   "ab.png",
+   "Ab"
+  ],
+  [
+   "Dragon_Turtle.png",
+   "Dragon Turtle"
+  ],
+  [
+   "dragon.png",
+   "Dragon"
+  ],
+  [
+   "yuanti_pureblood.png",
+   "Yuan-Ti Ti Pureblood"
+  ],
+  [
+   "halfelf-bard_3.png",
+   "Half-Elf Bard"
+  ],
+  [
+   "Owl (Familiar).png",
+   "Owl (familiar)"
+  ],
+  [
+   "Mind Flayer.png",
+   "Mind Flayer"
+  ],
+  [
+   "a_b_c",
+   "A B C"
+  ],
+  [
+   "x",
+   "X"
+  ],
+  [
+   "",
+   ""
+  ],
+  [
+   ".png",
+   ""
+  ],
+  [
+   "Bandit_Captain_12_07.png",
+   "Bandit Captain"
+  ],
+  [
+   "T12:59:00.png",
+   "T12:59:"
+  ],
+  [
+   "zz_Xorn.PNG",
+   "Xorn"
+  ],
+  [
+   "hobgoblincaptain",
+   "Hobgoblin Captain"
+  ],
+  [
+   "darkelfwarrior",
+   "Dark Elf Warrior"
+  ],
+  [
+   "Witchs Herbgarden - 32x22.jpg",
+   "Witchs Herbgarden 32x"
+  ],
+  [
+   "Ancient_Red_Dragon.webp",
+   "Ancient Red"
+  ],
+  [
+   "ghostlight",
+   "Ghost Light"
+  ],
+  [
+   "warforged titan.png",
+   "Warforged Titan"
+  ],
+  [
+   "UPPER_CASE_NAME.png",
+   "Upper Case Name"
+  ],
+  [
+   "mixedCaseName.png",
+   "Mixedcasename"
+  ]
+ ]
+}

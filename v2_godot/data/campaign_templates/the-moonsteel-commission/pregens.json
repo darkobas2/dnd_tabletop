@@ -1,0 +1,489 @@
+{
+  "format": "v2-pregens/1",
+  "characters": [
+    {
+      "id": "elowen-hart",
+      "name": "Elowen Hart",
+      "sprite": "Elf_Fighter3.png",
+      "backstory": "A pale, unsmiling elf with slicked-back fair hair and teal-dyed leathers, who still stands as if on a watch post.\n\nYou were a sergeant of the city watch until the magistrate had you dismissed for refusing his gifts. Now Brother Calder of the Temple of the Lamp wants a blade taken back from Orla Venn's smithy before the magistrate collects it at dawn, and the watchmen walking that shop tonight used to be your squad. You know their rounds, and you would prefer nobody bleeds.\n\nTrait. Notes the time of everything out loud, as if writing a report. Ideal. The law should be the same for a magistrate as for a beggar. Bond. The watchmen on Hammer Lane served under me before the magistrate had me dismissed. Nobody hurts them tonight. Flaw. I can't stand to see a rule broken carelessly, even while I'm breaking one.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "elf",
+          "lineage": "high-elf",
+          "background": "soldier",
+          "background_increases": {
+            "DEX": 1,
+            "CON": 2
+          },
+          "class": "fighter",
+          "subclass": "champion",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 10,
+            "DEX": 15,
+            "CON": 14,
+            "INT": 12,
+            "WIS": 13,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "insight",
+                "history"
+              ],
+              "weapon_mastery": [
+                "rapier",
+                "shortbow",
+                "spear"
+              ],
+              "fighting_style": "defense"
+            }
+          },
+          "armor": "studded-leather",
+          "shield": true,
+          "hp": 31,
+          "ac": 18,
+          "equipment": "Fighter kit C (155 GP): Studded Leather Armor, Shield, Rapier, Manacles, Dungeoneer's Pack, 61 GP left. Soldier kit A: Spear, Shortbow, 20 Arrows, Quiver, Gaming Set (dice), Healer's Kit, Traveler's Clothes, 14 GP. Total 75 GP."
+        },
+        "srd-5.1": {
+          "species": "elf",
+          "lineage": "high-elf",
+          "background": "acolyte",
+          "class": "fighter",
+          "subclass": "champion",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 10,
+            "DEX": 15,
+            "CON": 14,
+            "INT": 12,
+            "WIS": 13,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "intimidation"
+              ],
+              "fighting_style": "defense"
+            },
+            "3": {}
+          },
+          "armor": "leather",
+          "shield": true,
+          "hp": 28,
+          "ac": 17,
+          "equipment": "Leather armor, longbow and 20 arrows, rapier and shield, two handaxes, dungeoneer's pack. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "junie-lockwood",
+      "name": "Junie Lockwood",
+      "sprite": "Halfling_Rogue2.png",
+      "backstory": "A quick, brown-haired halfling in a grey leather coat with too many pockets, rarely holding fewer than two daggers.\n\nLast spring the magistrate hired you, through two go-betweens, to lift a lump of black iron from the Temple of the Lamp; it was the easiest job you ever did. Now that iron is a sword in Orla Venn's smithy, Brother Calder is paying to get it back, and you are the only one in the city who knows exactly how it left the temple. Stealing it twice seems only fair.\n\nTrait. Plans everything three ways, then improvises a fourth. Ideal. Never steal from someone who can't afford it. Magistrates can always afford it. Bond. Last spring the magistrate paid me to lift a lump of black iron from the Temple of the Lamp. Now I know what it was. Flaw. My conscience works fine; it just starts late.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "halfling",
+          "background": "soldier",
+          "background_increases": {
+            "DEX": 1,
+            "CON": 2
+          },
+          "class": "rogue",
+          "subclass": "thief",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 15,
+            "CON": 14,
+            "INT": 13,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "stealth",
+                "sleight-of-hand",
+                "perception",
+                "investigation"
+              ],
+              "expertise": [
+                "stealth",
+                "sleight-of-hand"
+              ],
+              "weapon_mastery": [
+                "dagger",
+                "shortsword"
+              ],
+              "rogue-thieves-cant": [
+                "elvish"
+              ]
+            }
+          },
+          "armor": "leather",
+          "hp": 27,
+          "ac": 14,
+          "equipment": "Rogue kit A: Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack, 8 GP. Soldier kit B: 50 GP. Total 58 GP."
+        },
+        "srd-5.1": {
+          "species": "halfling",
+          "lineage": "lightfoot-halfling",
+          "background": "acolyte",
+          "class": "rogue",
+          "subclass": "thief",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 15,
+            "CON": 14,
+            "INT": 13,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "stealth",
+                "sleight-of-hand",
+                "perception",
+                "investigation"
+              ],
+              "expertise": [
+                "stealth",
+                "thieves-tools"
+              ]
+            },
+            "3": {}
+          },
+          "armor": "leather",
+          "hp": 24,
+          "ac": 14,
+          "equipment": "Shortsword, shortbow with a quiver of 20 arrows, burglar's pack, leather armor, two daggers, thieves' tools. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "gorse-mudbrook",
+      "name": "Gorse Mudbrook",
+      "sprite": "Dwarf_Druid.png",
+      "backstory": "A hooded dwarf with a mossy yellow-green beard, a gnarled staff, a fistful of flowers and a small green frog riding on his hood.\n\nYou tend the Temple of the Lamp's little star-garden with Brother Calder, and he has asked you to help take back the temple's meteor-steel before the magistrate collects it. You can get through any window as a cat, and the smithy's dogs, Pike and Ash, will love you. Orla Venn's bodyguard is Brann Coldhammer, who you wrestled in the hill-holds as a boy; you would much rather talk to him than fight him.\n\nTrait. Talks to his frog, Pudding, and waits for its answers. Ideal. Fallen stars belong to the sky's story, not a magistrate's mantelpiece. Bond. Brann Coldhammer and I grew up in the same hill-hold. I'd rather share a pipe with him tonight than a fight. Flaw. I'm hopeless with doors, locks and anything else people make.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dwarf",
+          "background": "acolyte",
+          "background_increases": {
+            "WIS": 1,
+            "INT": 2
+          },
+          "class": "druid",
+          "subclass": "circle-of-the-land",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 10,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 12,
+            "WIS": 15,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "animal-handling",
+                "nature"
+              ],
+              "druid-primal-order": "magician"
+            },
+            "3": {
+              "land_type": "temperate"
+            }
+          },
+          "spells": {
+            "druid": {
+              "cantrips": [
+                "druidcraft",
+                "guidance",
+                "message"
+              ],
+              "prepared": [
+                "healing-word",
+                "cure-wounds",
+                "pass-without-trace",
+                "animal-friendship",
+                "fog-cloud",
+                "hold-person"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "thaumaturgy",
+                "resistance"
+              ],
+              "prepared": [
+                "command"
+              ],
+              "list": "cleric",
+              "ability": "WIS"
+            }
+          },
+          "armor": "leather",
+          "shield": true,
+          "hp": 27,
+          "ac": 14,
+          "equipment": "Druid kit A: Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer's Pack, Herbalism Kit, 9 GP. Acolyte kit A: Calligrapher's Supplies, Book (star-garden lore), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 17 GP, and a string of smoked sausages."
+        },
+        "srd-5.1": {
+          "species": "dwarf",
+          "lineage": "hill-dwarf",
+          "background": "acolyte",
+          "class": "druid",
+          "subclass": "circle-of-the-land",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 10,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 12,
+            "WIS": 15,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "animal-handling",
+                "nature"
+              ]
+            },
+            "2": {
+              "land_type": "grassland"
+            }
+          },
+          "spells": {
+            "druid": {
+              "cantrips": [
+                "druidcraft",
+                "guidance",
+                "shillelagh"
+              ],
+              "prepared": [
+                "healing-word",
+                "cure-wounds",
+                "animal-friendship",
+                "speak-with-animals",
+                "fog-cloud",
+                "hold-person"
+              ]
+            }
+          },
+          "armor": "leather",
+          "shield": true,
+          "hp": 30,
+          "ac": 14,
+          "equipment": "Wooden shield, club, leather armor, explorer's pack, druidic focus (wooden staff). Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp. And a string of smoked sausages."
+        }
+      }
+    },
+    {
+      "id": "ren-varga",
+      "name": "Ren Varga",
+      "sprite": "Human_Sorcerer.png",
+      "backstory": "A stern young man with a black topknot and a plain grey novice's robe tied with a yellow sash, whose breath steams even in summer.\n\nYou were the novice keeping the Lamp the night the star-iron disappeared from the temple, and since then sparks have jumped from your fingers whenever you are angry. Brother Calder says the magistrate sold the iron to a smith and that it must come back tonight, quietly. You can feel the finished blade from three streets away, humming like a struck bell.\n\nTrait. Answers every question with the shortest true sentence he can find. Ideal. What was given to the temple belongs to everyone who prays there. Bond. I was keeping the Lamp the night the star-iron vanished. Brother Calder never blamed me. I blame me. Flaw. I hold grudges against myself, and they make me reckless.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "human",
+          "background": "acolyte",
+          "background_increases": {
+            "CHA": 1,
+            "WIS": 2
+          },
+          "class": "sorcerer",
+          "subclass": "draconic-sorcery",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "deception"
+              ]
+            },
+            "2": {
+              "metamagic": [
+                "distant-spell",
+                "extended-spell"
+              ]
+            }
+          },
+          "spells": {
+            "sorcerer": {
+              "cantrips": [
+                "shocking-grasp",
+                "mage-hand",
+                "message",
+                "minor-illusion"
+              ],
+              "known": [
+                "sleep",
+                "charm-person",
+                "shield",
+                "disguise-self",
+                "invisibility",
+                "hold-person"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "light",
+                "guidance"
+              ],
+              "prepared": [
+                "bless"
+              ],
+              "list": "cleric",
+              "ability": "CHA"
+            }
+          },
+          "hp": 20,
+          "ac": 15,
+          "equipment": "Sorcerer kit A: Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack, 28 GP. Acolyte kit A: Calligrapher's Supplies, Book (prayers of the Lamp), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 36 GP."
+        },
+        "srd-5.1": {
+          "species": "human",
+          "background": "acolyte",
+          "class": "sorcerer",
+          "subclass": "draconic-bloodline",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "deception"
+              ],
+              "draconic-bloodline-dragon-ancestor": "blue"
+            },
+            "3": {
+              "metamagic": [
+                "sorcerer-metamagic-subtle-spell",
+                "sorcerer-metamagic-quickened-spell"
+              ]
+            }
+          },
+          "spells": {
+            "sorcerer": {
+              "cantrips": [
+                "shocking-grasp",
+                "mage-hand",
+                "message",
+                "minor-illusion"
+              ],
+              "known": [
+                "sleep",
+                "charm-person",
+                "disguise-self",
+                "invisibility"
+              ]
+            }
+          },
+          "hp": 23,
+          "ac": 15,
+          "equipment": "Quarterstaff, arcane focus (crystal), dungeoneer's pack, two daggers. Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "tova-emberly",
+      "name": "Tova Emberly",
+      "sprite": "Gnome_Monk.png",
+      "backstory": "A small, olive-skinned gnome with her black hair in a tight bun, bare feet, plain wrap robes and palms calloused from catching hot iron.\n\nEvery dawn you sweep Orla Venn's forge yard, and in return she teaches you to breathe like a bellows. Brother Calder says the sword she has just finished is stolen temple iron, and that the magistrate will hang the theft on her if this goes wrong. You will help take the blade, and you will make sure Orla comes out of it clean.\n\nTrait. Breathes in fours when nervous: in, hold, out, hold. Ideal. Balance. A hammer strikes and an anvil endures; you need both. Bond. Orla Venn taught me to breathe like a forge bellows. If the magistrate frames her, I'll break him in half, gently. Flaw. I don't trust anything that speaks before it acts, myself included.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "gnome",
+          "lineage": "rock-gnome",
+          "background": "criminal",
+          "background_increases": {
+            "DEX": 2,
+            "CON": 1
+          },
+          "class": "monk",
+          "subclass": "warrior-of-the-open-hand",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 10,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 12,
+            "WIS": 15,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "acrobatics",
+                "insight"
+              ]
+            }
+          },
+          "hp": 24,
+          "ac": 15,
+          "equipment": "Monk kit A: Spear, 5 Daggers, Smith's Tools, Explorer's Pack, 11 GP. Criminal kit A: 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, 16 GP. Total 27 GP."
+        },
+        "srd-5.1": {
+          "species": "gnome",
+          "lineage": "rock-gnome",
+          "background": "acolyte",
+          "class": "monk",
+          "subclass": "way-of-the-open-hand",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 10,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 12,
+            "WIS": 15,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "acrobatics",
+                "stealth"
+              ]
+            }
+          },
+          "hp": 24,
+          "ac": 14,
+          "equipment": "Shortsword, explorer's pack, 10 darts. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    }
+  ]
+}

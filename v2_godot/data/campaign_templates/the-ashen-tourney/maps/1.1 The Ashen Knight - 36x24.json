@@ -1,0 +1,58 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:32:04Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:48:34Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 70.222,
+  "cols": 36,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T01:48:35Z",
+  "encounter": "1.1",
+  "file": "maps/1.1 The Ashen Knight - 36x24.jpg",
+  "grid_lines": "matches",
+  "image_px": [
+    2528,
+    1685
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 36,
+    "file": "maps/1.1 The Ashen Knight - 36x24.jpg",
+    "rows": 24
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops; empty of people, horses and animals; hand-inked with bold dark outlines, painterly midsummer noon light, weathered grey stone, packed golden sand, faded crimson and gold banners.\nScene: The Ashen Knight. Trumpets blare as the Ashen Knight rides into the far end of the lists on a horse so thin its ribs show through its grey caparison. The crowd falls quiet; even the pennants stop moving. As he lowers his lance toward you, a cold wind blows down the length of the ring, and you smell old smoke and grave dirt.\nTerrain: The fence around the ring gives half cover and costs 5 feet of movement to cross. The stone yard is solid footing; the stands and benches along the west wall are difficult terrain. Panicking spectators fill the yard on the first round of the fight.\nPlaces the encounter uses (paint the places, never the creatures): When the Knight's visor is knocked open, everyone sees the grey dead face inside, and he drops the pretence: Cinder tramples, the Knight drains life and calls the Empty Squires, suits of animated armour, from the gatehouses. The Ashen Knight is Sir Corwin Varn, the old lord's elder son, who died in his first tourney and made a bargain to keep winning. Burning the grey caparison ends the bargain; then the Knight loses his resistances.\nFeatures: door (the west gatehouse's gate), door (the east gatehouse's gate), furniture (tiered wooden spectator stands and benches along the west wall), furniture (the lord's raised high box under a striped canopy).\nScale: the picture shows an area 180 feet wide and 120 feet tall, 36 by 24 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; a thick black bar across a square is a door; an outlined box is furniture (tables, beds, crates); white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "what": "the flat-black gatehouse interiors at (8,1)-(9,2) and (25,1)-(26,2) filled with the picture's own wall-top stone courses, with an ink outline"
+    }
+  ],
+  "rows": 24,
+  "size": "2K",
+  "sketch": true,
+  "template": "the-ashen-tourney",
+  "title": "The Ashen Knight",
+  "total_cost_usd": 0.2026
+}

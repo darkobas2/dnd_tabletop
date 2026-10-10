@@ -1,0 +1,31 @@
+{
+  "calls": [
+    {
+      "aspect": "1:1",
+      "at": "2026-10-04T02:15:43Z",
+      "billed": "yes",
+      "cost_usd": 0.0673,
+      "error": "",
+      "estimate_usd": 0.07,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "1K"
+    }
+  ],
+  "cost_usd": 0.0673,
+  "created": "2026-10-04T02:15:44Z",
+  "creature": "Scarab Swarm",
+  "encounter": "1.2",
+  "file": "tokens/scarab-swarm.png",
+  "image_px": [
+    512,
+    512
+  ],
+  "model": "gemini-3.1-flash-image",
+  "monster": "swarm-of-insects",
+  "prompt": "Create a round token for a virtual tabletop: a hand-painted fantasy figure with bold, readable shapes, seen from above at a slight angle.\nSubject: Scarab Swarm, a medium beast (Swarm of Insects). One creature only, centred, filling the circle.\nFrom the adventure: The scarab swarm, when there is one, boils out of the urns when the fighting starts.\nThe token is a circle touching the picture's edges, with a thin dark rim; outside the circle a plain flat white background.\nNo text, letters, numbers, labels, signatures or watermarks.",
+  "size": "1K",
+  "template": "the-red-mesa-run",
+  "total_cost_usd": 0.0673
+}

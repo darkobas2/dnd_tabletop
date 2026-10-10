@@ -1,0 +1,440 @@
+########## topic
+Per-player network views for V2 (Godot 4.7.2). Covers how players pair their phones with a character, what each phone is allowed to see, what players can do from the phone, the mobile UI, security on a LAN without accounts, and how the new protocol sits next to the existing V1 player-view protocol. Includes the proposed message schema and HTTP routes.
+
+########## findings
+CURRENT V2 CODE (read-only review)
+1. Transport. /home/darkobas/Pictures/DND/v2_godot/src/net/player_http_server.gd is a hand-written HTTP/1.1 + WebSocket server on one port, polled from _process.
+   - Only GET and HEAD are accepted. Anything else gets 405 and the request body is never read (L248-251), so uploads (POST) are impossible today.
+   - Only the path "/ws" can upgrade to a WebSocket (L236-242).
+   - _ws_accept checks only Sec-WebSocket-Key and Sec-WebSocket-Version (L386-399). There is no Origin or Host check.
+   - Request headers are not kept on Conn. The owner gets only c.host (the peer IP) and a free c.data dict.
+   - Existing limits: 128 connections, 16 KB headers, 64 KB WebSocket message, 4 MB backlog, ping every 20 s, drop after 45 s of silence.
+2. Server behaviour. /home/darkobas/Pictures/DND/v2_godot/src/net/player_view_server.gd (the PlayerView autoload):
+   - Every socket is anonymous and identical. On open it gets the V1 "state" snapshot (L286-308).
+   - Pushes are coalesced to at most 5 per second, plus a full snapshot every 2 s as keepalive (L14-16, L227-243).
+   - The only inbound message is token_move, accepted from any socket (L290-301). PlayerViewState.validate_move lets anyone move any visible, living PC or summon; it checks only the grid bounds and walls at the destination (player_view_state.gd L146-185).
+   - ws_closed is never connected.
+   - The DM sees only a client count: the "N players connected" label (player_view_popup.gd L310-315) and a single QR code for the shared URL.
+3. Filtering already uses allowlists. PLAYER_KEYS, MONSTER_KEYS and EFFECT_KEYS are in /home/darkobas/Pictures/DND/v2_godot/src/net/player_view_state.gd L11-15.
+   - Hidden creatures and effects are skipped. Monster HP and AC are stripped.
+   - notes, token_path and character_sheet are never sent.
+   - PC HP and AC are visible to everyone; this is V1 behaviour (V1 /home/darkobas/Pictures/DND/net/server.py L1102-1215).
+   - The server-side map key is "abs path|mtime|size" (player_view_media.gd L47-50). It is kept server-side only and must be hashed before any v2 message carries it.
+4. Web client: /home/darkobas/Pictures/DND/v2_godot/web/player_client.html is one shared view.
+   - Any browser can drag any PC or summon (hitTestToken, L198-214).
+   - There is one HTML-injection sink: initiative names are concatenated unescaped into innerHTML (L438, L451). This is harmless while only the DM names creatures. Once players name their own characters, a crafted name would run script on every phone and on the TV, and could steal their stored seat tokens.
+5. V1 protocol contract (V1 net/server.py L1324-1350, pinned by tests/net/test_state.gd and test_player_view.gd):
+   - HTTP: GET /, /map, /token/<id>.
+   - WebSocket /ws: the server sends {type:"state",...} (with map_changed); the client sends {type:"token_move",id,gx,gy}.
+   - V2 only adds keys that V1 clients ignore. Key sets and their order are tested.
+6. Real data (/home/darkobas/Pictures/DND/map_library/*/config.json):
+   - Each encounter has 5 PCs named after their sprites, including three "Elf Cleric" (Elf_Cleric.png, Elf_Cleric2.png, Elf_Cleric3.png).
+   - token_path values are absolute paths such as /home/darkobas/Pictures/DND/player_sprites/... and one entry is missing its leading slash.
+   - No creature has a character_sheet yet.
+   - Consequence: names cannot identify a character, and paths must never leave the server.
+7. V1 can silently delete V2 data:
+   - V1 CreatureState.to_dict writes only its 21 known keys (/home/darkobas/Pictures/DND/core/game_state.py L128-150), so unknown creature keys are dropped whenever V1 saves.
+   - V1's sheet dialog rebuilds character_sheet from scratch with 11 keys (/home/darkobas/Pictures/DND/ui/widgets/character_sheet.py L423-435).
+   - Consequence: seat or character links must not live only inside config.json creatures.
+8. The combat log contains DM secrets, e.g. "Goblin takes 7 damage (3/10 HP)" (docs/ARCHITECTURE.md §2). It must never be relayed raw to players.
+9. Pieces that can be reused:
+   - EncounterState: roll_dice(expr, roller) logs a dice entry with the roller name; move_creature(id, cell, &"player"); set_initiative; roll_death_save; set_temp_hp; toggle_condition; next_turn; add_effect; creatures_in_effect.
+   - InitiativeTracker.get_pending_players().
+   - The HUD's open_hp_dialog.
+   - PlayerHttpServer.close_ws(code, reason).
+   - QrCode (versions 1-10, level M). An isolated probe in /tmp/claude-1000/-home-darkobas-Pictures-DND/cec55825-fa65-4753-86da-447c3f205ccb/scratchpad/research/per_player_views/probe/probe.gd confirmed that a 54-58 byte link like http://192.168.100.200:65535/play#k=<22-char token> encodes as version 4 (33x33 modules).
+10. Godot 4.7.2 APIs, checked against the 4.7.2 class XML and run in the probe:
+   - Crypto.generate_random_bytes(16) gives a 22-char base64url token.
+   - Crypto.constant_time_compare, Crypto.hmac_digest and String.sha256_text (64 hex chars) work as expected.
+   - FileAccess.set_unix_permissions exists.
+   - StreamPeerTLS.accept_stream, TLSOptions.server and Crypto.generate_self_signed_certificate exist, so an optional HTTPS mode is possible.
+
+EXTERNAL SOURCES
+11. OWASP WebSocket cheat sheet:
+   - Validate Origin against an explicit allowlist.
+   - Passing the auth token in the first message avoids exposing it in logs.
+   - Rate-limit; about 100 messages per minute is a common starting point.
+   - Keep messages at 64 KB or less and treat all messages as untrusted.
+   - Close sockets when a session is revoked.
+   https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+12. RFC 6455: the server may accept or reject connections based on Origin (§4.2.2, §10.2). Close codes 4000-4999 are reserved for applications (§7.4.2). https://www.rfc-editor.org/rfc/rfc6455
+13. Features that need a secure context (HTTPS or localhost), so they do NOT work on http://192.168.x.x: getUserMedia, Screen Wake Lock, Service Workers (so no PWA, offline mode or push), Notifications, Push, the async Clipboard API, and crypto.subtle / crypto.randomUUID. crypto.getRandomValues still works.
+   https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts/features_restricted_to_secure_contexts
+   A file input with capture="user" opens the phone camera instead: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture
+14. iOS limitations:
+   - No browser on iOS supports navigator.vibrate: https://caniuse.com/mdn-api_navigator_vibrate
+   - WebSockets are killed, or hang without firing close, when Safari is backgrounded or the phone locks. The usual fix is to reconnect on visibilitychange. https://bugs.webkit.org/show_bug.cgi?id=247943 , https://github.com/trpc/trpc/issues/4078 , https://developer.apple.com/forums/thread/716118
+   - bfcache: close the socket on pagehide and reopen it on pageshow. https://web.dev/articles/bfcache
+15. Storage durability on iOS:
+   - WebKit ITP deletes localStorage after 7 days of Safari use without interaction with the site. Home-screen web apps have their own storage and their own day counter. https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
+   - Home-screen apps do not share storage with Safari. https://www.netguru.com/blog/how-to-share-session-cookie-or-state-between-pwa-in-standalone-mode-and-safari-on-ios
+   - Consequence: a token kept only in localStorage is not a durable credential for a weekly game.
+16. Chrome 142 Local Network Access:
+   - The permission prompt gates only requests from a public site to a local address. A page loaded from the LAN IP talking to itself is unaffected.
+   - WebSockets are not yet gated. So a hostile http:// page can still open ws:// to the DM laptop, which is why an Origin check is needed. https://developer.chrome.com/blog/local-network-access
+   - DNS rebinding is defended by a Host-header allowlist. https://medium.com/@brannondorsey/attacking-private-networks-from-the-internet-with-dns-rebinding-ea7098a2d325
+17. CSP Level 3 says 'self' should match ws: to the page's own host, but browser support is inconsistent, so name ws://<host> explicitly. https://www.w3.org/TR/CSP3/ , https://github.com/w3c/webappsec/issues/489
+18. Prior art in Foundry VTT:
+   - Roll modes: Public; GM (only the roller and the GM see it); Blind (GM only, the roller does not see the result); Self (roller only). https://foundryvtt.com/article/dice/
+   - Ownership levels: None, Limited, Observer, Owner. https://foundryvtt.com/api/v11/enums/foundry.CONST.DOCUMENT_OWNERSHIP_LEVELS.html
+   - Only "Trusted" players may create measured templates (area effects). https://foundryvtt.com/article/users/
+19. .local hostnames resolve on iOS and on Android 12+ through the system resolver; this depends on device updates. https://www.androidpolice.com/android-mdns-local-hostname/
+   A muted looping video is the usual keep-awake fallback when Wake Lock is unavailable. It is reported to work over plain HTTP but I have not verified it. https://github.com/fix2015/no-sleep-app
+
+########## recommended_design
+Add a new "v2 player protocol" next to the V1 protocol and leave V1 frozen. The DM stays in the Godot app; there is no DM role over the network in this phase.
+
+1) ROLES
+- player: bound to one seat. A seat is one character plus the creatures it owns (summoned_by == its creature id, or creatures the DM assigns to it).
+- tv: read-only public view for a second screen.
+- classic: today's anonymous V1 page on /ws, protocol unchanged.
+- lobby: an unauthenticated v2 socket. It can only list unclaimed characters and send one claim.
+
+2) SEATS, TOKENS AND PAIRING
+- Seat fields: id (s_xxxxxx), character key, player label, token, created/rotated times, policy overrides, max devices.
+- One seat per PC, created automatically for the PCs of the open encounter and party.
+- Character key (identity across encounter folders):
+  - The character-store id, once the character-setup topic adds one.
+  - Until then, the PC's normalized token_path, falling back to the sprite file name.
+  - Never the name, and never stored inside config.json, because of findings 6-7.
+- Token: Crypto.generate_random_bytes(16) encoded as base64url (22 chars, 128 bits).
+  - Stored in user://player_seats.json with 0600 permissions (FileAccess.set_unix_permissions).
+  - Looked up in memory by token.sha256_text(), then confirmed with Crypto.constant_time_compare.
+  - Stored in plaintext on purpose so the DM can show the QR again. "Re-pair" rotates it.
+- Join link: http://<lan-ip>:<port>/play#k=<token>
+  - The fragment is never sent in HTTP requests or in Referer.
+  - The QR code is version 4 (33x33).
+  - The page also caches the token in localStorage, but the link itself is the durable credential: the QR, a bookmark or the home-screen icon. (iOS ITP can wipe localStorage after 7 days.)
+- Lobby claim, so no QR is needed:
+  - The player opens /play, picks an unclaimed character and the DM sees "iPhone (192.168.1.40) wants to play Mira [Allow] [Deny]".
+  - Allow sends the token once as {t:"paired"}, and the page switches to its #k link.
+  - Limits: 1 claim per 10 s per socket, at most 5 pending.
+- Devices: up to 2 per seat by default. The DM gets a toast "a 2nd device joined Mira".
+  - Option "one device per seat": the older device is closed with code 4009.
+- Kick: close with code 4001. The page says "disconnected by the DM" and does not reconnect by itself.
+- Re-pair or remove seat: the old token is revoked, its sockets are closed with 4003 and the page forgets the token.
+- TV (/tv): anonymous by default; option "require table link" (/tv#k=<table token>). No seat token is ever sent to a TV.
+
+3) HTTP ROUTES (one port; the V1 routes stay byte-for-byte the same)
+Existing, unchanged: GET / (classic page), GET /ws (V1 WebSocket), /map, /token/<creature_id>[/original], /living.js, /living/mask.png, /living/noise.png, /favicon.ico.
+
+New:
+- GET /play: player app shell (web/play/index.html).
+- GET /tv: the same app in TV mode.
+- GET /app/<name>: allowlisted static files from res://web/app/ (js, css, icons, data/spells.json SRD catalog, conditions.json). URLs carry ?v= and get a long cache lifetime.
+- GET /v2/ws: upgrade to the v2 protocol.
+- GET /portrait/<character_id>?v=<stamp>: the stylized portrait from the photo topic. Public; raw photos are never served.
+- GET /v2/info: {app, protocols:[1,2], version, features}, with no secrets.
+- Later, for the photo topic: POST /v2/upload with Authorization: Bearer <seat token> and at most 12 MB. This needs bounded request-body support in PlayerHttpServer.
+
+Checks on every route:
+- Host allowlist: this machine's LAN IPs, 127.0.0.1, localhost and an optional <hostname>.local, with or without :port. Anything else gets 403 (blocks DNS rebinding).
+- WebSocket upgrades: Origin must be absent (non-browser tools and the current tests) or equal http://<allowed Host> (blocks cross-site WebSocket hijacking). This applies to /ws as well.
+- 10 failed hellos per minute from one IP blocks upgrades from that IP for 60 s (HTTP 429). At most 8 sockets per IP.
+- Headers on all responses: X-Content-Type-Options: nosniff, Referrer-Policy: no-referrer, frame-ancestors 'none'.
+- CSP for /play and /tv: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' ws://<Host>; base-uri 'none'; form-action 'none'.
+
+4) V2 WEBSOCKET PROTOCOL (/v2/ws, JSON text frames, "t" = message type)
+
+Handshake
+- The server sends nothing until hello. No hello within 5 s means close with 4000.
+- Client hello: {"t":"hello","v":2,"k":"<token, omitted for anonymous tv/lobby>","mode":"player|tv|lobby","inst":"<16 hex, one per page load>","last_seq":312,"dev":"Ana's phone"}
+- Server welcome: {"t":"welcome","v":2,"role":"player","seat":{"id":"s_7f3a1c","character_id":"..","name":"Mira"},"policy":{"hp":"approve","conditions":"apply","resources":"apply","sheet":"approve","move":"free","end_turn":true,"roll_vis":["public","dm"]},"features":["roll","sheet","cast","ping","whisper","claim"],"seq":318}
+- After welcome the server sends state, then me, then replays every event newer than last_seq from a 100-event ring (filtered by audience).
+
+Server-to-client messages
+- state (public; identical bytes for every v2 socket; sent only when it changes):
+  {"t":"state","rev":481,"map_id":"<sha256(map key) first 16 chars>","snap":{...exact PlayerViewState.snapshot() output...}}
+  The client compares map_id to notice a new map.
+- me (private to the seat; sent when its data changes):
+  {"t":"me","rev":77,"creature_id":"<uuid>|null","on_map":true,"hidden":false,"my_turn":false,"next_up":true,"summons":["<id>"],"character":{"name":"Mira","hp":23,"hp_max":31,"hp_temp":5,"ac":15,"speed":30,"conditions":["Concentrating"],"death_saves":{"successes":0,"failures":0},"initiative":{"value":17,"mod":3,"pending":false},"sheet":{...allowlisted sheet + derived values...}},"pending":[{"pid":"p_12","kind":"cast","spell":"fireball","slot":3,"status":"waiting"}],"requests":[{"rid":"r_5","kind":"check","key":"perception","vis":"blind"}]}
+  Derived values are computed by the server: modifiers, saves, skills, proficiency bonus, spell DC and attack, slots (max and used), pact slots, hit dice, resources, spell ids and prepared flags, features, equipment, player_notes.
+- event (sent to the right audience; seq always increases). Kinds: roll, turn, ping, effect, proposal, whisper, notice, roll_request.
+  Example: {"t":"event","seq":319,"kind":"roll","by":{"seat":"s_7f3a1c","name":"Mira"},"label":"Perception","expr":"1d20+5","total":19,"detail":"[14]","crit":false,"fumble":false,"vis":"public","manual":false}
+- ack, examples:
+  - {"t":"ack","re":42,"ok":true}
+  - {"t":"ack","re":43,"ok":false,"code":"not_your_turn","msg":".."}
+  - {"t":"ack","re":44,"ok":true,"pid":"p_12"} (the action went to the DM for approval)
+- tick, every 5 s: {"t":"tick","rev":481,"me_rev":77,"seq":319}. It replaces the 2 s full-snapshot keepalive for v2. A client that hears nothing for 15 s treats the socket as dead.
+- paired: {"t":"paired","k":".."} (sent once, after lobby approval).
+- bye: {"t":"bye","code":4001,"reason":"kicked"}, then the socket is closed.
+
+Close codes
+- 4000: protocol error or hello timeout.
+- 4001: kicked by the DM.
+- 4003: unknown or revoked token.
+- 4009: replaced by another device.
+- 4029: too many failed hellos.
+- 1008: rate-limit abuse.
+- 1001: server stopping.
+
+Client-to-server actions
+Every action carries "n", an integer that increases within one page load. The server acks each action. If a client resends (inst, n) after a reconnect, the server does not apply it twice and resends the original ack.
+- move: {"t":"move","n":12,"id":"<own PC or own summon>","cell":[8,4]}
+- roll, free expression: {"t":"roll","n":13,"expr":"1d20+5","vis":"public"}
+- roll, from the sheet: {"t":"roll","n":14,"check":{"kind":"skill|save|ability|attack|initiative|death|hit_die","key":"perception"},"adv":"adv|dis","vis":"public|dm|self","label":"..","manual":{"d20":14},"rid":"r_5"}
+  For a physical die, manual is {"d20":14} or {"total":19}.
+- hp: {"t":"hp","n":15,"op":"damage|heal|temp|set","amount":7,"base":23}
+- condition: {"t":"condition","n":16,"name":"Prone","on":true}
+- resource: {"t":"resource","n":17,"key":"slot:3|pact|hit_die:d8|<class resource id>","delta":-1}
+- sheet: {"t":"sheet","n":18,"patch":{"player_notes":".."},"base_rev":77}
+- cast: {"t":"cast","n":19,"spell":"fireball","slot":3,"area":{"shape":"circle|cone|line|cube","center":[12.5,7.5],"radius":4,"rotation":0},"targets":["<id>"]}
+- cancel: {"t":"cancel","n":20,"pid":"p_12"}
+- end_turn: {"t":"end_turn","n":21}
+- ping: {"t":"ping","n":22,"cell":[12,7]}
+- whisper: {"t":"whisper","n":23,"text":"<=500 chars"}
+- claim (lobby only): {"t":"claim","n":1,"seat":"s_7f3a1c"}
+- levelup: {"t":"levelup","n":24,"choices":{..}} (the leveling topic owns this schema)
+
+The server is authoritative:
+- It rolls every digital die with DiceRoller.
+- It derives modifiers, area shape, size and range from its own data; values sent by the client are only hints.
+- It clamps every number, caps text length and ignores unknown "t" values.
+- Inbound frames on /v2/ws are limited to 16 KB.
+- Rate limits use token buckets: overall 10/s (burst 30), rolls 2/s (burst 6), pings 1/s (burst 3), whispers 10 per minute. Persistent abuse closes the socket with 1008.
+
+5) WHO SEES WHAT (allowlist projections built on the server)
+- public: today's V1 snapshot, exactly. It is what state.snap, the TV and the classic page get.
+- owner: what the me message carries. Own creatures, including hidden ones (flagged hidden), the full sheet with derived values, and own proposals, requests and whispers.
+- party: optional DM setting, Observer-style read-only summaries of other PCs. Default: public keys only.
+- Never sent to any non-DM socket:
+  - notes;
+  - any file path, folder or raw file key (hash it first);
+  - hidden creatures and effects;
+  - monster stats;
+  - walls (they reveal the unexplored layout);
+  - the raw combat log;
+  - other seats' tokens, IPs and devices;
+  - other players' dm, blind and self rolls, whispers and private proposals.
+- Implementation: PlayerProjection.public() / owner() / party(), plus a "canary" test. The test puts a sentinel string into every DM-only field and checks that the sentinel appears in no frame sent to a player, TV or classic socket.
+
+6) WHAT PLAYERS CAN DO, AND DM OVERRIDE (defaults; the DM can change them globally and per seat)
+Moving and rolling
+- Move own PC or summons: applied. It uses the current validate_move plus an ownership check. Options: "own turn only" or "within speed" (using the pathfinder).
+- Roll, digital or a physical die entered by hand: applied.
+  - Logged as a dice entry with roller = character name and data {vis, seat, manual}.
+  - Visibility follows Foundry's modes: public; dm (roller and DM); self; blind (the DM requests the roll, and the roller does not see the total).
+
+Turn and combat actions
+- Initiative while pending, a death save while dying, and End turn on your own turn: applied (enc.set_initiative, roll_death_save, next_turn).
+
+Own resources and notes
+- Spell slots, pact slots, hit dice, class resources, conditions on yourself, and notes/equipment: applied, and the DM is notified.
+
+Changes that need DM approval
+- HP damage and healing default to "approve" (they go to the DM's inbox). This avoids counting damage twice when the DM also applies it with the existing HP dialog. Temp HP is applied directly (see open questions).
+- Core sheet changes (abilities, max HP, AC, level, spells known) need approval; this is the level-up flow.
+
+Spells
+- Cast with no area and no targets: applied (slot spent, logged).
+- Cast with an area or targets: becomes a proposal (section 7).
+
+DM override rules
+- The DM always wins.
+- Player changes are deltas, so they combine with the DM's own edits.
+- Absolute changes carry base or base_rev. If the value is stale, the change is rejected and the current value is sent back.
+- Every player change is logged with data.source = "player:<seat>" and kept in a per-seat undo ring (last 20) for one-click Undo.
+- The DM can lock one seat, or pause all player input.
+- Every DM edit to a character also shows on that player's phone, e.g. "The DM applied 7 damage".
+
+7) CAST A SPELL, PLACE ITS AREA, DM CONFIRMS
+Phone
+- Spells tab, Cast, choose the slot.
+- The Map tab switches to placement mode. The template comes from the spell data, mapped to a MapEffect shape and radius, and snaps the same way as MapEffect.snapped_center.
+- Affected tokens are previewed with a roughly 40-line JavaScript port of contains_cell. Then Send.
+
+Server
+- Checks ownership, that a slot is free, the range from the caster, and the shape and size from its own spell data.
+- Keeps the proposal in PlayerView.proposals, in memory only and not in EncounterState. It is therefore never saved to config.json and V1 never sees it.
+- At most 2 proposals per seat; they expire after 10 minutes.
+- Sends an event to the DM and the caster, and to the party and TV if the "share previews" option is on.
+
+DM, on both the 2D and 3D tables
+- A dashed ghost template labelled "Mira – Fireball (3rd)", plus a toast and a badge on the Requests tab.
+- Accept: enc.add_effect with the catalog colour and animation, the slot is spent, a log entry is written, and the DM can open the existing "Damage creatures in area…" HP dialog (creatures_in_effect).
+- Adjust: drag the ghost, then accept.
+- Reject: the phone is notified.
+- Concentration spells add the Concentrating condition and tag the effect with extra.cast_by so it can be cleaned up later.
+
+8) DM PANEL: WHO IS CONNECTED AS WHOM
+The existing 📡 Players popup gets three tabs: Connection | Seats | Requests.
+
+Seats tab
+- Each row: portrait and sprite thumbnail (names are not unique), character name, player label.
+- Status: online on N devices, reconnecting (30 s grace), or offline with last-seen time.
+- Buttons:
+  - [QR] opens a large QR with "Next ▶", so the whole table can pair quickly.
+  - [Copy link], [Kick], [Re-pair], [Lock] and a ⋯ menu for the seat's policy.
+
+Connection list
+- Role (player, tv, classic or lobby), IP, device (from the user agent or the player's own label), connected since, messages per minute, rejected messages.
+
+Requests tab
+- Proposals, approvals, lobby claims and whispers, each with Accept / Reject / Show.
+
+Elsewhere in the HUD
+- The top-bar button reads "📡 4/5" with a request badge.
+- PCs with a live device get a 📱 dot in the initiative list.
+- Optional "Preview as player", allowed from loopback only.
+
+9) MOBILE UI (/play)
+General
+- Vanilla JS and CSS served from res://web/app. No CDN and no web fonts, so it works without internet.
+- Bottom tabs: Map | Sheet | Spells | Dice, plus Log. Uses 100dvh and the safe-area insets. Tap targets are at least 44 px. Same dark palette as the current client.
+
+Map tab
+- Reuses the classic canvas renderer. Only your own tokens can be dragged.
+- "Me" button to re-centre; long-press to ping.
+- "Your turn" banner with End turn, and the spell placement mode.
+- Redraws only when something changes. The animation loop pauses when the page is hidden or another tab is shown.
+
+Sheet tab
+- HP block with − / + / temp HP buttons.
+- AC, speed, initiative, proficiency and passive Perception.
+- Death saves with a Roll button, and condition chips.
+- Abilities, saves and skills: tap to roll, with advantage/disadvantage.
+- Hit dice and resource counters, features, editable notes.
+
+Spells tab
+- Spell DC and attack bonus.
+- Slot pips: tap to spend, long-press to restore.
+- Concentration banner, spells grouped by level with "prepared" toggles, Cast with upcasting.
+- Spell text comes from a cached static SRD catalog, so the me message carries only spell ids.
+
+Dice tab
+- d4 to d100, count and modifier, advantage/disadvantage.
+- Free expression (the server validates it), a visibility selector, and "I rolled a physical die".
+- History, including other players' public rolls. DM roll requests appear as cards.
+
+Robustness
+- Reconnect with backoff from 0.5 s up to 10 s, with jitter. Reconnect at once on visibilitychange, pageshow and online.
+- 15 s heartbeat timeout. Resend unacknowledged actions with the same n. Close the socket on pagehide.
+- Keep the screen awake with the muted looping video fallback, since Wake Lock needs HTTPS.
+- Vibrate where supported (not iOS), and also give a visual and sound cue.
+
+TV mode (/tv)
+- Auto-fits the map or follows the active creature.
+- Large initiative strip and turn banner, overlays for public rolls, no input.
+
+10) COEXISTENCE WITH THE V1 PROTOCOL
+- /, /ws, /map, /token/* and /living* keep exactly the same behaviour and bytes, so test_state.gd and test_player_view.gd stay valid. /ws gains only the Host and Origin checks.
+- New setting "Classic view (/) may move player tokens". Default ON, which is today's behaviour. Once per-player links are in use, the Seats tab suggests turning it OFF, which makes /ws read-only.
+- v2 is versioned by path (/v2/ws) and by hello.v.
+  - Changes within v2 are additive only, and unknown "t" values are ignored. A breaking change becomes /v3/ws.
+  - state.snap reuses the V1 snapshot builder, so both clients draw the same board.
+  - Later the new app can take over /, with the classic page moved to /classic.
+- Nothing new is written to config.json. Seats, tokens and policies live in user://player_seats.json; proposals live in memory.
+
+11) GODOT IMPLEMENTATION MAP
+PlayerHttpServer
+- Accept WebSocket upgrades on a set of paths.
+- Store path, origin, host and user-agent in c.data.
+- Hooks for the Host allowlist and the Origin check.
+- A per-connection message limit.
+- Security headers; later, bounded POST bodies.
+
+PlayerView
+- Route each socket by its path and enforce the hello deadline.
+- v2 push: build the snapshot once and send state only if its JSON changed; send each seat's me when its data changes; send tick every 5 s.
+- Connect ws_closed.
+- New signals connections_changed and requests_changed, plus get_connections(), kick() and seat operations.
+
+New files
+- src/net/seat_registry.gd
+- src/net/player_protocol.gd (schema checks and message envelopes)
+- src/net/player_projection.gd
+- src/net/player_actions.gd (authorization, policies, proposals, undo)
+- src/net/rate_limiter.gd
+- src/ui/hud/players_panel.gd, plus ghost templates in both table controllers
+- web/play/{index.html, app.js, app.css}
+
+Fix now, independent of v2
+- Escape names in updateInitiativePanel in player_client.html.
+- Add the Origin and Host checks to /ws.
+
+Tests
+- Seats: generate, rotate, revoke, persist.
+- Protocol over tcp_probe: hello deadline, close codes 4003/4001/4009, ownership, who receives which roll, de-duplication, rate limits, Host/Origin checks.
+- The projection canary test.
+- A Chromium end-to-end test at phone size via browser_probe.py: pair by link, roll, move only your own token, reconnect after a server restart, the kicked page.
+
+12) PHASES
+- P1: identity and pairing, read-only sheet, rolls, moving your own token, the Seats panel, TV mode and the security fixes.
+- P2: sheet changes with policies and undo; initiative, death saves and End turn; DM roll requests including blind rolls; pings; whispers; lobby claim.
+- P3: Spells tab, area-effect proposals with ghost templates, and level-up submissions. This needs the spell and character data model from the other topics.
+- P4, optional: HTTPS mode, per-player vision, and a per-turn movement budget.
+
+########## constraints_and_risks
+- Plain HTTP on the LAN. Anyone who can sniff the Wi-Fi can read tokens and character sheets; this is easy on open or guest networks.
+  - Acceptable for a home LAN.
+  - Remote players should come in over Tailscale/WireGuard; lan_addresses already ranks those interfaces. Never port-forward the server to the internet.
+  - Optional HTTPS through Godot TLS with a self-signed certificate is possible, but every phone will show a warning.
+
+- No secure context on http://LAN IP. This rules out:
+  - getUserMedia (use <input type=file capture> instead);
+  - Wake Lock (use the video fallback, unverified on the table's phones);
+  - Service Worker, PWA install, push notifications and Notifications. Turn alerts therefore only work while the page is open;
+  - the async Clipboard API and crypto.subtle / crypto.randomUUID.
+
+- iOS specifics:
+  - No vibration.
+  - Sockets die or hang when the phone locks or Safari goes to the background, which forces aggressive reconnect logic.
+  - ITP can wipe localStorage after 7 days of Safari use, so players should keep the #k link (bookmark or home-screen icon).
+  - Home-screen apps have separate storage, so a player pairs once from inside the icon.
+  - Unverified: whether iOS keeps the #k fragment as the start URL of a home-screen icon.
+
+- DHCP. If the DM laptop's IP changes, bookmarks break. Fixes: a DHCP reservation, or <hostname>.local. iOS supports .local; Android does from version 12 if the OS publishes the name. Not verified on the actual devices.
+
+- Fog of war or per-player vision in the browser is cosmetic only. /map serves the whole image, and real secrecy would mean rendering a masked map per seat, which is expensive. Hidden creatures and effects are truly secret, because they are removed on the server.
+
+- V1 interplay:
+  - V1 drops unknown creature keys and rebuilds character_sheet with its own 11 keys. Anything V2 stores inside config.json creatures can disappear after a V1 edit, so seats and the authoritative sheet must live outside config.json; this is a shared decision with the leveling topic.
+  - The library has duplicate PC names and absolute token paths, so identity relies on token_path / character ids. Never send paths, and hash the map key first.
+
+- Two writers on the same character (the DM and the player):
+  - Risk of lost updates and of HP being changed twice. Mitigated by delta operations, base checks, the DM-wins rule, undo, and "DM applied X" events on the phone.
+  - Proposals live in memory and are lost if the DM app restarts; this is acceptable.
+
+- Godot runs on a single main thread. Per-seat payloads must stay small: static spell text goes in a cached catalog, and each message is compared before sending. The HTTP server has no request bodies yet, so photo upload needs that extension.
+
+- Privacy (shared with the photo topic):
+  - AI portraits made from players' faces are visible to every client on the LAN. Never serve raw photos.
+  - Sending a face to Gemini takes it off the LAN. This is personal data under GDPR, so get each player's consent (a guardian for minors) and offer "delete my photo".
+
+- Licensing (shared with the leveling topic): bundle only SRD 5.1/5.2 (CC-BY-4.0) spell text in /app/data. Content the DM types from purchased books stays in local data.
+
+- Social risk: a QR code shown on a shared screen can be scanned by the wrong player. Mitigated by device counts, the "new device" toast, the one-device option and Re-pair.
+
+- Packaging: if V2 is ever exported, the export include filters must cover res://web/*.html, *.js, *.css and *.json. Today it runs from source.
+
+- Existing bugs to fix before per-player links ship:
+  - XSS through the innerHTML sink in player_client.html.
+  - /ws accepts any Origin, so an http:// page visited by someone on the LAN can read the state and move PCs.
+
+########## effort_estimate
+Estimates assume one developer who knows this codebase and its test style. Uncertainty is about ±40%.
+
+- P1 (MVP): 8-12 dev-days.
+  - Server plumbing (WebSocket paths, Host/Origin checks, headers, hello/auth, rate limiter): 2-3 days.
+  - Seat registry, persistence and the Seats/QR panel: 2-3 days.
+  - /play app shell with Map, Sheet (read-only) and Dice tabs, reconnect logic, and /tv: 3-4 days.
+  - XSS fix, projection canary test and tcp_probe/Chromium tests: 1-2 days.
+- P2 (sheet changes and policies, undo, initiative/death saves/End turn, DM roll requests including blind rolls, pings, whispers, lobby claim, Requests inbox): 6-9 days.
+- P3 (Spells tab, area-effect proposals with ghost templates on the 2D and 3D tables, concentration links, level-up submissions): 8-12 days. This starts only once the spell and character data model from the other topics exists.
+- P4 (optional): HTTPS mode about 2-3 days; per-player vision 3-5 days; movement budget 2 days.
+- Total for what was asked (P1-P3): about 4-6 weeks of focused work.
+- The longest part is likely testing on real iOS and Android phones (background sockets, storage, QR scanning), not the GDScript.
+
+########## open_questions_for_dm
+1. Who should update PC hit points during combat: you only, players freely (you just see each change), or players with your one-tap approval? My suggestion is approval for damage and healing, and direct changes for temp HP.
+2. May party members see each other's full character sheets, or only name, HP and conditions (what the shared view shows today)?
+3. Do your players roll physical dice? If so, the phone needs an 'I rolled a 14' entry next to digital rolls.
+4. Which roll visibilities do you allow players: public only, or also DM-only and self? And do you want blind checks that you request from the DM screen?
+5. Movement on phones: free (like today), only on the player's own turn, or limited by their speed?
+6. Should one character be allowed on two devices (for example a phone and a tablet), or exactly one device?
+7. Is there a TV or second screen at the table? Should anyone on the Wi-Fi be able to open the spectator view, or only with a table link?
+8. When a player aims a Fireball, should the preview show to the whole party and the TV before you accept, or only to the caster and you?
+9. Once per-player links exist, should the old shared page (/) still let anyone drag any PC, or become read-only?
+10. Will anyone ever join from outside your home network? That would mean Tailscale or HTTPS rather than the plain LAN setup.
+11. Is the DM laptop's IP stable (DHCP reservation)? Would you like printable per-character join cards that work every session?
+12. Where should the authoritative character sheet live: in a campaign-level character store, or inside each encounter? This is shared with the leveling topic and decides how phones find 'their' character across maps.

@@ -1,0 +1,301 @@
+{
+    "creatures": [
+        {
+            "id": "b119117a-8678-4f08-96cc-9381104e63bf",
+            "name": "Beholder",
+            "hp": 10,
+            "hp_max": 10,
+            "hp_temp": 0,
+            "ac": 10,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": false,
+            "size_category": "Medium",
+            "position": [
+                0,
+                0
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/monster_tokens/Beholder.png",
+            "token_scale": 1.34,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "08f1538e-fe30-4213-8873-e24d00615173",
+            "name": "Giant Rat",
+            "hp": 10,
+            "hp_max": 10,
+            "hp_temp": 0,
+            "ac": 10,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": false,
+            "size_category": "Medium",
+            "position": [
+                1,
+                0
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/monster_tokens/Giant_Rat.png",
+            "token_scale": 1.72,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "0cd89c61-1ee4-4ebd-af63-52e50c76f30c",
+            "name": "Mind Flayer",
+            "hp": 10,
+            "hp_max": 10,
+            "hp_temp": 0,
+            "ac": 10,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": false,
+            "size_category": "Medium",
+            "position": [
+                2,
+                6
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/monster_tokens/Mind_Flayer.png",
+            "token_scale": 1.0,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "5f353b6c-5d7b-4019-892e-47380c4e7127",
+            "name": "Cultist",
+            "hp": 10,
+            "hp_max": 10,
+            "hp_temp": 0,
+            "ac": 10,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": false,
+            "size_category": "Medium",
+            "position": [
+                3,
+                0
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/monster_tokens/Cultist.png",
+            "token_scale": 1.0,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "4a17c889-1783-4ba4-98aa-f3c71b3d627e",
+            "name": "Artificer",
+            "hp": 20,
+            "hp_max": 20,
+            "hp_temp": 0,
+            "ac": 12,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": true,
+            "size_category": "Medium",
+            "position": [
+                6,
+                5
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/player_sprites/Artificer.png",
+            "token_scale": 1.7,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "ffcb37a8-3d6b-4ff1-8ce7-16237b53a83f",
+            "name": "Aasimar Cleric",
+            "hp": 20,
+            "hp_max": 20,
+            "hp_temp": 0,
+            "ac": 12,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": true,
+            "size_category": "Medium",
+            "position": [
+                5,
+                0
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/player_sprites/Aasimar_Cleric.png",
+            "token_scale": 1.53,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "c703ba1b-2195-4d18-8174-796d4e248d20",
+            "name": "Elf Cleric",
+            "hp": 20,
+            "hp_max": 20,
+            "hp_temp": 0,
+            "ac": 12,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": true,
+            "size_category": "Medium",
+            "position": [
+                6,
+                0
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/player_sprites/Elf_Cleric.png",
+            "token_scale": 1.71,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "46cc1d21-ecc8-499b-b8a9-5aa5184d6523",
+            "name": "Elf Cleric",
+            "hp": 20,
+            "hp_max": 20,
+            "hp_temp": 0,
+            "ac": 12,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": true,
+            "size_category": "Medium",
+            "position": [
+                7,
+                0
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/player_sprites/Elf_Cleric2.png",
+            "token_scale": 1.37,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "41d43f78-5ce4-4ddd-977c-85ffe15b3d33",
+            "name": "Elf Cleric",
+            "hp": 20,
+            "hp_max": 20,
+            "hp_temp": 0,
+            "ac": 12,
+            "speed": 30,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": true,
+            "size_category": "Medium",
+            "position": [
+                8,
+                0
+            ],
+            "token_path": "/home/darkobas/Pictures/DND/player_sprites/Elf_Cleric3.png",
+            "token_scale": 1.49,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        }
+    ],
+    "combat_log": [
+        {
+            "t": 1790745779.543,
+            "type": "movement",
+            "text": "Mind Flayer moves to (2, 6)",
+            "data": {
+                "id": "0cd89c61-1ee4-4ebd-af63-52e50c76f30c",
+                "from": [
+                    2,
+                    0
+                ],
+                "to": [
+                    2,
+                    6
+                ],
+                "source": "dm"
+            }
+        },
+        {
+            "t": 1790745782.851,
+            "type": "movement",
+            "text": "Artificer moves to (6, 5)",
+            "data": {
+                "id": "4a17c889-1783-4ba4-98aa-f3c71b3d627e",
+                "from": [
+                    4,
+                    0
+                ],
+                "to": [
+                    6,
+                    5
+                ],
+                "source": "dm"
+            }
+        }
+    ]
+}

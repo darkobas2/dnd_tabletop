@@ -1,0 +1,65 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "the-amber-warrens",
+  "kind": "one-shot",
+  "title": "The Amber Warrens",
+  "code": "AMW",
+  "pitch": "The miners of Stonebrook broke into a warren of tunnels lined with glowing amber, and the next morning their mules were gone. Now the tunnels hum, the amber is hatching, and something big is digging toward the village well.",
+  "levels": [3, 3],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "map_style": "a burrowed warren in dark brown rock: smooth, rounded tunnel walls chewed through stone, clusters of glowing honey-amber crystal, warm orange light pooling against deep black shadow; every place empty of people, creatures and bodies",
+  "hooks": [
+    "The Stonebrook mine boss pays 200 gp to have the warren cleared before the miners revolt.",
+    "An alchemist wants unhatched amber eggs and will pay by the pound."
+  ],
+  "quests": [
+    {"id": "q-warren", "title": "Clear the Warren", "text": "Kill or drive off whatever nests in the amber tunnels below the Stonebrook mine.", "reward": "200 gp from the mine boss"},
+    {"id": "q-eggs", "title": "Amber Eggs", "text": "Bring the alchemist Mirelle unbroken amber eggs from the warren.", "reward": "20 gp per unbroken egg"}
+  ],
+  "handouts": [
+    {"id": "h-scrawl", "title": "A Miner's Scrawl", "text": "Chalked on the tunnel wall in shaky letters: DON'T STAND STILL. THEY HEAR YOU THROUGH THE ROCK. TOM WENT DOWN THE HOLE BY THE POOL. GOING BACK UP FOR ROPE."}
+  ],
+  "chapters": [
+    {
+      "title": "Into the Warren",
+      "summary": "The party follows the tunnels to the brood chambers and faces the burrowers that made them.",
+      "milestone": "The characters reach level 4 when the warren is cleared.",
+      "encounters": [
+        {
+          "title": "The Brood Chambers",
+          "level": 3,
+          "difficulty": "high",
+          "map": {"category": "Cave", "file": "Ant Colony - 16x22.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "walls": {"add_rects": [[0, 0, 21, 0], [0, 1, 0, 14], [7, 1, 9, 1], [15, 1, 17, 1], [21, 1, 21, 14], [18, 2, 19, 2], [9, 3, 9, 6], [14, 3, 18, 3], [13, 4, 14, 4], [20, 4, 20, 5], [1, 5, 1, 6], [8, 5, 8, 7], [10, 5, 11, 6], [14, 5, 15, 5], [12, 6, 12, 9], [3, 7, 6, 9], [16, 7, 16, 8], [18, 7, 18, 11], [1, 8, 1, 10], [14, 8, 15, 8], [8, 9, 10, 10], [15, 9, 15, 10], [5, 10, 6, 10], [10, 11, 10, 12], [12, 11, 13, 11], [17, 11, 17, 14], [6, 12, 7, 12], [11, 12, 12, 14], [1, 13, 1, 14], [5, 13, 5, 14], [2, 14, 4, 14], [6, 14, 10, 14]], "add": [[12, 1], [8, 2], [18, 4], [2, 6], [15, 6], [20, 8], [2, 9], [20, 11], [16, 12], [13, 14], [16, 14], [18, 14]]},
+          "own_map": {"file": "maps/1.1 The Brood Chambers - 23x15.jpg", "cols": 23, "rows": 15,
+            "walls": {"add_rects": [[0, 0, 22, 0], [0, 1, 0, 4], [4, 1, 4, 1], [6, 1, 9, 1], [12, 1, 12, 1], [15, 1, 17, 1], [21, 1, 22, 3], [18, 2, 19, 2], [9, 3, 9, 4], [14, 3, 18, 3], [13, 4, 14, 4], [18, 4, 18, 4], [20, 4, 22, 5], [0, 5, 1, 5], [8, 5, 11, 5], [14, 5, 15, 5], [0, 6, 2, 6], [8, 6, 12, 6], [15, 6, 15, 6], [0, 7, 0, 7], [3, 7, 6, 8], [8, 7, 8, 7], [12, 7, 12, 9], [16, 7, 16, 7], [18, 7, 18, 10], [0, 8, 1, 8], [14, 8, 16, 8], [20, 8, 22, 8], [0, 9, 6, 9], [8, 9, 10, 10], [15, 9, 15, 10], [21, 9, 22, 10], [0, 10, 1, 10], [5, 10, 6, 10], [0, 11, 0, 12], [10, 11, 10, 11], [12, 11, 13, 11], [17, 11, 18, 11], [20, 11, 22, 11], [6, 12, 7, 12], [10, 12, 12, 12], [16, 12, 17, 12], [21, 12, 22, 14], [0, 13, 1, 13], [5, 13, 5, 13], [11, 13, 12, 13], [17, 13, 17, 13], [0, 14, 13, 14], [16, 14, 18, 14]]}},
+          "features": [
+            {"kind": "water", "rects": [[2, 10, 3, 13], [1, 11, 1, 12]], "note": "the freezing pool"},
+            {"kind": "rubble", "rects": [[1, 2, 3, 4], [10, 1, 11, 1], [15, 4, 15, 4], [13, 12, 14, 13], [20, 6, 20, 7]], "note": "clusters of glowing amber eggs"}
+          ],
+          "party_cells": [[19, 6], [19, 7], [18, 6], [18, 5], [19, 5]],
+          "monsters": [
+            {"srd": "ankheg", "count": 2, "names": ["Brood Mother", "Burrower"], "token": "tokens/ankheg.png", "positions": [[5, 3], [13, 6]]},
+            {"srd": "giant-centipede", "count": 4, "flex": [2, 6], "token": "tokens/giant-centipede.png", "optional": true, "positions": [[12, 3], [17, 9], [15, 13], [13, 9], [10, 3], [8, 3]], "by_ruleset": {"srd-5.1": {"count": 2, "flex": [0, 4]}}}
+          ],
+          "read_aloud": [
+            {"title": "The humming dark", "text": "The mine tunnel breaks into a warren of smooth, round passages, as if something had chewed through the rock. Clusters of amber the size of pumpkins glow in the walls, each with a dark shape curled inside. The floor trembles faintly under your boots, and from somewhere ahead comes a dry clicking, like many legs on stone."}
+          ],
+          "notes": {
+            "tactics": "The centipedes swarm out of side tunnels to bite and fall back. The Burrower, an ankheg, tunnels under the party and bursts up beneath whoever stands still the longest. The Brood Mother, a larger ankheg (it has maximum hit points), guards the egg chamber in the north-west and sprays acid at anyone who touches her eggs.",
+            "terrain": "The mine tunnel comes in from the east. The passages are 10 to 15 feet wide; amber clusters are difficult terrain. The pool in the south-west is 8 feet deep and freezing. Breaking an egg cluster (AC 10, 10 hit points) draws every creature in the warren toward the noise.",
+            "secrets": "Tom the miner is alive in a hollow behind the pool, with a broken leg. The ankhegs came up through the old dwarven tunnel behind the timber frame in the brood chamber's back wall; collapsing it (a DC 15 Strength check with a pick or crowbar) stops more coming.",
+            "development": "With both ankhegs dead or driven off, the humming stops. Unbroken eggs fetch a good price, but eggs taken to the village start to hatch in a tenday."
+          },
+          "loot": {"coins": {"gp": 45, "sp": 300}, "items": ["Potion of Healing", "Goggles of Night"], "other": "dwarven mining tools in the old tunnel (25 gp) and six unbroken amber eggs"},
+          "handouts": ["h-scrawl"],
+          "quests": ["q-warren", "q-eggs"]
+        }
+      ]
+    }
+  ]
+}

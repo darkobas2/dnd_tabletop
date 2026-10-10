@@ -5,3 +5,19 @@ __pycache__/
 _config/
 _dnd3d_*
 .playwright-mcp/
+
+# Private table data: player photos, characters, campaign scans (the repo is public)
+campaigns/
+_characters/
+_rules_custom/
+player_sprites/pc_*.png
+
+# Godot editor/import cache
+v2_godot/.godot/
+v2_godot/debug_*.png*
+
+# Generated locally: 3D figures, pre-strip token originals, figure preview, config backups
+_figures/
+_token_originals/
+_mini3d_preview/
+*.bak-*

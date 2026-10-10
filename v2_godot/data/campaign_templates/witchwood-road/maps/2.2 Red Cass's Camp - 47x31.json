@@ -1,0 +1,58 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:41:01Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:46:00Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 53.787,
+  "cols": 47,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T01:46:00Z",
+  "encounter": "2.2",
+  "file": "maps/2.2 Red Cass's Camp - 47x31.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1667
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 47,
+    "file": "maps/2.2 Red Cass's Camp - 47x31.jpg",
+    "rows": 31
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops, trees as round canopies from above; empty of people, animals and birds; hand-inked with bold dark outlines, rich painterly colour, deep pine greens and mossy browns, soft light.\nScene: Red Cass's Camp. A trail of half-sunk planks leads across the mire to a hummock of solid ground. Someone has built a lean-to from the bones of an old hut, and a hollow stump as wide as a well smokes like a chimney. A woman in a fox-red coat sits on a crate in the middle of it all, sharpening a sabre and watching you come.\nTerrain: The grey-green water around the hummock is 3 feet deep, difficult terrain, and full of leeches. The plank trail is safe footing. The collapsed hut gives three-quarters cover.\nPlaces the encounter uses (paint the places, never the creatures): Red Cass talks first and offers a share of the road tolls to 'reasonable folk'. Tam Fennick is tied up inside the smoking stump, hungry but alive.\nFeatures: water (shallow grey-green mire water with reeds and lily pads), bridge (a trail of half-sunk planks across the mire), rubble (the collapsed bones of an old hut), furniture (a lean-to of old planks against the hut's last walls), tree (a hollow stump as wide as a well, smoke curling out of it), furniture (crates and sacks of stolen cargo), tree (dead trees and mangrove roots rising from the mire).\nScale: the picture shows an area 235 feet wide and 155 feet tall, 47 by 31 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; diagonal hatching is water; a ladder of lines is a bridge or walkway; scattered specks are rubble; an outlined box is furniture (tables, beds, crates); a ring is a tree; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "what": "the flat-black hut walls at (14,9)-(14,12) and (15,12)-(16,12) repainted as timber planks from the hut's own frame, with an ink outline"
+    }
+  ],
+  "rows": 31,
+  "size": "2K",
+  "sketch": true,
+  "template": "witchwood-road",
+  "title": "Red Cass's Camp",
+  "total_cost_usd": 0.2026
+}

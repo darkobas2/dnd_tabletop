@@ -1,0 +1,149 @@
+{
+ "generated_by": "V1 core/conditions.py",
+ "conditions": [
+  {
+   "name": "Blinded",
+   "color": "#4a4a4a",
+   "codepoints": [
+    128065
+   ],
+   "description": "A blinded creature can't see and automatically fails any ability check that requires sight."
+  },
+  {
+   "name": "Charmed",
+   "color": "#ff69b4",
+   "codepoints": [
+    10084
+   ],
+   "description": "A charmed creature can't attack the charmer or target the charmer with harmful abilities or magical effects."
+  },
+  {
+   "name": "Deafened",
+   "color": "#808080",
+   "codepoints": [
+    128263
+   ],
+   "description": "A deafened creature can't hear and automatically fails any ability check that requires hearing."
+  },
+  {
+   "name": "Exhaustion",
+   "color": "#8b4513",
+   "codepoints": [
+    11015
+   ],
+   "description": "Exhaustion effects are cumulative. Levels stack."
+  },
+  {
+   "name": "Frightened",
+   "color": "#9b59b6",
+   "codepoints": [
+    9760
+   ],
+   "description": "A frightened creature has disadvantage on ability checks and attack rolls while the source of its fear is within line of sight."
+  },
+  {
+   "name": "Grappled",
+   "color": "#e67e22",
+   "codepoints": [
+    129309
+   ],
+   "description": "A grappled creature's speed becomes 0, and it can't benefit from any bonus to its speed."
+  },
+  {
+   "name": "Incapacitated",
+   "color": "#7f8c8d",
+   "codepoints": [
+    128171
+   ],
+   "description": "An incapacitated creature can't take actions or reactions."
+  },
+  {
+   "name": "Invisible",
+   "color": "#3498db",
+   "codepoints": [
+    128123
+   ],
+   "description": "An invisible creature is impossible to see without the aid of magic or a special sense."
+  },
+  {
+   "name": "Paralyzed",
+   "color": "#f1c40f",
+   "codepoints": [
+    9889
+   ],
+   "description": "A paralyzed creature is incapacitated and can't move or speak. Auto-fails Str/Dex saves. Attacks have advantage, melee crits."
+  },
+  {
+   "name": "Petrified",
+   "color": "#95a5a6",
+   "codepoints": [
+    128511
+   ],
+   "description": "A petrified creature is transformed into a solid inanimate substance. Weight increases x10."
+  },
+  {
+   "name": "Poisoned",
+   "color": "#27ae60",
+   "codepoints": [
+    9762
+   ],
+   "description": "A poisoned creature has disadvantage on attack rolls and ability checks."
+  },
+  {
+   "name": "Prone",
+   "color": "#d35400",
+   "codepoints": [
+    11015
+   ],
+   "description": "A prone creature's only movement option is to crawl. Disadvantage on attacks. Melee attacks have advantage against it."
+  },
+  {
+   "name": "Restrained",
+   "color": "#c0392b",
+   "codepoints": [
+    9939
+   ],
+   "description": "A restrained creature's speed becomes 0. Attack rolls against it have advantage. Its attacks have disadvantage."
+  },
+  {
+   "name": "Stunned",
+   "color": "#f39c12",
+   "codepoints": [
+    128165
+   ],
+   "description": "A stunned creature is incapacitated, can't move, and can speak only falteringly."
+  },
+  {
+   "name": "Unconscious",
+   "color": "#2c3e50",
+   "codepoints": [
+    128164
+   ],
+   "description": "An unconscious creature is incapacitated, can't move or speak, drops what it's holding, and falls prone."
+  },
+  {
+   "name": "Concentrating",
+   "color": "#2980b9",
+   "codepoints": [
+    128302
+   ],
+   "description": "Maintaining concentration on a spell. Taking damage requires a Constitution saving throw."
+  },
+  {
+   "name": "Dead",
+   "color": "#000000",
+   "codepoints": [
+    128128
+   ],
+   "description": "The creature has died."
+  },
+  {
+   "name": "Stable",
+   "color": "#1abc9c",
+   "codepoints": [
+    128154
+   ],
+   "description": "The creature is stable at 0 HP and no longer makes death saving throws."
+  }
+ ]
+}

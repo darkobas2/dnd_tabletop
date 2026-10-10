@@ -1,0 +1,188 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "bones-of-xibalba",
+  "kind": "campaign",
+  "title": "Bones of Xibalba",
+  "code": "BOX",
+  "pitch": "Deep in the rainforest a stair of green stone leads down into Xibalba, the old city's road to the land of the dead. An expedition went looking for jade there; one survivor came back, and since then the dead walk out of the jungle every night the moon is dark. Someone below is calling them home.",
+  "map_style": "the ruins of an ancient rainforest city and the tombs beneath it: carved green stone with jade inlay, old bones, roots, moss and creepers; deep green shadow lit by warm torchlight; hand-painted with bold, clear shapes and rich colour; empty of any figure or animal",
+  "levels": [3, 5],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "hooks": [
+    "The river town of Greenstep hires guards after three nights of corpses climbing out of the canopy.",
+    "Marisol Vey, the expedition's only survivor, offers her share of the jade to whoever brings back her brother Teo, alive or dead.",
+    "A temple scholar pays for rubbings of the calendar stone, which is said to count down to 'the Regent's waking'."
+  ],
+  "quests": [
+    {"id": "q-teo", "title": "Bring Teo Home", "text": "Teo Vey stayed behind when the expedition fled. Marisol believes he still lives somewhere below the stair.", "reward": "Marisol's share of the jade, worth 300 gp"},
+    {"id": "q-regent", "title": "The Regent's Waking", "text": "The calendar stone counts the nights until the Bone Regent wakes fully. Break the ritual before the count reaches nothing.", "reward": "the gratitude of Greenstep and 400 gp from its council"},
+    {"id": "q-rubbings", "title": "Stone Words", "text": "Brother Anselm of Greenstep's small temple wants rubbings of the calendar stone and of any carvings below.", "reward": "50 gp and a Spell Scroll (Lesser Restoration)"}
+  ],
+  "handouts": [
+    {"id": "h-journal", "title": "Teo's Journal, Last Page", "text": "Day nine. The stair goes down further than any map says. The carvings show a king with a necklace of skulls, and under him rows and rows of kneeling dead. Marisol wants to turn back. I told her the jade is just past the bone pit. If we can't find the way out, at least I'll know what is down here."},
+    {"id": "h-calendar", "title": "The Calendar Stone", "text": "Nine rings of glyphs turn around a single carved eye. Eight rings are dark; the ninth glows faintly green, and one glyph on it fades as you watch. Below the eye a line of carving reads, in a language older than any you know but strangely clear to the dead-touched: WHEN THE NINTH NIGHT ENDS, THE REGENT RISES."},
+    {"id": "h-mural", "title": "The Regent's Mural", "text": "A painted wall shows a tall figure crowned with skulls on a throne above a pool. Nine servants kneel before it, and a river of tiny figures walks down a stair into its open mouth. The paint around the figure's heart has been scraped away, as if someone tried to erase it."}
+  ],
+  "chapters": [
+    {
+      "title": "The Jaguar Stair",
+      "summary": "The party follows the expedition's trail to the ruined city and fights its way to the Bone Pit, the mouth of Xibalba.",
+      "milestone": "The characters reach level 4 when this chapter ends.",
+      "encounters": [
+        {
+          "title": "The Jaguar Stair",
+          "level": 3,
+          "difficulty": "moderate",
+          "map": {"category": "Dungeon", "file": "Ruins of Xibalba - 22x16.jpg"},
+          "grid": {"cell_px": 36.08, "origin": [0.49, -9.95], "cols": 22, "rows": 16, "image_px": [795, 555]},
+          "features": [{"kind": "stairs", "rects": [[9, 5, 12, 9]], "note": "the wide stair up the carved face to the jaguar's head, 15 feet high"}, {"kind": "rubble", "cells": [[3, 9], [4, 9], [7, 8], [7, 9], [3, 13], [14, 8], [14, 9], [17, 9], [18, 9], [16, 13], [18, 13]], "note": "fallen statues and columns in the courtyards"}, {"kind": "tree", "cells": [[0, 2], [0, 9], [0, 14], [21, 2], [21, 9], [21, 14], [1, 0], [20, 0]], "note": "rainforest trees and roots at the edges"}],
+          "own_map": {"file": "maps/1.1 The Jaguar Stair - 22x17.jpg", "cols": 22, "rows": 17, "walls": {"add_rects": [[9, 1, 12, 4], [3, 1, 8, 1], [13, 1, 18, 1], [2, 1, 2, 5], [19, 1, 19, 5], [1, 6, 1, 15], [20, 6, 20, 15], [2, 15, 8, 15], [13, 15, 19, 15], [8, 16, 8, 16], [13, 16, 13, 16], [8, 6, 8, 10], [13, 6, 13, 10]]}},
+          "party_cells": [[9, 14], [10, 14], [11, 14], [12, 14], [10, 15]],
+          "monsters": [
+            {"srd": "giant-constrictor-snake", "count": 1, "name": "Old Coil", "token": "tokens/old-coil.png", "positions": [[13, 2]]},
+            {"srd": "panther", "count": 4, "flex": [2, 7], "name": "Jaguar", "token": "tokens/jaguar.png", "hidden": true, "positions": [[5, 10], [16, 10], [6, 13], [17, 12], [7, 11], [14, 13], [19, 12]]}
+          ],
+          "read_aloud": [
+            {"title": "The temple face", "text": "The jungle opens onto a wall of carved green stone, half swallowed by roots. A great jaguar's head glares down from the top of a wide stair, its eyes set with stones that glow a faint pink. Below it a round calendar stone turns, very slowly, with a sound like grinding teeth."}
+          ],
+          "notes": {
+            "tactics": "The jaguars, lean and golden with black rosettes, stalk the party from the courtyards and pounce on anyone who starts to climb. Old Coil, a giant constrictor snake with moss-green coils as thick as a man and old scars along its back, waits on the platform beside the jaguar's head and grabs the first creature that reaches the top. The jaguars break off when half of them fall.",
+            "terrain": "The stair is 15 feet high: the platform gives the defenders the high ground. The jungle at the edges is difficult terrain, and the fallen statues and columns in the courtyards give half cover. Climbing the carved face (DC 12 Strength (Athletics)) avoids the stair.",
+            "secrets": "The calendar stone is a dial of nine rings; eight are dark. Pressing the jaguar's tongue opens the stair down to the Bone Pit. Expedition gear lies near the eastern courtyard, with Teo's journal.",
+            "development": "Below the jaguar's mouth the stair winds down into the earth, and the air smells of old bone."
+          },
+          "loot": {"coins": {"gp": 40, "sp": 85}, "items": ["Potion of Healing"], "other": "jade beads worth 60 gp in the expedition's abandoned pack"},
+          "handouts": ["h-journal", "h-calendar"],
+          "quests": ["q-teo", "q-regent", "q-rubbings"]
+        },
+        {
+          "title": "The Bone Pit",
+          "level": 3,
+          "difficulty": "high",
+          "map": {"category": "Dungeon", "file": "Bone Pit of Xibalba - 22x16.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "features": [{"kind": "pit", "rects": [[6, 4, 9, 6], [13, 4, 16, 6], [10, 7, 12, 8]], "cells": [[11, 6]], "note": "the skull's eye and nose pits, 40 feet deep"}, {"kind": "pit", "rects": [[5, 9, 7, 11], [8, 11, 14, 11], [15, 8, 17, 10]], "note": "the grinning mouth pit, with a chain and a rope ladder hanging into it"}, {"kind": "stairs", "rects": [[0, 6, 1, 8]], "note": "the broken west stair"}, {"kind": "rubble", "cells": [[2, 6], [3, 5], [3, 6], [3, 7], [2, 8], [3, 8], [4, 8], [3, 9]], "note": "the fallen blocks of the west stair"}, {"kind": "stairs", "rects": [[21, 6, 22, 8]], "note": "the stair down from the Jaguar Stair"}, {"kind": "stairs", "cells": [[11, 3], [12, 3]], "note": "steps up to the north alcove"}],
+          "own_map": {"file": "maps/1.2 The Bone Pit - 23x15.jpg", "cols": 23, "rows": 15},
+          "party_cells": [[19, 6], [19, 7], [19, 8], [20, 7], [18, 7]],
+          "monsters": [
+            {"srd": "minotaur-skeleton", "count": 1, "name": "Pit Guardian", "token": "tokens/pit-guardian.png", "positions": [[12, 9]]},
+            {"srd": "ghoul", "count": 2, "flex": [1, 3], "token": "tokens/ghoul.png", "hidden": true, "positions": [[8, 5], [15, 5], [14, 6]]},
+            {"srd": "skeleton", "count": 4, "flex": [2, 6], "token": "Skeleton.png", "positions": [[10, 3], [5, 7], [4, 11], [6, 13], [13, 2], [8, 8]], "by_ruleset": {"srd-5.1": {"count": 2, "flex": [0, 4]}}}
+          ],
+          "read_aloud": [
+            {"title": "The skull floor", "text": "The stair ends on a vast stone floor carved in the shape of a grinning skull. Its eyes, nose and mouth are pits that drop away into darkness, and from them comes a dry rattle, like dice in a cup. Something huge with horns climbs out of the grinning mouth, dragging a chain behind it."}
+          ],
+          "notes": {
+            "tactics": "The Pit Guardian, a minotaur skeleton with great curved horns and a rusted chain trailing from its wrist, charges the strongest-looking hero and tries to shove someone into a pit. The skeletons shoot from behind the pit edges. The ghouls, grey and gaunt with long black claws and the rags of burial shrouds, climb out of the eye pits on the second round and go for anyone who is paralysed.",
+            "terrain": "The pits are 40 feet deep with bone heaps at the bottom (4d6 bludgeoning damage, halved by the bones). The broken west stair, choked with fallen blocks (difficult terrain), is the only way on without climbing down the mouth pit, where a rope ladder hangs to the ossuary below.",
+            "secrets": "Teo Vey hid in the north alcove for two days and then went down the ladder; his lantern lies there with its oil spent.",
+            "development": "The rope ladder in the mouth pit leads to the flooded ossuary. The jaguar's stair seals behind the party the moment the Guardian falls."
+          },
+          "loot": {"coins": {"gp": 55}, "items": ["Periapt of Wound Closure"], "other": "a jade skull mask worth 120 gp"}
+        }
+      ]
+    },
+    {
+      "title": "Down Among the Dead",
+      "summary": "Below the pit lie a flooded ossuary and the Halls of the Ninth Night, where the Regent's servants keep the dead in order.",
+      "milestone": "The characters reach level 5 when this chapter ends.",
+      "encounters": [
+        {
+          "title": "The Drowned Ossuary",
+          "level": 4,
+          "difficulty": "moderate",
+          "map": {"category": "Dungeon", "file": "Ossuary of Xibalba.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "walls": {"suggest": true, "remove_rects": [[0, 9, 3, 14], [20, 14, 21, 14]], "add_rects": [[0, 8, 2, 8], [19, 8, 21, 8]], "remove": [[20, 4]]},
+          "features": [{"kind": "water", "rects": [[4, 5, 18, 6], [4, 7, 4, 7], [9, 7, 13, 7], [18, 7, 18, 7], [5, 8, 8, 8], [10, 8, 12, 8], [14, 8, 17, 8], [4, 9, 18, 9], [4, 10, 7, 11], [9, 10, 14, 11], [16, 10, 18, 11], [10, 12, 13, 14]], "note": "still green water 4 feet deep with lily pads and floating bones, deepest in the middle"}, {"kind": "bridge", "cells": [[4, 8], [5, 7], [6, 7], [7, 7], [8, 7], [9, 8], [13, 8], [14, 7], [15, 7], [16, 7], [17, 7], [18, 8]], "note": "two sunken stone arches whose tops rise just above the water"}, {"kind": "door", "cells": [[11, 14], [12, 14]], "note": "the door of nine skulls under the southern arch, half under the water"}, {"kind": "stairs", "cells": [[11, 3]], "note": "steps up into a doorway choked with fallen stone"}],
+          "own_map": {"file": "maps/2.1 The Drowned Ossuary - 23x15.jpg", "cols": 23, "rows": 15, "walls": {"add_rects": [[0, 0, 22, 1], [0, 2, 10, 2], [12, 2, 22, 2], [0, 3, 10, 3], [12, 3, 22, 3], [0, 4, 1, 14], [22, 4, 22, 14], [21, 4, 21, 8], [21, 10, 21, 13], [0, 14, 9, 14], [14, 14, 21, 14], [8, 11, 8, 13], [9, 12, 9, 13], [14, 12, 14, 13], [15, 11, 15, 13]]}},
+          "party_cells": [[8, 4], [9, 4], [7, 4], [6, 4], [10, 4]],
+          "monsters": [
+            {"srd": "ghast", "count": 1, "name": "Keeper of Skulls", "token": "tokens/keeper-of-skulls.png", "positions": [[11, 8]]},
+            {"srd": "ghoul", "count": 2, "flex": [1, 3], "token": "tokens/ghoul.png", "hidden": true, "positions": [[6, 9], [16, 9], [12, 6]]},
+            {"srd": "zombie", "count": 6, "flex": [3, 8], "token": "Zombie.png", "hidden": true, "positions": [[5, 5], [13, 5], [7, 9], [17, 10], [10, 6], [15, 9], [4, 10], [18, 5]], "by_ruleset": {"srd-5.1": {"count": 2, "flex": [1, 4]}}},
+            {"srd": "commoner", "count": 1, "name": "Teo Vey", "token": "Human_Wizard3.png", "ally": true, "positions": [[20, 4]]}
+          ],
+          "read_aloud": [
+            {"title": "The flooded hall", "text": "The ladder ends on a dry ledge above a hall that has drowned in still green water. Bones float among the lily pads, skulls stacked in the niches of every wall, and shafts of pale light fall through cracks far above. Something moves under the water, and a long, wet hand reaches up to grip the edge of a sunken arch."}
+          ],
+          "notes": {
+            "tactics": "The zombies stand up out of the water when someone wades in. The ghouls stay submerged and grab legs. The Keeper of Skulls, a bloated, violet-grey ghast hung with a necklace of small skulls, waits in the deep middle until the party is spread out, its stench rolling across the water.",
+            "terrain": "The water is 4 feet deep (difficult terrain; Small creatures must swim) and hides the broken floor: a creature that dashes through it makes a DC 12 Dexterity save or falls prone. The dry ledge, the walkways along the side walls and the two arches give solid footing.",
+            "secrets": "Teo's journal mentions a 'door of nine skulls'. It lies under the southern arch, half under the water: pressing nine of the skulls on its frame in the right order (DC 14 Intelligence (Investigation) to spot the order on the carving) opens it. The doorway behind the ledge is choked with fallen stone a few steps in.",
+            "npcs": "Teo Vey, alive, huddles in the dry corner at the north end of the east walkway, half hidden by roots, starving and terrified. He knows the Regent's servants 'come back every night to count the dead'.",
+            "development": "Through the door of nine skulls a dry passage climbs to the Halls of the Ninth Night."
+          },
+          "loot": {"coins": {"gp": 70, "pp": 5}, "items": ["Spell Scroll (Revivify)"], "other": "a waterlogged pouch of jade worth 90 gp"},
+          "quests": ["q-teo"]
+        },
+        {
+          "title": "Halls of the Ninth Night",
+          "level": 4,
+          "difficulty": "moderate",
+          "map": {"category": "Dungeon", "file": "Sanctum of Xibalba - 46x34.jpg"},
+          "grid": {"cell_px": 17.283, "origin": [0, 0], "cols": 46, "rows": 32, "image_px": [795, 555]},
+          "walls": {"suggest": true, "remove_rects": [[45, 0, 45, 31]]},
+          "features": [{"kind": "water", "rects": [[16, 10, 19, 23]], "note": "the narrow black pool, 10 feet deep, running down the long hall like a grave"}, {"kind": "stairs", "rects": [[16, 28, 19, 31]], "note": "the stair up from the drowned ossuary"}, {"kind": "stairs", "cells": [[24, 4], [24, 5], [24, 6], [25, 3], [25, 4], [25, 5], [25, 6], [26, 2], [26, 3], [26, 4], [26, 5], [27, 2], [27, 3], [27, 4], [27, 5], [28, 2], [28, 3], [28, 4], [29, 2], [29, 3], [29, 4], [30, 2], [30, 3], [30, 4], [31, 2], [31, 3], [31, 4]], "note": "the north stair climbing to the buried temple"}, {"kind": "furniture", "rects": [[41, 13, 45, 19]], "note": "the curved altar on its stepped dais"}, {"kind": "fire", "cells": [[37, 12], [37, 19]], "note": "the altar room's braziers"}, {"kind": "pillar", "cells": [[12, 12], [22, 12], [12, 18], [22, 18], [12, 26], [22, 26]], "note": "statues of kneeling servants"}, {"kind": "furniture", "cells": [[17, 5], [6, 6], [3, 15], [6, 24], [8, 27], [29, 9], [29, 21], [29, 24]], "note": "stone sarcophagi"}, {"kind": "rubble", "cells": [[8, 8], [9, 9], [4, 17], [5, 18], [9, 24], [8, 25], [28, 11], [30, 12], [27, 22], [26, 23]], "note": "fallen stones and roots"}],
+          "own_map": {"file": "maps/2.2 Halls of the Ninth Night - 48x32.jpg", "cols": 48, "rows": 32, "walls": {"add_rects": [[0, 0, 47, 0], [0, 1, 47, 1], [0, 2, 12, 2], [14, 2, 20, 2], [24, 2, 25, 2], [32, 2, 47, 2], [0, 3, 12, 3], [14, 3, 20, 3], [24, 3, 24, 3], [32, 3, 47, 3], [0, 4, 11, 4], [32, 4, 47, 4], [0, 5, 4, 5], [11, 5, 11, 5], [28, 5, 47, 5], [0, 6, 4, 6], [11, 6, 11, 6], [26, 6, 47, 6], [0, 7, 4, 7], [24, 7, 47, 7], [0, 8, 4, 8], [24, 8, 24, 8], [33, 8, 47, 8], [0, 9, 4, 9], [11, 9, 11, 9], [33, 9, 47, 9], [0, 10, 4, 10], [11, 10, 11, 10], [33, 10, 35, 10], [44, 10, 47, 10], [0, 11, 4, 11], [11, 11, 11, 11], [24, 11, 24, 11], [33, 11, 35, 11], [45, 11, 47, 11], [0, 12, 11, 12], [24, 12, 24, 12], [33, 12, 35, 12], [46, 12, 47, 12], [0, 13, 1, 13], [7, 13, 11, 13], [24, 13, 35, 13], [46, 13, 47, 13], [0, 14, 1, 14], [7, 14, 11, 14], [24, 14, 35, 14], [47, 14, 47, 14], [0, 15, 1, 15], [47, 15, 47, 15], [0, 16, 1, 16], [47, 16, 47, 16], [0, 17, 1, 17], [47, 17, 47, 17], [0, 18, 1, 18], [7, 18, 11, 18], [24, 18, 35, 18], [47, 18, 47, 18], [0, 19, 11, 19], [24, 19, 35, 19], [46, 19, 47, 19], [0, 20, 11, 20], [24, 20, 24, 20], [33, 20, 35, 20], [46, 20, 47, 20], [0, 21, 11, 21], [24, 21, 24, 21], [33, 21, 35, 21], [45, 21, 47, 21], [0, 22, 11, 22], [24, 22, 24, 22], [33, 22, 35, 22], [44, 22, 47, 22], [0, 23, 4, 23], [11, 23, 11, 23], [24, 23, 24, 23], [33, 23, 47, 23], [0, 24, 4, 24], [24, 24, 24, 24], [33, 24, 47, 24], [0, 25, 4, 25], [24, 25, 24, 25], [33, 25, 47, 25], [0, 26, 4, 26], [11, 26, 11, 26], [24, 26, 24, 26], [33, 26, 47, 26], [0, 27, 4, 27], [11, 27, 11, 27], [24, 27, 24, 27], [33, 27, 47, 27], [0, 28, 15, 28], [20, 28, 24, 28], [33, 28, 47, 28], [0, 29, 15, 29], [20, 29, 47, 29], [0, 30, 15, 30], [20, 30, 47, 30], [0, 31, 15, 31], [20, 31, 47, 31]]}},
+          "party_cells": [[16, 28], [17, 28], [18, 28], [19, 28], [17, 29]],
+          "monsters": [
+            {"srd": "wight", "count": 1, "name": "Ninth Steward", "token": "Wight.png", "positions": [[44, 16]]},
+            {"srd": "specter", "count": 2, "flex": [1, 3], "name": "Kneeling Soul", "token": "Ghost.png", "positions": [[40, 13], [40, 19], [43, 12]], "by_ruleset": {"srd-5.1": {"count": 1, "flex": [1, 2]}}},
+            {"srd": "skeleton", "count": 4, "flex": [2, 6], "token": "Skeleton.png", "optional": true, "positions": [[13, 15], [21, 15], [14, 22], [21, 22], [13, 25], [21, 25]], "by_ruleset": {"srd-5.1": {"count": 1, "flex": [0, 3]}}}
+          ],
+          "read_aloud": [
+            {"title": "The halls", "text": "A long hall stretches north from the stair, with a narrow black pool running down its middle like a grave. Doorways open on every side onto tombs, statues and fallen shrines, all overgrown with pale roots. Far to the east, firelight flickers around a curved altar, and from behind it comes a slow, dry clicking, like beads being counted one by one."},
+            {"title": "The altar", "text": "Behind the altar stands a tall figure in rusted bronze, perfectly still. Only its fingers move, counting off the small skulls strung on a cord in its hands."}
+          ],
+          "notes": {
+            "tactics": "The skeletons guard the long hall and raise the alarm. The Ninth Steward, a wight, waits on the dais behind the curved altar and sends the kneeling souls, specters, through the walls to drain whoever falls behind. It fights to the end, but whoever holds its skull-counting beads can command it to kneel for one round.",
+            "terrain": "The black pool is 10 feet deep and cold enough to steal breath (DC 12 Constitution save each round or 1 level of Exhaustion). Rubble in the side tombs is difficult terrain. The altar room's braziers light 20 feet around them; everything else is dark. The tomb south of the passage to the altar room has no door; only the kneeling souls pass in and out of it, through its walls.",
+            "secrets": "The shrine at the north end of the hall holds the Regent's mural. The Steward's skull-counting beads are the key to the Buried Temple: they open its sun door.",
+            "development": "The beads glow when held toward the north stair, which climbs to the buried temple at the heart of the old city."
+          },
+          "loot": {"coins": {"gp": 160, "sp": 400}, "items": ["Cloak of Protection", "Potion of Healing", "Potion of Healing"], "other": "the Steward's skull-counting beads"},
+          "handouts": ["h-mural"],
+          "quests": ["q-regent"]
+        }
+      ]
+    },
+    {
+      "title": "The Heart",
+      "summary": "In the buried temple at the city's heart the Bone Regent wakes. The party must break its ritual before the ninth night ends.",
+      "milestone": "The characters reach level 6 when the campaign ends.",
+      "encounters": [
+        {
+          "title": "Heart of the Buried Temple",
+          "level": 5,
+          "difficulty": "high",
+          "map": {"category": "Temple", "file": "Buried Temple.jpg"},
+          "grid": {"cell_px": 28.57, "origin": [12.16, 6.58], "image_px": [795, 555]},
+          "walls": "suggest",
+          "features": [{"kind": "fire", "rects": [[13, 3, 15, 4]], "note": "the sun-shaped altar with its fire that nothing feeds"}, {"kind": "stairs", "rects": [[8, 14, 20, 14]], "note": "steps down from the sun door into the sunken plaza"}, {"kind": "door", "rects": [[12, 15, 16, 16]], "note": "the sun door"}, {"kind": "stairs", "rects": [[13, 17, 15, 18]], "note": "the stair up to the sun door"}, {"kind": "rubble", "cells": [[9, 6], [10, 5], [19, 6], [20, 7], [8, 12], [20, 12], [21, 12]], "note": "fallen stones around the plaza"}],
+          "own_map": {"file": "maps/3.1 Heart of the Buried Temple - 29x19.jpg", "cols": 29, "rows": 19, "walls": {"add_rects": [[0, 0, 28, 0], [0, 1, 28, 1], [0, 2, 28, 2], [0, 3, 11, 3], [17, 3, 28, 3], [0, 4, 11, 4], [17, 4, 28, 4], [0, 5, 9, 5], [19, 5, 28, 5], [0, 6, 8, 6], [21, 6, 28, 6], [0, 7, 7, 7], [22, 7, 28, 7], [0, 8, 7, 8], [22, 8, 28, 8], [0, 9, 7, 9], [22, 9, 28, 9], [0, 10, 7, 10], [22, 10, 28, 10], [0, 11, 7, 11], [22, 11, 28, 11], [0, 12, 7, 12], [22, 12, 28, 12], [0, 13, 7, 13], [22, 13, 28, 13], [0, 14, 7, 14], [21, 14, 28, 14], [0, 15, 11, 15], [17, 15, 28, 15], [0, 16, 11, 16], [17, 16, 28, 16], [0, 17, 12, 17], [16, 17, 28, 17], [0, 18, 12, 18], [16, 18, 28, 18]]}},
+          "party_cells": [[13, 14], [14, 14], [15, 14], [13, 15], [15, 15]],
+          "monsters": [
+            {"srd": "wraith", "count": 1, "name": "The Bone Regent", "token": "Wraith.png", "positions": [[14, 4]]},
+            {"srd": "mummy", "count": 2, "flex": [1, 3], "name": "Regent's Warden", "token": "tokens/regent-s-warden.png", "positions": [[11, 8], [17, 8], [14, 12]]}
+          ],
+          "read_aloud": [
+            {"title": "The sun door opens", "text": "The sun door grinds open on a sunken plaza under a ceiling of roots and rock. At its far end a fire burns on an altar shaped like the sun, though nothing feeds it, and its light throws long shadows across nine rings carved into the floor. As you step inside, the smoke above the altar gathers and turns, and a slow, dry voice from within it bids its servants rise."},
+            {"title": "The Regent wakes", "text": "Above the flames hangs a shape of black smoke wearing a crown of skulls. Around the rings, wrapped figures turn their heads toward you in perfect time."}
+          ],
+          "notes": {
+            "tactics": "The Regent's Wardens, mummies wrapped in rotting cotton and strung with jade beads, advance side by side and use their Dreadful Glare on whoever looks bravest. The Bone Regent, a wraith, keeps close to the flames and turns each creature that dies here into a specter. If the altar fire is put out, the Regent can no longer leave the plaza.",
+            "terrain": "Fallen stones around the plaza give half cover. The nine floor rings mark the ritual: a creature standing in the centre ring when its turn ends takes 2d6 necrotic damage. The altar fire deals 3d6 fire damage to anyone who walks into it, and holy water or a gallon of water puts it out. The doorways in the side walls are choked with roots and fallen stone a few feet in.",
+            "secrets": "The Regent was the old city's last priest-king, who traded his people's afterlife for his own. Breaking the jade heart in the altar (AC 15, 20 hit points) ends the ritual: the Regent loses its resistances and every undead below the stair crumbles.",
+            "development": "When the Regent falls, the ninth ring goes dark and a stair opens upward into the jungle at dawn. Greenstep's dead stop walking."
+          },
+          "loot": {"coins": {"gp": 600, "pp": 30}, "items": ["Wand of Magic Missiles", "Ring of Protection", "Spell Scroll (Remove Curse)"], "other": "the Regent's crown of nine jade skulls (750 gp, but every night it is kept the wearer dreams of the stair)"},
+          "quests": ["q-regent"]
+        }
+      ]
+    }
+  ]
+}

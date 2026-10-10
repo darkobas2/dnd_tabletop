@@ -1,0 +1,53 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:25:08Z",
+      "billed": "yes",
+      "cost_usd": 0.1011,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T04:14:38Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 53.787,
+  "cols": 47,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T04:14:39Z",
+  "encounter": "1.2",
+  "file": "maps/1.2 Driftwood Cove - 47x31.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1667
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 47,
+    "file": "maps/1.2 Driftwood Cove - 47x31.jpg",
+    "rows": 31
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a storm-lit sea coast: wet black rock, slate and pale sand, grey-green water with white foam, weathered timber, rusted iron, kelp and barnacles; muted blue-grey palette with small warm lantern glows; every place empty of people, bodies and animals.\nScene: Driftwood Cove. The cliff path drops into a sheltered cove where driftwood lies piled like bonfires waiting to be lit. Grey boulders ring a still pool of green water, and on the far side a dark cave mouth opens in the rock. A lantern of green glass hangs there, glimmering faintly, and beside it sits a bent old woman with seaweed in her hair, mending a net.\nTerrain: The cove pool is 10 feet deep at its middle and shallow at the edges. Driftwood piles are difficult terrain and give half cover; a lit pile burns for 1 minute. The boulders can be climbed for high ground. The cliff path comes down to the beach at its east end. The pool opens to the sea in the south, where the merrow come and go.\nPlaces the encounter uses (paint the places, never the creatures): Mother Brine, a sea hag, first shows the party her true face, then lets the merrow do the killing. The merrow lurk in the pool and harpoon anyone on the sand, dragging victims into the water. Brine flees into the cave once Bloodied, threatening to curse the party's ships. The cave holds the green lantern, the wreckers' ledger and the stolen salvage. The ledger shows the Merrow's Luck's crew went to Gull Rock alive, and that 'the Warden' is hunting for a key.\nFeatures: water (the still pool, open to the sea in the south), rubble (driftwood piled like bonfires).\nScale: the picture shows an area 235 feet wide and 155 feet tall, 47 by 31 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; diagonal hatching is water; scattered specks are rubble; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "rows": 31,
+  "size": "2K",
+  "sketch": true,
+  "template": "salt-and-storm",
+  "title": "Driftwood Cove",
+  "total_cost_usd": 0.2024
+}

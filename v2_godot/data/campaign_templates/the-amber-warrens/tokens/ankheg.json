@@ -1,0 +1,36 @@
+{
+  "calls": [
+    {
+      "aspect": "1:1",
+      "at": "2026-10-04T01:54:09Z",
+      "billed": "yes",
+      "cost_usd": 0.0673,
+      "error": "",
+      "estimate_usd": 0.07,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "1K"
+    }
+  ],
+  "cost_usd": 0.0673,
+  "created": "2026-10-04T01:54:09Z",
+  "creature": "Ankheg",
+  "encounter": "1.1",
+  "file": "tokens/ankheg.png",
+  "image_px": [
+    512,
+    512
+  ],
+  "model": "gemini-3.1-flash-image",
+  "monster": "ankheg",
+  "prompt": "Create a round token for a virtual tabletop: a hand-painted fantasy figure with bold, readable shapes, seen from above at a slight angle.\nSubject: Ankheg, a large monstrosity (Ankheg). One creature only, centred, filling the circle.\nFrom the adventure: The Burrower, an ankheg, digs under the party and bursts up beneath whoever stands still the longest. The Brood Mother, a larger ankheg (it has maximum hit points), guards the egg chamber in the north-west and sprays acid at anyone who touches her eggs. The ankhegs came up through an old dwarven tunnel in the brood chamber's back wall; collapsing it (a DC 15 Strength check with a pick or crowbar) stops more coming.\nThe token is a circle touching the picture's edges, with a thin dark rim; outside the circle a plain flat white background.\nNo text, letters, numbers, labels, signatures or watermarks.",
+  "retouched": [
+    {
+      "what": "cut again to the painted coin inside its dark rim (the picture's white margin had stayed inside the circle), rounded with TemplateArt.round_token"
+    }
+  ],
+  "size": "1K",
+  "template": "the-amber-warrens",
+  "total_cost_usd": 0.0673
+}

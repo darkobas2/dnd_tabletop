@@ -1,0 +1,31 @@
+{
+  "calls": [
+    {
+      "aspect": "1:1",
+      "at": "2026-10-04T01:57:59Z",
+      "billed": "yes",
+      "cost_usd": 0.0673,
+      "error": "",
+      "estimate_usd": 0.07,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "1K"
+    }
+  ],
+  "cost_usd": 0.0673,
+  "created": "2026-10-04T01:58:00Z",
+  "creature": "Old Scarecrow Oak",
+  "encounter": "3.2",
+  "file": "tokens/old-scarecrow-oak.png",
+  "image_px": [
+    512,
+    512
+  ],
+  "model": "gemini-3.1-flash-image",
+  "monster": "awakened-tree",
+  "prompt": "Create a round token for a virtual tabletop: a hand-painted fantasy figure with bold, readable shapes, seen from above at a slight angle.\nSubject: Old Scarecrow Oak, a huge plant (Awakened Tree). One creature only, centred, filling the circle.\nFrom the adventure: Tactics: Mother Hollin keeps up the kindly-granny act while the awakened tree shuffles in behind the party.\nThe token is a circle touching the picture's edges, with a thin dark rim; outside the circle a plain flat white background.\nNo text, letters, numbers, labels, signatures or watermarks.",
+  "size": "1K",
+  "template": "witchwood-road",
+  "total_cost_usd": 0.0673
+}

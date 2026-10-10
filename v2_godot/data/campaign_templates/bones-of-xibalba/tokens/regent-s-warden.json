@@ -1,0 +1,31 @@
+{
+  "calls": [
+    {
+      "aspect": "1:1",
+      "at": "2026-10-04T04:10:51Z",
+      "billed": "yes",
+      "cost_usd": 0.0673,
+      "error": "",
+      "estimate_usd": 0.07,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "1K"
+    }
+  ],
+  "cost_usd": 0.0673,
+  "created": "2026-10-04T04:10:51Z",
+  "creature": "Regent's Warden",
+  "encounter": "3.1",
+  "file": "tokens/regent-s-warden.png",
+  "image_px": [
+    512,
+    512
+  ],
+  "model": "gemini-3.1-flash-image",
+  "monster": "mummy",
+  "prompt": "Create a round token for a virtual tabletop: a hand-painted fantasy figure with bold, readable shapes, seen from above at a slight angle.\nSubject: Regent's Warden, a medium undead (Mummy). One creature only, centred, filling the circle.\nFrom the adventure: Tactics: The Regent's Wardens, mummies wrapped in rotting cotton and strung with jade beads, advance side by side and use their Dreadful Glare on whoever looks bravest.\nBehind the creature only a simple, uncluttered ground in a few muted tones that set it off, so it reads clearly at a small size.\nThe token is a circle touching the picture's edges, with a thin dark rim; outside the circle a plain flat white background.\nNo text, letters, numbers, labels, signatures or watermarks.",
+  "size": "1K",
+  "template": "bones-of-xibalba",
+  "total_cost_usd": 0.0673
+}

@@ -1,0 +1,553 @@
+{
+  "format": "v2-pregens/1",
+  "characters": [
+    {
+      "id": "odile-ferrand",
+      "name": "Odile Ferrand",
+      "sprite": "Human_Paladin.png",
+      "backstory": "A tall, stern woman with a blonde bob, in sun-gilded plate and a red cloak gone pink from jungle rain.\n\nThe Vey family hired you as their expedition's shield, but a jaguar's claws laid you up in Greenstep the week it set out, and it went into the jungle without you. Marisol Vey came out alone, and her brother Teo is still somewhere below the stair. Your oath does not care whose fault that was.\n\nTrait. Polishes her armour every night, even when there is no one left to see it. Ideal. The dead deserve rest and the living deserve the truth. Both, always. Bond. I was hired to bring the Vey expedition home. One came back, and I owe Marisol her brother. Flaw. I take every failure personally, and I'd walk into a pit before admitting I need help.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "human",
+          "background": "soldier",
+          "background_increases": {
+            "STR": 1,
+            "CON": 2
+          },
+          "class": "paladin",
+          "subclass": "oath-of-devotion",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 10,
+            "CON": 13,
+            "INT": 8,
+            "WIS": 12,
+            "CHA": 14
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "insight",
+                "religion"
+              ],
+              "weapon_mastery": [
+                "longsword",
+                "javelin"
+              ]
+            },
+            "2": {
+              "fighting_style": "defense"
+            }
+          },
+          "spells": {
+            "paladin": {
+              "known": [
+                "bless",
+                "cure-wounds",
+                "heroism",
+                "searing-smite"
+              ]
+            }
+          },
+          "armor": "chain-mail",
+          "shield": true,
+          "hp": 28,
+          "ac": 19,
+          "equipment": "Paladin kit A: Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack, 9 GP. Soldier kit A: Spear, Shortbow, 20 Arrows, Quiver, Gaming Set (dice), Healer's Kit, Traveler's Clothes, 14 GP. Total 23 GP."
+        },
+        "srd-5.1": {
+          "species": "human",
+          "background": "acolyte",
+          "class": "paladin",
+          "subclass": "oath-of-devotion",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 10,
+            "CON": 13,
+            "INT": 8,
+            "WIS": 12,
+            "CHA": 14
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "intimidation"
+              ]
+            },
+            "2": {
+              "fighting_style": "defense"
+            },
+            "3": {}
+          },
+          "spells": {
+            "paladin": {
+              "prepared": [
+                "bless",
+                "cure-wounds",
+                "heroism"
+              ]
+            }
+          },
+          "armor": "chain-mail",
+          "shield": true,
+          "hp": 28,
+          "ac": 19,
+          "equipment": "Longsword and shield, five javelins, priest's pack, chain mail, holy symbol. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "harl-kettlebrand",
+      "name": "Harl Kettlebrand",
+      "sprite": "Dwarf_Cleric3.png",
+      "backstory": "A broad dwarf with a braided blond beard, grey shoulder plates over a lavender tabard, and grave dirt under his nails.\n\nYou keep the graveyard behind Greenstep's little temple, and for three dark-moon nights you have reburied the dead who walked back out of the jungle. Brother Anselm says the old calendar stone is counting down to something called the Regent's waking. You would like to meet whoever keeps undoing your work.\n\nTrait. Hums funeral hymns while he works, cheerfully. Ideal. Everyone gets a proper burial. Everyone. Even the ones who keep getting up. Bond. I've reburied the same farmer three times since the moon went dark. Next time I want to bury whatever is calling him. Flaw. I'm stubborn about rites and procedure, even while the ceiling is coming down.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dwarf",
+          "background": "acolyte",
+          "background_increases": {
+            "WIS": 1,
+            "CHA": 2
+          },
+          "class": "cleric",
+          "subclass": "life-domain",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 13,
+            "DEX": 8,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 15,
+            "CHA": 12
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "medicine",
+                "history"
+              ],
+              "cleric-divine-order": "protector"
+            }
+          },
+          "spells": {
+            "cleric": {
+              "cantrips": [
+                "sacred-flame",
+                "guidance",
+                "light"
+              ],
+              "prepared": [
+                "guiding-bolt",
+                "protection-from-evil-and-good",
+                "shield-of-faith",
+                "sanctuary",
+                "spiritual-weapon",
+                "prayer-of-healing"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "thaumaturgy",
+                "resistance"
+              ],
+              "prepared": [
+                "healing-word"
+              ],
+              "list": "cleric",
+              "ability": "WIS"
+            }
+          },
+          "armor": "chain-mail",
+          "shield": true,
+          "hp": 27,
+          "ac": 18,
+          "equipment": "Cleric kit B (110 GP): Chain Mail, Shield, Mace, Explorer's Pack, 10 GP left. Acolyte kit A: Calligrapher's Supplies, Book (funeral rites), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 18 GP."
+        },
+        "srd-5.1": {
+          "species": "dwarf",
+          "lineage": "hill-dwarf",
+          "background": "acolyte",
+          "class": "cleric",
+          "subclass": "life-domain",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 13,
+            "DEX": 8,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 15,
+            "CHA": 12
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "medicine",
+                "history"
+              ]
+            }
+          },
+          "spells": {
+            "cleric": {
+              "cantrips": [
+                "sacred-flame",
+                "guidance",
+                "light"
+              ],
+              "prepared": [
+                "healing-word",
+                "guiding-bolt",
+                "shield-of-faith",
+                "protection-from-evil-and-good",
+                "sanctuary",
+                "prayer-of-healing"
+              ]
+            }
+          },
+          "armor": "chain-mail",
+          "shield": true,
+          "hp": 30,
+          "ac": 18,
+          "equipment": "Mace, chain mail, light crossbow with 20 bolts, priest's pack, shield, holy symbol. Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "bryony-fallowfield",
+      "name": "Bryony Fallowfield",
+      "sprite": "Halfling_Sorcerer3.png",
+      "backstory": "A small, sharp-eyed halfling with long black hair, in a dark robe whose hem is singed into flame-shaped tatters.\n\nYour family's magic has always burned gold, a gift, your grandmother says, from a dragon she once helped. Since the Vey expedition came back, your fire burns green whenever the moon is dark, on the same nights the dead walk into Greenstep. Whatever waits below the Jaguar Stair is pulling on you, and you mean to pull back.\n\nTrait. Narrates her own spells under her breath like a market storyteller. Ideal. Power is for spending. Hoarded fire just burns the house down. Bond. Since the expedition came back, my flames burn green on dark-moon nights. I need to know what is pulling on them. Flaw. Show me a sealed door and I'll open it, warnings or no warnings.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "halfling",
+          "background": "acolyte",
+          "background_increases": {
+            "CHA": 1,
+            "WIS": 2
+          },
+          "class": "sorcerer",
+          "subclass": "draconic-sorcery",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "persuasion"
+              ]
+            },
+            "2": {
+              "metamagic": [
+                "careful-spell",
+                "quickened-spell"
+              ]
+            }
+          },
+          "spells": {
+            "sorcerer": {
+              "cantrips": [
+                "fire-bolt",
+                "light",
+                "mage-hand",
+                "prestidigitation"
+              ],
+              "known": [
+                "burning-hands",
+                "shield",
+                "magic-missile",
+                "detect-magic",
+                "scorching-ray",
+                "misty-step"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "guidance",
+                "sacred-flame"
+              ],
+              "prepared": [
+                "healing-word"
+              ],
+              "list": "cleric",
+              "ability": "CHA"
+            }
+          },
+          "hp": 23,
+          "ac": 14,
+          "equipment": "Sorcerer kit A: Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack, 28 GP. Acolyte kit A: Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 36 GP."
+        },
+        "srd-5.1": {
+          "species": "halfling",
+          "lineage": "lightfoot-halfling",
+          "background": "acolyte",
+          "class": "sorcerer",
+          "subclass": "draconic-bloodline",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "persuasion"
+              ],
+              "draconic-bloodline-dragon-ancestor": "gold"
+            },
+            "3": {
+              "metamagic": [
+                "sorcerer-metamagic-careful-spell",
+                "sorcerer-metamagic-quickened-spell"
+              ]
+            }
+          },
+          "spells": {
+            "sorcerer": {
+              "cantrips": [
+                "fire-bolt",
+                "light",
+                "mage-hand",
+                "prestidigitation"
+              ],
+              "known": [
+                "burning-hands",
+                "magic-missile",
+                "shield",
+                "scorching-ray"
+              ]
+            }
+          },
+          "hp": 23,
+          "ac": 15,
+          "equipment": "Light crossbow with 20 bolts, arcane focus (crystal), dungeoneer's pack, two daggers. Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "rue-pennyfeather",
+      "name": "Rue Pennyfeather",
+      "sprite": "Gnome_Bard.png",
+      "backstory": "A gnome with a towering swoop of hot-pink hair, a blue scarf and a mustard jacket, lute on the hip and chalk dust on every finger.\n\nBrother Anselm of Greenstep taught you to read old glyphs, and now he is paying you 50 gp for rubbings of the calendar stone at the top of the Jaguar Stair. Every song you know about Xibalba ends the same way: 'and the king came back.' You would very much like to write a better ending.\n\nTrait. Can't pass a carving without sketching it, singing it, or both. Ideal. Knowledge belongs to everyone. A story kept secret is a story half dead. Bond. Brother Anselm taught me to read old glyphs; his rubbings of the calendar stone will be our book. Flaw. I will touch the cursed thing if it has interesting writing on it.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "gnome",
+          "lineage": "rock-gnome",
+          "background": "acolyte",
+          "background_increases": {
+            "CHA": 1,
+            "INT": 2
+          },
+          "class": "bard",
+          "subclass": "college-of-lore",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 12,
+            "WIS": 10,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "history",
+                "persuasion",
+                "performance"
+              ]
+            },
+            "2": {
+              "expertise": [
+                "history",
+                "persuasion"
+              ]
+            },
+            "3": {
+              "college-of-lore-bonus-proficiencies": [
+                "arcana",
+                "investigation",
+                "perception"
+              ]
+            }
+          },
+          "spells": {
+            "bard": {
+              "cantrips": [
+                "vicious-mockery",
+                "minor-illusion"
+              ],
+              "known": [
+                "comprehend-languages",
+                "healing-word",
+                "dissonant-whispers",
+                "heroism",
+                "shatter",
+                "lesser-restoration"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "guidance",
+                "sacred-flame"
+              ],
+              "prepared": [
+                "bless"
+              ],
+              "list": "cleric",
+              "ability": "CHA"
+            }
+          },
+          "armor": "leather",
+          "hp": 21,
+          "ac": 13,
+          "equipment": "Bard kit A: Leather Armor, 2 Daggers, Lute, Entertainer's Pack, 19 GP. Acolyte kit A: Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 27 GP, plus rubbing chalk."
+        },
+        "srd-5.1": {
+          "species": "gnome",
+          "lineage": "rock-gnome",
+          "background": "acolyte",
+          "class": "bard",
+          "subclass": "college-of-lore",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 12,
+            "WIS": 10,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "history",
+                "persuasion",
+                "performance"
+              ]
+            },
+            "3": {
+              "expertise": [
+                "history",
+                "persuasion"
+              ],
+              "college-of-lore-bonus-proficiencies": [
+                "arcana",
+                "investigation",
+                "perception"
+              ]
+            }
+          },
+          "spells": {
+            "bard": {
+              "cantrips": [
+                "vicious-mockery",
+                "light"
+              ],
+              "known": [
+                "comprehend-languages",
+                "healing-word",
+                "heroism",
+                "faerie-fire",
+                "shatter",
+                "lesser-restoration"
+              ]
+            }
+          },
+          "armor": "leather",
+          "hp": 24,
+          "ac": 13,
+          "equipment": "Rapier, entertainer's pack, lute, leather armor, dagger. Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "ivo-duarte",
+      "name": "Ivo Duarte",
+      "sprite": "Tiefling_Monk.png",
+      "backstory": "A broad-shouldered tiefling with ash-grey skin, ridged horns and a black topknot, in river sandals and a purple sash.\n\nTeo Vey pulled you out of the river when you were both nine, and you have been brothers in everything but blood ever since. When the expedition left you were hauling cargo upriver; when it came back, Teo didn't. Marisol says he may still be alive below the stair, and that is all you needed to hear.\n\nTrait. Laughs at danger, then apologises to it. Ideal. Loyalty. You don't leave a friend in the dark, not for jade and not for fear. Bond. Teo Vey pulled me out of the Greenstep river when we were nine. It's my turn. Flaw. I act first and think on the way down.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "tiefling",
+          "lineage": "chthonic",
+          "background": "criminal",
+          "background_increases": {
+            "DEX": 2,
+            "CON": 1
+          },
+          "class": "monk",
+          "subclass": "warrior-of-the-open-hand",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 8,
+            "WIS": 15,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "acrobatics",
+                "athletics"
+              ]
+            }
+          },
+          "hp": 24,
+          "ac": 15,
+          "equipment": "Monk kit A: Spear, 5 Daggers, Carpenter's Tools, Explorer's Pack, 11 GP. Criminal kit A: 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, 16 GP. Total 27 GP."
+        },
+        "srd-5.1": {
+          "species": "tiefling",
+          "background": "acolyte",
+          "class": "monk",
+          "subclass": "way-of-the-open-hand",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 15,
+            "CON": 13,
+            "INT": 8,
+            "WIS": 14,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "acrobatics",
+                "athletics"
+              ]
+            }
+          },
+          "hp": 21,
+          "ac": 14,
+          "equipment": "Spear, explorer's pack, 10 darts. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    }
+  ]
+}

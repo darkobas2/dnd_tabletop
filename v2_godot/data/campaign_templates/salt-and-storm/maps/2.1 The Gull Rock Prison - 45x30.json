@@ -1,0 +1,59 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:28:59Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:31:03Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 56.178,
+  "cols": 45,
+  "cost_usd": 0.1012,
+  "created": "2026-10-04T01:31:03Z",
+  "encounter": "2.1",
+  "file": "maps/2.1 The Gull Rock Prison - 45x30.jpg",
+  "grid_lines": "matches",
+  "image_px": [
+    2528,
+    1685
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 45,
+    "file": "maps/2.1 The Gull Rock Prison - 45x30.jpg",
+    "rows": 30
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a storm-lit sea coast: wet black rock, slate and pale sand, grey-green water with white foam, weathered timber, rusted iron, kelp and barnacles; muted blue-grey palette with small warm lantern glows; every place empty of people, bodies and animals.\nScene: The Gull Rock Prison. Gull Rock rises from the bay like a broken tooth, with a squat stone prison crowning it. Waves hammer the rocks on every side, and the gulls that gave the place its name are silent. Inside, the cells stand open and empty, and somewhere below your feet a great many voices are singing in time with the sea.\nTerrain: The prison is tight and dark: most rooms are lit only by the warden's lantern. The round tower to the west holds three warded pits where prisoners are kept; a creature that falls in lands 20 feet down in salt water.\nPlaces the encounter uses (paint the places, never the creatures): The gaolers hold the doorways while Warden Crane, a priest of the Drowned Choir, blesses them from the mess hall and calls the guards from their posts. The Merrow's Luck's crew is gone; the cells hold only their belongings. A trapdoor in the round tower leads down a sea stair to the rusting hull below the rock.\nFeatures: pit (the three warded pits in the round tower), furniture (the long tables of the mess hall).\nScale: the picture shows an area 225 feet wide and 150 feet tall, 45 by 30 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; cross-hatching is a pit or a drop; an outlined box is furniture (tables, beds, crates); white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "cells": "25-30 × 21-23",
+      "what": "a sailing ship painted in the stairwell shaft, painted over with dark water"
+    }
+  ],
+  "rows": 30,
+  "size": "2K",
+  "sketch": true,
+  "template": "salt-and-storm",
+  "title": "The Gull Rock Prison",
+  "total_cost_usd": 0.2024
+}

@@ -1,0 +1,31 @@
+; Engine configuration file.
+; Interactive Tabletop V2
+
+config_version=5
+
+[application]
+
+config/name="D&D Interactive Tabletop V2"
+config/description="Hardware-accelerated virtual tabletop for 5e games"
+run/main_scene="res://scenes/launcher.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+Session="*res://src/core/session.gd"
+Media="*res://src/media/media_service.gd"
+PlayerView="*res://src/net/player_view_server.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+textures/canvas_textures/default_texture_filter=1
+environment/defaults/default_clear_color=Color(0.0509804, 0.0588235, 0.0784314, 1)

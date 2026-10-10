@@ -1,0 +1,377 @@
+class_name SheetCombatTab
+extends ScrollContainer
+
+## The sheet's combat part: max HP, death saves, Hit Point Dice, conditions, Exhaustion per edition, limited-use features
+## with their recharge, and the entered armor class, speed and initiative.
+
+const MAX_PIPS := 12
+const EXHAUSTION_COLOR := Color("#c0763a")
+
+var sheet: CharacterSheetDialog
+
+var hp_max_spin: SpinBox
+var hp_rules_check: CheckBox
+var death_row: HBoxContainer
+var success_pips: PipRow
+var failure_pips: PipRow
+var dice_box: VBoxContainer
+var cond_grid: GridContainer
+## condition name -> CheckBox (every condition but Exhaustion, which has levels)
+var cond_checks: Dictionary = {}
+var lasting_label: Label
+var exhaustion_pips: PipRow
+var exhaustion_label: Label
+var resources_box: VBoxContainer
+var ac_spin: SpinBox
+var ac_rules_check: CheckBox
+var speed_spin: SpinBox
+var speed_rules_check: CheckBox
+var init_spin: SpinBox
+
+var _dice_sig := ""
+var _res_sig := ""
+
+
+func _init(p_sheet: CharacterSheetDialog) -> void:
+	sheet = p_sheet
+	name = "Combat"
+	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(cols)
+	var left := SheetUI.vbox(cols, 6)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.custom_minimum_size = Vector2(300, 0)
+	var right := SheetUI.vbox(cols, 6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.custom_minimum_size = Vector2(300, 0)
+	_build_hp(left)
+	_build_dice(left)
+	_build_exhaustion(left)
+	_build_entered(left)
+	_build_conditions(right)
+	_build_resources(right)
+
+
+## Exhaustion's effect per edition: "−4 to D20 Tests, Speed −10 ft" (2024) or the 2014 levels so far.
+static func exhaustion_text(m: CharacterModel) -> String:
+	var fx := m.exhaustion_effects()
+	var lvl := int(fx["level"])
+	if lvl <= 0:
+		return "none"
+	if bool(fx.get("dead", false)):
+		return "death"
+	if fx.has("d20_penalty"):
+		return "−%d to every D20 Test, Speed −%d ft" % [int(fx["d20_penalty"]), int(fx["speed_penalty_ft"])]
+	return "; ".join(PackedStringArray(fx.get("effects", [])))
+
+
+func _build_hp(parent: Control) -> void:
+	SheetUI.header(parent, "Hit points")
+	var row := SheetUI.hbox(parent, 6)
+	row.add_child(SheetUI.dim("Max HP"))
+	hp_max_spin = SheetUI.spin(1, 999, 72, "Entered maximum hit points")
+	hp_max_spin.value_changed.connect(func(v: float) -> void:
+		sheet.queue_commit("hp_max", _override.bind("hp_max", int(v))))
+	row.add_child(hp_max_spin)
+	hp_rules_check = CheckBox.new()
+	hp_rules_check.text = "From the rules"
+	hp_rules_check.focus_mode = Control.FOCUS_NONE
+	hp_rules_check.toggled.connect(func(on: bool) -> void: _rules_toggled("hp_max", on, sheet.model.hp_max()))
+	row.add_child(hp_rules_check)
+	death_row = SheetUI.hbox(parent, 6)
+	death_row.add_child(SheetUI.dim("Death saves  ✓"))
+	success_pips = PipRow.new(3, 0, ThemeBuilder.OK)
+	success_pips.tooltip_text = "Successful death saves (3 = stable)"
+	success_pips.value_changed.connect(func(n: int) -> void: sheet.set_death_saves(n, failure_pips.filled))
+	death_row.add_child(success_pips)
+	death_row.add_child(SheetUI.dim("  ✗"))
+	failure_pips = PipRow.new(3, 0, ThemeBuilder.DANGER)
+	failure_pips.tooltip_text = "Failed death saves (3 = dead)"
+	failure_pips.value_changed.connect(func(n: int) -> void: sheet.set_death_saves(success_pips.filled, n))
+	death_row.add_child(failure_pips)
+
+
+func _build_dice(parent: Control) -> void:
+	var head := SheetUI.header(parent, "Hit Point Dice")
+	head.tooltip_text = "Spent on a Short Rest to heal; a Long Rest gives them back (2024: all, 2014: half)"
+	dice_box = SheetUI.vbox(parent, 4)
+
+
+func _build_exhaustion(parent: Control) -> void:
+	SheetUI.header(parent, "Exhaustion")
+	var row := SheetUI.hbox(parent, 8)
+	exhaustion_pips = PipRow.new(CharacterEdits.MAX_EXHAUSTION, 0, EXHAUSTION_COLOR)
+	exhaustion_pips.tooltip_text = "Exhaustion level (a Long Rest removes one)"
+	exhaustion_pips.value_changed.connect(func(n: int) -> void:
+		sheet.commit(func(r: Dictionary) -> Dictionary: return CharacterEdits.with_exhaustion(r, n),
+			"%s: Exhaustion %d" % [sheet.char_name(), n], "condition"))
+	row.add_child(exhaustion_pips)
+	exhaustion_label = SheetUI.dim("", 260)
+	exhaustion_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(exhaustion_label)
+
+
+func _build_entered(parent: Control) -> void:
+	var head := SheetUI.header(parent, "Armor class, speed, initiative")
+	head.tooltip_text = "Armor is not modelled: enter the AC the character's armor and shield give"
+	var ac := SheetUI.hbox(parent, 6)
+	ac.add_child(SheetUI.dim("AC"))
+	ac_spin = SheetUI.spin(0, 30, 64, "Entered armor class")
+	ac_spin.value_changed.connect(func(v: float) -> void: sheet.queue_commit("ac", _override.bind("ac", int(v))))
+	ac.add_child(ac_spin)
+	ac_rules_check = CheckBox.new()
+	ac_rules_check.focus_mode = Control.FOCUS_NONE
+	ac_rules_check.toggled.connect(func(on: bool) -> void: _rules_toggled("ac", on, sheet.model.armor_class()))
+	ac.add_child(ac_rules_check)
+	var sp := SheetUI.hbox(parent, 6)
+	sp.add_child(SheetUI.dim("Speed"))
+	speed_spin = SheetUI.spin(0, 200, 64, "Entered walking speed in feet")
+	speed_spin.suffix = "ft"
+	speed_spin.value_changed.connect(func(v: float) -> void: sheet.queue_commit("speed", _override.bind("speed", int(v))))
+	sp.add_child(speed_spin)
+	speed_rules_check = CheckBox.new()
+	speed_rules_check.focus_mode = Control.FOCUS_NONE
+	speed_rules_check.toggled.connect(func(on: bool) -> void: _rules_toggled("speed", on, sheet.model.speed()))
+	sp.add_child(speed_rules_check)
+	var ini := SheetUI.hbox(parent, 6)
+	ini.add_child(SheetUI.dim("Initiative bonus"))
+	init_spin = SheetUI.spin(-10, 20, 64, "Added to the initiative modifier (a magic item, a feature the rules do not cover)")
+	init_spin.value_changed.connect(func(v: float) -> void:
+		sheet.queue_commit("initiative_bonus", _override.bind("initiative_bonus", int(v))))
+	ini.add_child(init_spin)
+
+
+func _build_conditions(parent: Control) -> void:
+	SheetUI.header(parent, "Conditions")
+	cond_grid = GridContainer.new()
+	cond_grid.columns = 3
+	cond_grid.add_theme_constant_override("h_separation", 4)
+	cond_grid.add_theme_constant_override("v_separation", 0)
+	parent.add_child(cond_grid)
+	for info in ConditionCatalog.all():
+		var cond: String = info["name"]
+		if cond == "Exhaustion":
+			continue
+		var cb := CheckBox.new()
+		cb.text = "%s %s" % [info["glyph"], cond]
+		cb.tooltip_text = info["description"]
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.add_theme_font_size_override("font_size", 12)
+		cb.add_theme_color_override("font_color", (info["color"] as Color).lightened(0.35))
+		cb.add_theme_color_override("font_pressed_color", (info["color"] as Color).lightened(0.45))
+		cb.toggled.connect(func(on: bool) -> void: sheet.set_condition(cond, on))
+		cond_grid.add_child(cb)
+		cond_checks[cond] = cb
+	lasting_label = SheetUI.dim("", 280)
+	parent.add_child(lasting_label)
+
+
+func _build_resources(parent: Control) -> void:
+	var head := SheetUI.header(parent, "Limited-use features")
+	head.tooltip_text = "Uses left; a Short or Long Rest recharges them as their chip says"
+	resources_box = SheetUI.vbox(parent, 4)
+
+
+func refresh() -> void:
+	var m := sheet.model
+	var over := SheetUI.dict(sheet.record.get("overrides"))
+	_number(hp_max_spin, hp_rules_check, "hp_max", over.get("hp_max"), m.hp_max(), "From the rules")
+	var hp := sheet.live_hp()
+	death_row.visible = int(hp["hp"]) <= 0 or int(hp["successes"]) > 0 or int(hp["failures"]) > 0
+	success_pips.set_counts(3, int(hp["successes"]))
+	failure_pips.set_counts(3, int(hp["failures"]))
+	_refresh_dice(m)
+	exhaustion_pips.set_counts(CharacterEdits.MAX_EXHAUSTION, m.exhaustion())
+	var rule := "2024: each level −2 to D20 Tests and −5 ft Speed; 6 = death" if m.db.edition == "2024" \
+		else "2014: six levels, each worse; 6 = death"
+	exhaustion_label.text = "Level %d: %s" % [m.exhaustion(), exhaustion_text(m)] if m.exhaustion() > 0 else rule
+	_number(ac_spin, ac_rules_check, "ac", over.get("ac"), m.armor_class(), "From the rules (%d)" % _rules_ac(m))
+	_number(speed_spin, speed_rules_check, "speed", over.get("speed"), m.speed(), "From the rules")
+	if not sheet.has_pending("initiative_bonus"):
+		init_spin.set_value_no_signal(Coerce.to_int(over.get("initiative_bonus"), 0))
+	_refresh_conditions(hp)
+	_refresh_resources(m)
+
+
+## An entered number with its "from the rules" box: unchecked = the spin box holds the entered value.
+func _number(spin: SpinBox, check: CheckBox, key: String, entered: Variant, derived: int, label: String) -> void:
+	var from_rules := Coerce.to_num(entered) == null
+	check.set_pressed_no_signal(from_rules)
+	check.text = label
+	spin.editable = not from_rules and not sheet.read_only
+	if not sheet.has_pending(key):
+		spin.set_value_no_signal(derived)
+
+
+## 10 + DEX or the best unarmored defense, without the entered AC.
+static func _rules_ac(m: CharacterModel) -> int:
+	var best := 0
+	for o in m.ac_options():
+		best = maxi(best, int(o["value"]))
+	return best
+
+
+## "From the rules" ticked: the entered number goes; unticked: the number shown now becomes the entered one.
+func _rules_toggled(key: String, from_rules: bool, current: int) -> void:
+	if from_rules:
+		_override(key, null)
+	else:
+		_override(key, current)
+
+
+func _override(key: String, value: Variant) -> void:
+	sheet.commit(func(r: Dictionary) -> Dictionary: return CharacterEdits.with_override(r, key, value))
+
+
+func _refresh_dice(m: CharacterModel) -> void:
+	var pool := m.hit_dice()
+	var left := m.hit_dice_remaining()
+	var sig := JSON.stringify(pool)
+	if sig != _dice_sig:
+		_dice_sig = sig
+		SheetUI.clear(dice_box)
+		var dice: Array = pool.keys()
+		dice.sort_custom(func(a: String, b: String) -> bool: return a.trim_prefix("d").to_int() > b.trim_prefix("d").to_int())
+		for die: String in dice:
+			var row := SheetUI.hbox(dice_box, 8)
+			var l := SheetUI.value_label(die, 15, ThemeBuilder.TEXT)
+			l.custom_minimum_size = Vector2(34, 0)
+			row.add_child(l)
+			var total := int(pool[die])
+			if total <= MAX_PIPS:
+				var pips := PipRow.new(total, 0)
+				pips.name = "Pips"
+				pips.tooltip_text = "%s Hit Point Dice left — click to spend or give back" % die
+				pips.value_changed.connect(_spend_dice.bind(die, total))
+				row.add_child(pips)
+			else:
+				var spin := SheetUI.spin(0, total, 64, "%s Hit Point Dice left" % die)
+				spin.name = "Left"
+				spin.value_changed.connect(func(v: float) -> void:
+					sheet.queue_commit("dice_" + die, _spend_dice.bind(int(v), die, total)))
+				row.add_child(spin)
+			var count := SheetUI.dim("")
+			count.name = "Count"
+			row.add_child(count)
+			row.set_meta("die", die)
+	for row in dice_box.get_children():
+		if row.is_queued_for_deletion() or not row.has_meta("die"):
+			continue
+		var die: String = row.get_meta("die")
+		var total := int(pool.get(die, 0))
+		var pips := row.get_node_or_null("Pips") as PipRow
+		if pips != null:
+			pips.set_counts(total, int(left.get(die, 0)))
+		var spin := row.get_node_or_null("Left") as SpinBox
+		if spin != null and not sheet.has_pending("dice_" + die):
+			spin.set_value_no_signal(int(left.get(die, 0)))
+		(row.get_node("Count") as Label).text = "%d of %d left" % [int(left.get(die, 0)), total]
+	if pool.is_empty() and dice_box.get_child_count() == 0:
+		dice_box.add_child(SheetUI.dim("No class levels yet"))
+
+
+func _spend_dice(left: int, die: String, total: int) -> void:
+	var used := total - left
+	sheet.commit(func(r: Dictionary) -> Dictionary:
+			return CharacterEdits.with_hit_dice_used(r, die, used, CharacterModel.new(r)),
+		"%s: %d of %d Hit Point Dice (%s) left" % [sheet.char_name(), left, total, die])
+
+
+func _refresh_conditions(hp: Dictionary) -> void:
+	var at_table := sheet.is_at_table()
+	cond_grid.visible = at_table
+	var conds: Array = hp["conditions"]
+	for cond: String in cond_checks:
+		(cond_checks[cond] as CheckBox).set_pressed_no_signal(cond in conds)
+	if at_table:
+		var extra := conds.filter(func(c: Variant) -> bool: return not cond_checks.has(str(c)) and str(c) != "Exhaustion")
+		lasting_label.text = ("Also: " + ", ".join(PackedStringArray(extra))) if not extra.is_empty() else ""
+	else:
+		var lasting := "Lasting: %s." % ", ".join(PackedStringArray(conds)) if not conds.is_empty() else "No lasting condition."
+		lasting_label.text = lasting + " Other conditions are set at the table (they stay on their map)."
+	lasting_label.visible = lasting_label.text != ""
+
+
+func _refresh_resources(m: CharacterModel) -> void:
+	var list := m.resources()
+	var sig := JSON.stringify(list.map(func(r: Dictionary) -> Array: return [r["id"], r["max"], r["recharge"]]))
+	if sig != _res_sig:
+		_res_sig = sig
+		SheetUI.clear(resources_box)
+		if list.is_empty():
+			resources_box.add_child(SheetUI.dim("None at this level"))
+		for r in list:
+			resources_box.add_child(_resource_row(r, m))
+	for row in resources_box.get_children():
+		if row.is_queued_for_deletion() or not row.has_meta("resource"):
+			continue
+		var r := m.resource(str(row.get_meta("resource")))
+		if r.is_empty():
+			continue
+		var mx := int(r["max"])
+		var left := maxi(0, mx - int(r["used"]))
+		var pips := row.get_node_or_null("Pips") as PipRow
+		if pips != null:
+			pips.set_counts(mx, left)
+		var spin := row.get_node_or_null("Left") as SpinBox
+		if spin != null and not sheet.has_pending("res_" + str(r["id"])):
+			spin.set_value_no_signal(left)
+		var count := row.get_node_or_null("Count") as Label
+		if count != null:
+			count.text = "%d/%d" % [left, mx] if mx >= 0 else "unlimited"
+
+
+func _resource_row(r: Dictionary, m: CharacterModel) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.set_meta("resource", str(r["id"]))
+	var label := Label.new()
+	label.text = str(r["name"])
+	label.custom_minimum_size = Vector2(140, 0)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.tooltip_text = _feature_text(m, str(r["id"]))
+	row.add_child(label)
+	var rid := str(r["id"])
+	var mx := int(r["max"])
+	if mx >= 0 and mx <= MAX_PIPS:
+		var pips := PipRow.new(mx, 0, ThemeBuilder.INFO)
+		pips.name = "Pips"
+		pips.tooltip_text = "Uses left — click to spend or give back"
+		pips.value_changed.connect(func(n: int) -> void: _use_resource(rid, str(r["name"]), mx, mx - n))
+		row.add_child(pips)
+	elif mx > MAX_PIPS:
+		var spin := SheetUI.spin(0, mx, 70, "Uses (points) left")
+		spin.name = "Left"
+		spin.value_changed.connect(func(v: float) -> void:
+			sheet.queue_commit("res_" + rid, _use_resource.bind(rid, str(r["name"]), mx, mx - int(v))))
+		row.add_child(spin)
+	var count := SheetUI.dim("")
+	count.name = "Count"
+	count.custom_minimum_size = Vector2(52, 0)
+	row.add_child(count)
+	var rule := str(r["recharge"])
+	var color := ThemeBuilder.INFO if rule != "long" else ThemeBuilder.GOLD
+	row.add_child(SheetUI.chip(SheetUI.recharge_text(rule).get_slice(" ·", 0), color, SheetUI.recharge_text(rule)))
+	return row
+
+
+func _use_resource(rid: String, label: String, mx: int, used: int) -> void:
+	sheet.commit(func(r: Dictionary) -> Dictionary:
+			return CharacterEdits.with_resource_used(r, rid, used, CharacterModel.new(r)),
+		"%s: %s %d/%d left" % [sheet.char_name(), label, maxi(0, mx - used), mx])
+
+
+## The feature text behind a resource ("wizard-arcane-recovery" for "arcane-recovery"), for its tooltip.
+static func _feature_text(m: CharacterModel, rid: String) -> String:
+	for cid in m.class_ids():
+		for fid: String in [cid + "-" + rid, rid]:
+			var f := m.db.feature(fid)
+			if not f.is_empty():
+				var t := str(f.get("text", ""))
+				return t.left(500) + ("…" if t.length() > 500 else "")
+	return ""
+

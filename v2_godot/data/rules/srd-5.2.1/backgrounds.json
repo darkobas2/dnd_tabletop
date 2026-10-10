@@ -1,0 +1,6 @@
+[
+{"id":"acolyte","name":"Acolyte","abilities":["INT","WIS","CHA"],"feat":{"id":"magic-initiate","list":"cleric"},"skills":["insight","religion"],"tools":"Calligrapher's Supplies","equipment":"Choose A or B: (A) Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP; or (B) 50 GP"},
+{"id":"criminal","name":"Criminal","abilities":["DEX","CON","INT"],"feat":{"id":"alert"},"skills":["sleight-of-hand","stealth"],"tools":"Thieves' Tools","equipment":"Choose A or B: (A) 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, 16 GP; or (B) 50 GP"},
+{"id":"sage","name":"Sage","abilities":["CON","INT","WIS"],"feat":{"id":"magic-initiate","list":"wizard"},"skills":["arcana","history"],"tools":"Calligrapher's Supplies","equipment":"Choose A or B: (A) Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe, 8 GP; or (B) 50 GP"},
+{"id":"soldier","name":"Soldier","abilities":["STR","DEX","CON"],"feat":{"id":"savage-attacker"},"skills":["athletics","intimidation"],"tools":"Choose one kind of Gaming Set","equipment":"Choose A or B: (A) Spear, Shortbow, 20 Arrows, Gaming Set (same as above), Healer's Kit, Quiver, Traveler's Clothes, 14 GP; or (B) 50 GP"}
+]

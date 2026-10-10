@@ -1,0 +1,41 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:28:12Z",
+      "billed": "yes",
+      "cost_usd": 0.1011,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1011,
+  "created": "2026-10-04T01:28:12Z",
+  "encounter": "1.2",
+  "file": "maps/1.2 The Bone Pit - 23x15.jpg",
+  "grid_lines": "matches",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/1.2 The Bone Pit - 23x15.jpg",
+    "rows": 15
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; the ruins of an ancient rainforest city and the tombs beneath it: carved green stone with jade inlay, old bones, roots, moss and creepers; deep green shadow lit by warm torchlight; hand-painted with bold, clear shapes and rich colour; empty of any figure or animal.\nScene: The Bone Pit. The stair ends on a vast stone floor carved in the shape of a grinning skull. Its eyes and mouth are pits that drop away into darkness, and from them comes a dry rattle, like dice in a cup. Something huge with horns climbs out of the middle pit, dragging a chain behind it.\nTerrain: The pits are 40 feet deep with bone heaps at the bottom. The broken north stair is the only way on without climbing down the middle pit, which hides a rope ladder to the ossuary below.\nPlaces the encounter uses (paint the places, never the creatures): The Pit Guardian, a minotaur skeleton, charges the strongest-looking hero and tries to shove someone into a pit. The skeletons shoot from behind the pit edges; the ghouls climb out of the side pits on the second round and go for anyone who is paralysed. Teo Vey hid in the north alcove for two days and then went down the ladder; his lantern lies there with its oil spent.\nFeatures: pit (the skull's eye pits, 40 feet deep), pit (the middle pit, the skull's grinning mouth, with a rope ladder and a rusted chain hanging over its edge), stairs (the broken north stair), stairs (the end of the stair down from the Jaguar Stair), rubble (fallen steps of the broken stair).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.",
+  "rows": 15,
+  "size": "2K",
+  "sketch": false,
+  "template": "bones-of-xibalba",
+  "title": "The Bone Pit",
+  "total_cost_usd": 0.1011
+}

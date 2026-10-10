@@ -1,0 +1,674 @@
+{
+  "format": "v2-pregens/1",
+  "characters": [
+    {
+      "id": "talrek-varkesh",
+      "name": "Talrek Varkesh",
+      "sprite": "Dragonborn_Paladin3.png",
+      "backstory": "A bronze-scaled dragonborn with a frilled crest, in battered grey plate under a brown tabard stitched with House Vantreel's wave.\n\nYou serve House Vantreel, and three weeks ago you watched its bronze key, stamped with a wave, go aboard the Merrow's Luck to be carried to the foundry and melted. The ship broke on the Teeth, steering for a light that was not Gullhaven's. Your house will pay 300 gp to see that key destroyed, and your honour will not accept less.\n\nTrait: Speaks formally, even to gulls.\nIdeal: An oath is a debt paid in full, never in part.\nBond: Lady Vantreel trusted me to see the bronze key melted. I watched it go aboard the Merrow's Luck myself.\nFlaw: I can't stand being wrong, so I double down when I am.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dragonborn",
+          "lineage": "bronze",
+          "background": "soldier",
+          "background_increases": {
+            "STR": 2,
+            "CON": 1
+          },
+          "class": "paladin",
+          "subclass": "oath-of-devotion",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 8,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 13
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "persuasion",
+                "insight"
+              ],
+              "weapon_mastery": [
+                "greatsword",
+                "spear"
+              ]
+            },
+            "2": {
+              "fighting_style": "great-weapon-fighting"
+            },
+            "3": {
+              "subclass": "oath-of-devotion"
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "STR": 1,
+                "CHA": 1
+              }
+            }
+          },
+          "spells": {
+            "paladin": {
+              "known": [
+                "bless",
+                "command",
+                "cure-wounds",
+                "detect-evil-and-good",
+                "divine-favor"
+              ],
+              "extra": [
+                "divine-smite"
+              ]
+            }
+          },
+          "armor": "chain-mail",
+          "hp": 36,
+          "ac": 16,
+          "equipment": "Paladin kit B (150 GP): Chain Mail, Greatsword, Holy Symbol (amulet), Explorer's Pack, 10 GP left. Soldier kit A: Spear, Shortbow, 20 Arrows, Quiver, Gaming Set (dragonchess), Healer's Kit, Traveler's Clothes, 14 GP. Total 24 GP."
+        },
+        "srd-5.1": {
+          "species": "dragonborn",
+          "lineage": "bronze",
+          "background": "acolyte",
+          "class": "paladin",
+          "subclass": "oath-of-devotion",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 8,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 13
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "persuasion"
+              ]
+            },
+            "2": {
+              "fighting_style": "great-weapon-fighting"
+            },
+            "3": {
+              "subclass": "oath-of-devotion"
+            },
+            "4": {
+              "asi": {
+                "STR": 1,
+                "CHA": 1
+              }
+            }
+          },
+          "spells": {
+            "paladin": {
+              "prepared": [
+                "bless",
+                "command",
+                "cure-wounds",
+                "divine-favor"
+              ]
+            }
+          },
+          "armor": "chain-mail",
+          "hp": 36,
+          "ac": 16,
+          "equipment": "Greatsword and trident, five javelins, priest's pack, chain mail, holy symbol. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "kenver-pellow",
+      "name": "Kenver Pellow",
+      "sprite": "Human_Druid.png",
+      "backstory": "A broad, bare-armed man with long black hair and dark brown skin, in a rust-red sea wrap that smells of kelp and woodsmoke.\n\nYou were gathering kelp at dawn when a drowned sailor walked out of the surf, pointed at Gull Rock and fell apart into seaweed at your feet. You knew him: Ewan Hale, lost in the second wreck on the Teeth this season. The sea does not send messengers for nothing, and Harbourmaster Penrose is paying to find whoever lights the false lantern.\n\nTrait: Reads the weather out loud, constantly, and is annoyingly right.\nIdeal: The sea gives and the sea takes, but people are not the sea's to give.\nBond: A drowned man walked out of the surf and pointed at Gull Rock. I knew him, and I owe him an answer.\nFlaw: I trust tides more than people, and I say so.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "human",
+          "background": "sage",
+          "background_increases": {
+            "WIS": 1,
+            "CON": 2
+          },
+          "class": "druid",
+          "subclass": "circle-of-the-land",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 15,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "medicine",
+                "nature"
+              ],
+              "druid-primal-order": "warden"
+            },
+            "3": {
+              "subclass": "circle-of-the-land",
+              "land_type": "temperate"
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "WIS": 2
+              }
+            }
+          },
+          "spells": {
+            "druid": {
+              "cantrips": [
+                "guidance",
+                "druidcraft",
+                "produce-flame"
+              ],
+              "prepared": [
+                "healing-word",
+                "cure-wounds",
+                "fog-cloud",
+                "thunderwave",
+                "moonbeam",
+                "lesser-restoration",
+                "gust-of-wind"
+              ],
+              "extra": [
+                "speak-with-animals"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "mage-hand",
+                "light"
+              ],
+              "prepared": [
+                "shield"
+              ],
+              "list": "wizard",
+              "ability": "WIS"
+            }
+          },
+          "armor": "hide",
+          "shield": true,
+          "hp": 35,
+          "ac": 15,
+          "equipment": "Druid kit A: Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer's Pack, Herbalism Kit, 9 GP. Sage kit B (50 GP): Hide Armor, Trident, Navigator's Tools, 10 GP left. Total 19 GP."
+        },
+        "srd-5.1": {
+          "species": "human",
+          "background": "acolyte",
+          "class": "druid",
+          "subclass": "circle-of-the-land",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 15,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "nature",
+                "survival"
+              ]
+            },
+            "2": {
+              "subclass": "circle-of-the-land",
+              "land_type": "coast"
+            },
+            "4": {
+              "asi": {
+                "WIS": 2
+              }
+            }
+          },
+          "spells": {
+            "druid": {
+              "cantrips": [
+                "guidance",
+                "produce-flame",
+                "druidcraft",
+                "resistance"
+              ],
+              "prepared": [
+                "cure-wounds",
+                "healing-word",
+                "fog-cloud",
+                "thunderwave",
+                "entangle",
+                "moonbeam",
+                "lesser-restoration",
+                "barkskin"
+              ]
+            }
+          },
+          "armor": "leather",
+          "shield": true,
+          "hp": 31,
+          "ac": 15,
+          "equipment": "Wooden shield, spear, leather armor, explorer's pack, druidic focus (driftwood staff). Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "seren-lanthorn",
+      "name": "Seren Lanthorn",
+      "sprite": "Elf_Wizard2.png",
+      "backstory": "A sharp-featured elf with long blue-grey hair, in a dark grey gown, carrying a staff topped with a violet orb of lighthouse glass.\n\nYou have kept Gullhaven's lighthouse for ninety years, and this season three ships broke on the Teeth steering for a light their pilots swore was yours. Half the harbour now mutters that your lamp failed. Harbourmaster Penrose knows better, and she is paying 200 gp to whoever puts the false light out.\n\nTrait: Times everything, meals and arguments included, by the turn of a lighthouse lamp.\nIdeal: A light is a promise. Whoever breaks that promise answers for every ship.\nBond: Gullhaven's lighthouse has been mine for ninety years. Three ships ignored it for a green lie.\nFlaw: I'm contemptuous of anyone who hasn't lived as long as I have, which is almost everyone.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "elf",
+          "lineage": "high-elf",
+          "background": "sage",
+          "background_increases": {
+            "INT": 1,
+            "CON": 2
+          },
+          "class": "wizard",
+          "subclass": "evoker",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 15,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "investigation",
+                "nature"
+              ]
+            },
+            "2": {
+              "wizard-scholar": [
+                "arcana"
+              ]
+            },
+            "3": {
+              "subclass": "evoker"
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "INT": 2
+              }
+            }
+          },
+          "spells": {
+            "wizard": {
+              "cantrips": [
+                "fire-bolt",
+                "light",
+                "shocking-grasp",
+                "mage-hand"
+              ],
+              "spellbook": [
+                "magic-missile",
+                "shield",
+                "mage-armor",
+                "thunderwave",
+                "detect-magic",
+                "feather-fall",
+                "ice-knife",
+                "comprehend-languages",
+                "misty-step",
+                "web",
+                "scorching-ray",
+                "shatter",
+                "gust-of-wind",
+                "alarm"
+              ],
+              "prepared": [
+                "magic-missile",
+                "shield",
+                "mage-armor",
+                "thunderwave",
+                "scorching-ray",
+                "shatter",
+                "misty-step"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "message",
+                "minor-illusion"
+              ],
+              "prepared": [
+                "find-familiar"
+              ],
+              "list": "wizard",
+              "ability": "INT"
+            }
+          },
+          "hp": 30,
+          "ac": 11,
+          "equipment": "Wizard kit A: 2 Daggers, Arcane Focus (Quarterstaff topped with lighthouse glass), Robe, Spellbook, Scholar's Pack, 5 GP. Sage kit B: 50 GP. Total 55 GP."
+        },
+        "srd-5.1": {
+          "species": "elf",
+          "lineage": "high-elf",
+          "background": "acolyte",
+          "class": "wizard",
+          "subclass": "school-of-evocation",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 15,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "history"
+              ]
+            },
+            "2": {
+              "subclass": "school-of-evocation"
+            },
+            "4": {
+              "asi": {
+                "INT": 2
+              }
+            }
+          },
+          "spells": {
+            "wizard": {
+              "cantrips": [
+                "fire-bolt",
+                "light",
+                "shocking-grasp",
+                "mage-hand"
+              ],
+              "spellbook": [
+                "magic-missile",
+                "shield",
+                "mage-armor",
+                "thunderwave",
+                "detect-magic",
+                "feather-fall",
+                "comprehend-languages",
+                "misty-step",
+                "web",
+                "scorching-ray",
+                "shatter",
+                "gust-of-wind"
+              ],
+              "prepared": [
+                "magic-missile",
+                "shield",
+                "mage-armor",
+                "thunderwave",
+                "scorching-ray",
+                "shatter",
+                "misty-step",
+                "web"
+              ]
+            }
+          },
+          "hp": 26,
+          "ac": 12,
+          "equipment": "Quarterstaff, arcane focus (orb of lighthouse glass), scholar's pack, spellbook. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "fergus-whelkstone",
+      "name": "Fergus Whelkstone",
+      "sprite": "Dwarf_Ranger.png",
+      "backstory": "A stout dwarf with a blond walrus moustache, a blue knit cap and a red plaid coat that smells permanently of tar and fish.\n\nYou salvage wrecks off the Teeth, and this season the salvage is vanishing before you can reach it. Last spring an old woman with seaweed in her hair offered to buy your catch; you laughed, and that night your boat sank at its mooring. The wreckers you drink beside whisper about a 'Mother Brine', and you would like a word with her.\n\nTrait: Names every gull, boat and barrel he meets, and remembers all of them.\nIdeal: Salvage belongs to whoever risks the water for it, never to whoever lights the lie that sinks the ship.\nBond: Mother Brine cursed my boat, the Gannet, when I wouldn't sell her my catch. It sank at its mooring with my brother's net aboard.\nFlaw: I hold a grudge the way a barnacle holds a hull.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dwarf",
+          "background": "criminal",
+          "background_increases": {
+            "DEX": 2,
+            "CON": 1
+          },
+          "class": "ranger",
+          "subclass": "hunter",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 15,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 13,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "perception",
+                "survival"
+              ],
+              "weapon_mastery": [
+                "heavy-crossbow",
+                "trident"
+              ]
+            },
+            "2": {
+              "ranger-deft-explorer": [
+                "perception"
+              ],
+              "ranger-deft-explorer-2": [
+                "primordial",
+                "giant"
+              ],
+              "fighting_style": "archery"
+            },
+            "3": {
+              "subclass": "hunter",
+              "hunter-hunters-prey": "colossus-slayer"
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "DEX": 1,
+                "WIS": 1
+              }
+            }
+          },
+          "spells": {
+            "ranger": {
+              "known": [
+                "cure-wounds",
+                "ensnaring-strike",
+                "fog-cloud",
+                "speak-with-animals",
+                "goodberry"
+              ],
+              "extra": [
+                "hunters-mark"
+              ]
+            }
+          },
+          "armor": "studded-leather",
+          "hp": 40,
+          "ac": 16,
+          "equipment": "Ranger kit B (150 GP): Studded Leather Armor, Heavy Crossbow, 20 Bolts, Bolt Case, Trident, Druidic Focus (sprig of mistletoe), Explorer's Pack, 37 GP left. Criminal kit A: 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, 16 GP. Total 53 GP."
+        },
+        "srd-5.1": {
+          "species": "dwarf",
+          "lineage": "hill-dwarf",
+          "background": "acolyte",
+          "class": "ranger",
+          "subclass": "hunter",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 15,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 13,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "perception",
+                "survival"
+              ],
+              "favored_enemy": [
+                "fey"
+              ],
+              "favored_terrain": [
+                "coast"
+              ]
+            },
+            "2": {
+              "fighting_style": "archery"
+            },
+            "3": {
+              "subclass": "hunter",
+              "hunter-hunters-prey": "colossus-slayer"
+            },
+            "4": {
+              "asi": {
+                "DEX": 1,
+                "WIS": 1
+              }
+            }
+          },
+          "spells": {
+            "ranger": {
+              "known": [
+                "hunters-mark",
+                "cure-wounds",
+                "fog-cloud"
+              ]
+            }
+          },
+          "armor": "scale-mail",
+          "hp": 44,
+          "ac": 16,
+          "equipment": "Scale mail, two handaxes, explorer's pack, longbow with a quiver of 20 arrows. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "morwenna-strand",
+      "name": "Morwenna Strand",
+      "sprite": "Tiefling_Barbarian.png",
+      "backstory": "A rust-red tiefling with long white hair, horns curled like ship's cleats, and sailor's tattoos up both forearms.\n\nYou were bosun of the Merrow's Luck until the night she sailed without you while you slept off a brawl in a Gullhaven cellar. Now she is matchwood on the Teeth, and not one body from her crew has washed ashore. You know all eleven by name, and you don't believe the sea took them.\n\nTrait: Swears in six harbours' worth of languages and sings shanties when she's scared.\nIdeal: Crew is family. You don't leave a mate in the water.\nBond: My crew sailed on the Merrow's Luck without me. If any of them are alive, I'm bringing them home.\nFlaw: I drink to forget I missed that sailing, and it never works.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "tiefling",
+          "lineage": "infernal",
+          "background": "soldier",
+          "background_increases": {
+            "STR": 2,
+            "CON": 1
+          },
+          "class": "barbarian",
+          "subclass": "path-of-the-berserker",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "perception",
+                "survival"
+              ],
+              "weapon_mastery": [
+                "greataxe",
+                "handaxe"
+              ]
+            },
+            "3": {
+              "subclass": "path-of-the-berserker",
+              "barbarian-primal-knowledge": [
+                "nature"
+              ]
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "STR": 1,
+                "CON": 1
+              },
+              "weapon_mastery": [
+                "spear"
+              ]
+            }
+          },
+          "hp": 45,
+          "ac": 14,
+          "equipment": "Barbarian kit A: Greataxe, 4 Handaxes, Explorer's Pack, 15 GP. Soldier kit A: Spear, Shortbow, 20 Arrows, Quiver, Gaming Set (dice), Healer's Kit, Traveler's Clothes, 14 GP. Total 29 GP."
+        },
+        "srd-5.1": {
+          "species": "tiefling",
+          "background": "acolyte",
+          "class": "barbarian",
+          "subclass": "path-of-the-berserker",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "perception"
+              ]
+            },
+            "3": {
+              "subclass": "path-of-the-berserker"
+            },
+            "4": {
+              "asi": {
+                "STR": 1,
+                "CON": 1
+              }
+            }
+          },
+          "hp": 41,
+          "ac": 13,
+          "equipment": "Greataxe, two handaxes, explorer's pack, four javelins. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    }
+  ]
+}

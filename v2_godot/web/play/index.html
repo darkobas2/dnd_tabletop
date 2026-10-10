@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14141f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<meta name="app-version" content="%%V%%">
+<title>Interactive Tabletop</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app/app.css?v=%%V%%">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <span id="conn" class="dot off" title="Connection"></span>
+    <div id="who"><div id="who-name">Connecting…</div><div id="who-sub"></div></div>
+    <div id="hp-pill" class="hidden"></div>
+    <button id="btn-msg" type="button" class="hbtn hidden" title="Messages with the DM">✉</button>
+  </header>
+  <div id="reqbar" class="hidden"></div>
+  <main id="panes">
+    <section id="pane-map" class="pane active">
+      <canvas id="board"></canvas>
+      <div id="turn-banner" class="hidden"></div>
+      <div id="turnbar" class="hidden"></div>
+      <div id="aimbar" class="hidden"></div>
+      <div id="init-strip" class="hidden"></div>
+      <div id="map-tools">
+        <button id="btn-me" type="button" class="round" title="Center on my token">◎</button>
+        <button id="btn-fit" type="button" class="round" title="Show the whole map">⤢</button>
+      </div>
+      <div id="map-note" class="hidden"></div>
+    </section>
+    <section id="pane-sheet" class="pane scroll"><div id="sheet"></div></section>
+    <section id="pane-spells" class="pane scroll"><div id="spells"></div></section>
+    <section id="pane-dice" class="pane scroll"><div id="dice"></div></section>
+    <section id="pane-handouts" class="pane scroll"><div id="handouts"></div></section>
+  </main>
+  <nav id="tabs">
+    <button type="button" data-tab="map" class="active"><span class="ico">🗺️</span><span>Map</span></button>
+    <button type="button" data-tab="sheet"><span class="ico">📜</span><span>Character</span></button>
+    <button type="button" data-tab="spells" id="tab-spells" class="hidden"><span class="ico">✨</span><span>Spells</span></button>
+    <button type="button" data-tab="dice"><span class="ico">🎲</span><span>Dice</span></button>
+    <button type="button" data-tab="handouts" id="tab-handouts" class="hidden"><span class="ico">📨</span><span>Handouts</span><span id="ho-badge" class="tbadge hidden"></span></button>
+  </nav>
+</div>
+<div id="toasts"></div>
+<div id="lobby" class="hidden"></div>
+<div id="photo" class="hidden"></div>
+<div id="levelup" class="hidden"></div>
+<div id="overlay" class="hidden"><div class="box"><h2 id="ov-title"></h2><p id="ov-text"></p><button id="ov-btn" type="button" class="primary"></button></div></div>
+<div id="rollsheet" class="hidden"></div>
+<div id="handout" class="hidden"></div>
+<script src="/app/board.js?v=%%V%%"></script>
+<script src="/app/aim.js?v=%%V%%"></script>
+<script src="/app/app.js?v=%%V%%"></script>
+<script src="/app/sheet.js?v=%%V%%"></script>
+<script src="/app/actions.js?v=%%V%%"></script>
+<script src="/app/spells.js?v=%%V%%"></script>
+<script src="/app/levelup.js?v=%%V%%"></script>
+<script src="/app/photo.js?v=%%V%%"></script>
+</body>
+</html>

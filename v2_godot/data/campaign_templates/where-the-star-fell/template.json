@@ -1,0 +1,91 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "where-the-star-fell",
+  "kind": "one-shot",
+  "title": "Where the Star Fell",
+  "code": "WSF",
+  "pitch": "Three nights ago a star fell on Grey Fang mountain and tore the old border stronghold off the peak. Now its broken towers drift in a sea of red light above the crater, and the observatory in the valley will pay a fortune for a shard of the star's heart before something else eats it.",
+  "levels": [4, 5],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "map_style": "a mountain crater where a star fell: dark basalt and grey fortress stone, glowing red-orange cracks and embers, blades of luminous green crystal; crimson and violet shadows, vivid light on dark rock; every place empty of people, creatures, statues and bodies",
+  "hooks": [
+    "Astronomer Pell Varrow offers 500 gp for an unbroken shard of the fallen star.",
+    "Goatherds report that the mountain 'sings' at night, and that rocks walk down its slopes."
+  ],
+  "quests": [
+    {"id": "q-shard", "title": "A Piece of the Sky", "text": "Bring back an unbroken shard of the fallen star's heart for the Grey Fang observatory.", "reward": "500 gp from Astronomer Varrow"}
+  ],
+  "handouts": [
+    {"id": "h-notes", "title": "Varrow's Field Notes", "text": "The fragments float because the star still remembers the sky. Its heart is a crystal of green fire; touching it with bare skin is unwise. Something on the mountain is eating the smaller shards — I found gnawed crystal and tracks like a three-legged stool."}
+  ],
+  "chapters": [
+    {
+      "title": "The Crater",
+      "summary": "The party crosses the burning crater and climbs into the floating ruin of the stronghold.",
+      "milestone": "The characters reach level 5 after the crater and level 6 when the shard is brought home.",
+      "encounters": [
+        {
+          "title": "The Burning Crater",
+          "level": 4,
+          "difficulty": "moderate",
+          "map": {"category": "Mountain", "file": "Shattered Rift - 22x16.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "features": [
+            {"kind": "pit", "rects": [[9, 5, 12, 8], [10, 4, 11, 4], [8, 6, 8, 7], [13, 6, 13, 7], [10, 9, 11, 9]], "note": "the hole into nothing at the crater's heart, ringed with fire"},
+            {"kind": "stairs", "rects": [[10, 10, 11, 12]], "note": "the broken stair of fortress stone, rising from the hole's south edge"}
+          ],
+          "own_map": {"file": "maps/1.1 The Burning Crater - 23x15.jpg", "cols": 23, "rows": 15},
+          "party_cells": [[3, 12], [4, 12], [4, 11], [5, 11], [3, 11]],
+          "monsters": [
+            {"srd": "gargoyle", "count": 2, "flex": [1, 3], "name": "Star-Woken Gargoyle", "token": "Gargoyle.png", "positions": [[16, 3], [18, 6], [4, 6]], "by_ruleset": {"srd-5.1": {"count": 1, "flex": [1, 2]}}},
+            {"srd": "magma-mephit", "count": 3, "flex": [1, 5], "token": "Fire_Elemental.png", "positions": [[7, 4], [15, 9], [6, 9], [13, 11], [8, 10]]}
+          ],
+          "read_aloud": [
+            {"title": "The crater", "text": "The trail ends at the rim of a crater whose rocks still glow red underfoot. At its heart is a hole into nothing, ringed with fire, and a broken stair of fortress stone hangs over it as if the ground had simply forgotten to fall. The air shimmers with heat, and among the boulders something made of stone stretches its wings."}
+          ],
+          "notes": {
+            "tactics": "The magma mephits dart out of the burning ring and use their fire breath on clustered characters. The gargoyles crouch unmoving among the boulders until someone passes, then drop on the rearmost character.",
+            "terrain": "The glowing ring around the hole deals 1d6 fire damage to a creature that ends its turn in it. The black hole at the centre is a drop into the star's wound: a creature that falls in reappears 1d4 rounds later, falling from the sky above the crater (take falling damage from 60 feet). The broken stair to the floating ruin rises from the crater floor south of the hole and climbs out over its edge. Blades of green star-crystal jut from the rocks around the rim.",
+            "secrets": "A mephit that is spared tells the party, in crackling Ignan, that 'the gem-eater' is in the ruin above and that the stronghold's old guardian wind is awake.",
+            "development": "The broken stair climbs out over the hole to the floating fragments of the stronghold."
+          },
+          "loot": {"coins": {"gp": 70}, "items": ["Potion of Resistance (Fire)"], "other": "three small star shards (50 gp each, warm to the touch)"},
+          "handouts": ["h-notes"],
+          "quests": ["q-shard"]
+        },
+        {
+          "title": "The Floating Stronghold",
+          "level": 5,
+          "difficulty": "high",
+          "map": {"category": "Mountain", "file": "Shattered Stronghold - 22x16.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "own_map": {"file": "maps/1.2 The Floating Stronghold - 23x15.jpg", "cols": 23, "rows": 15},
+          "features": [
+            {"kind": "pit", "rects": [[0, 0, 11, 2], [18, 0, 22, 2], [0, 3, 22, 3], [0, 4, 7, 4], [15, 4, 22, 4], [5, 5, 7, 10], [15, 5, 17, 10], [0, 11, 22, 11], [0, 12, 8, 14], [16, 12, 22, 14]], "note": "the open drop into red light between the floating islands"},
+            {"kind": "rubble", "rects": [[2, 6, 3, 6], [13, 1, 14, 1], [10, 13, 11, 13]], "note": "fallen fortress stones"}
+          ],
+          "party_cells": [[0, 7], [1, 7], [0, 8], [1, 8], [1, 9]],
+          "monsters": [
+            {"srd": "xorn", "count": 1, "name": "The Gem-Eater", "token": "Earth_Elemental.png", "hidden": true, "positions": [[12, 8]]},
+            {"srd": "air-elemental", "count": 1, "flex": [0, 1], "name": "Warden of the Keep", "token": "Air_Elemental.png", "optional": true, "positions": [[19, 7]]},
+            {"srd": "gargoyle", "count": 0, "flex": [0, 2], "name": "Star-Woken Gargoyle", "token": "Gargoyle.png", "positions": [[14, 1], [10, 13]]}
+          ],
+          "read_aloud": [
+            {"title": "Islands of stone", "text": "The stronghold hangs in pieces over a sea of red light: a gatehouse here, a tower floor there, a courtyard slowly turning on its own. Between them float rocks and blades of green crystal, humming like struck glass. From the central island comes a slow crunching, like a millstone grinding glass, and around the farthest tower the wind howls like a guard dog."}
+          ],
+          "notes": {
+            "tactics": "The Gem-Eater, a xorn, ignores the party until someone goes near the star's heart, then swims through the stone floor and attacks from below. The Warden, an air elemental bound to the stronghold centuries ago, hurls intruders off the islands with its whirlwind and fights until the party leaves the keep.",
+            "terrain": "The islands are 5 to 15 feet apart; jumping between them needs a running start (Strength score in feet). A creature that falls drops 60 feet, then the star's pull drags it back up and leaves it prone on the nearest island, taking 3d6 bludgeoning damage. The green crystals deal 1d4 radiant damage to anyone who touches them bare-handed.",
+            "secrets": "The star's heart is the big crystal lodged between the central and western islands. The Warden can be calmed instead of fought: speaking the stronghold's old watchword makes it stop for a round and listen. The watchword, 'Grey Fang holds', is cut above the western entrance.",
+            "development": "With a shard cut from the heart, the floating ruin slowly begins to sink back to the mountain. The party has three minutes to get off before the islands strike the crater."
+          },
+          "loot": {"coins": {"gp": 320, "pp": 15}, "items": ["Eyes of the Eagle", "Spell Scroll (Feather Fall)", "Potion of Healing"], "other": "a shard of the star's heart (the observatory's prize, or 800 gp to a less honest buyer)"},
+          "quests": ["q-shard"]
+        }
+      ]
+    }
+  ]
+}

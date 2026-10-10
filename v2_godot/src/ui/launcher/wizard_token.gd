@@ -1,0 +1,195 @@
+class_name WizardToken
+extends VBoxContainer
+
+## The new-character wizard's Token step: a library sprite of player_sprites (another character's only as a copy, its own
+## pc_ file; never a copy of someone's AI token), or an AI token from the player's photo (PortraitPanel), offered only
+## where one can be kept.
+
+## The choice changed: the wizard clears its error and redraws.
+signal changed()
+
+const LIBRARY := "library"
+const AI := "ai"
+
+var mode := LIBRARY
+## Callable() -> Dictionary: the character for the AI token's prompt and consent (PortraitPanel.choices).
+var choices: Callable = Callable()
+var library_button: Button
+var ai_button: Button
+var ai_note: Label
+var library_box: VBoxContainer
+var sprite_label: Label
+var copy_check: CheckBox
+var picker: TokenPicker
+var ai_panel: PortraitPanel = null
+## The library sprite chosen (a file of player_sprites).
+var sprite := ""
+
+var _taken: Dictionary = {} # sprite file -> name of the character using it
+var _used: Array = [] # every sprite file a character uses or used
+var _ai_tokens: Dictionary = {} # AI token file -> name of its character
+var _sprites_dir := ""
+var _group := ButtonGroup.new()
+
+
+func _init() -> void:
+	add_theme_constant_override("separation", 8)
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var row := SheetUI.hbox(self, 10)
+	library_button = _mode_button(row, "📚 A token from the library", LIBRARY)
+	ai_button = _mode_button(row, "✨ An AI token from the player's photo", AI)
+	library_button.set_pressed_no_signal(true)
+	ai_note = Label.new()
+	ai_note.add_theme_color_override("font_color", ThemeBuilder.WARN)
+	ai_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ai_note.custom_minimum_size = Vector2(600, 0)
+	ai_note.visible = false
+	add_child(ai_note)
+	library_box = SheetUI.vbox(self, 6)
+	library_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sprite_label = SheetUI.dim("")
+	library_box.add_child(sprite_label)
+	copy_check = CheckBox.new()
+	copy_check.text = "Use a copy (this character gets its own pc_ file of the same art)"
+	copy_check.focus_mode = Control.FOCUS_NONE
+	copy_check.toggled.connect(func(_on: bool) -> void: changed.emit())
+	library_box.add_child(copy_check)
+	picker = TokenPicker.new()
+	picker.custom_minimum_size = Vector2(0, 170)
+	picker.list.custom_minimum_size = Vector2(0, 130)
+	picker.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	picker.token_selected.connect(select_sprite)
+	library_box.add_child(picker)
+
+
+## [param taken]: sprite file -> name of the character using it; [param records]: every character.
+func setup(taken: Dictionary, records: Array[Dictionary], sprites_dir: String) -> void:
+	_taken = taken
+	_used = PortraitFiles.used_names(records)
+	_ai_tokens = PortraitFiles.ai_tokens(records)
+	_sprites_dir = sprites_dir
+	var why := PortraitFiles.problem()
+	ai_button.disabled = why != ""
+	ai_note.text = "AI tokens cannot be made here: %s." % why if why != "" else ""
+	ai_note.visible = why != ""
+	picker.setup("", sprites_dir.get_base_dir(), "player_sprites")
+
+
+## LIBRARY, or AI where an AI token can be kept (PortraitFiles.problem: no photo is taken for nothing); the reason when not.
+func set_mode(kind: String) -> String:
+	var why := PortraitFiles.problem() if kind == AI else ""
+	mode = AI if kind == AI and why == "" else LIBRARY
+	library_button.set_pressed_no_signal(mode == LIBRARY)
+	ai_button.set_pressed_no_signal(mode == AI)
+	library_box.visible = mode == LIBRARY
+	if mode == AI and ai_panel == null:
+		ai_panel = PortraitPanel.new()
+		ai_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		ai_panel.token_chosen.connect(func(_on: bool) -> void: changed.emit())
+		add_child(ai_panel)
+		ai_panel.setup(_choices())
+	if ai_panel != null:
+		ai_panel.visible = mode == AI
+		if mode == AI:
+			ai_panel.set_choices(_choices())
+	changed.emit()
+	return "AI tokens cannot be made here: %s." % why if why != "" else ""
+
+
+## The character's sprite (a file of player_sprites; anything else clears it).
+func select_sprite(path: String) -> void:
+	if picker.get_selected_path() != path:
+		picker.select_path(path)
+	sprite = path.get_file() if path.get_base_dir() == _sprites_dir else ""
+	if not _taken.has(sprite):
+		copy_check.set_pressed_no_signal(false)
+	changed.emit()
+
+
+## The file the character shows: the AI token's or a copy's own pc_ file, else the library sprite ("" = none yet).
+func sprite_file(character_id: String, character_name: String) -> String:
+	if (mode == AI and ai_panel != null and ai_panel.chosen) or (mode == LIBRARY and copy_check.button_pressed and sprite != ""):
+		return PortraitFiles.token_file_name(character_id, character_name, _taken.keys() + _used)
+	return sprite if mode == LIBRARY else ""
+
+
+## "" when the token is ready for Create, else what is missing.
+func problem() -> String:
+	if mode == AI:
+		if ai_panel == null or not ai_panel.chosen:
+			return "Generate the AI token and press \"Use this token\", or choose a library token."
+		return PortraitFiles.problem()
+	if sprite == "":
+		return "Choose a sprite from player_sprites: the maps find the character by it."
+	if _ai_tokens.has(sprite):
+		return "%s is %s's AI token, made from a player's photo: choose another sprite." % [sprite, _ai_tokens[sprite]]
+	if _taken.has(sprite) and not copy_check.button_pressed:
+		return "%s is %s's sprite: every character has its own (tick \"Use a copy\" to give this one its own copy)." % [sprite, _taken[sprite]]
+	return PortraitFiles.problem() if copy_check.button_pressed else ""
+
+
+## Writes the AI token (and its portrait) or the library copy as player_sprites/[param file] (a library sprite itself is
+## never touched): {ok, files, error}; nothing is left behind when not ok.
+func write(file: String, character_id: String) -> Dictionary:
+	var files := PackedStringArray()
+	if not (mode == AI or copy_check.button_pressed) or not PortraitFiles.is_token_file(file):
+		return {"ok": true, "files": files, "error": ""}
+	var img := image()
+	files.append(PortraitFiles.write_token(file, img) if img != null else "")
+	if files[0] != "" and mode == AI:
+		files.append(PortraitFiles.write_portrait(character_id, ai_panel.portrait_image()))
+	if "" not in files:
+		return {"ok": true, "files": files, "error": ""}
+	PortraitFiles.remove_files(files)
+	return {"ok": false, "files": PackedStringArray(),
+		"error": "The token was not saved: %s" % (PortraitFiles.last_error if img != null else "the image cannot be read")}
+
+
+## The token's image: the chosen AI token, else the library sprite.
+func image() -> Image:
+	if mode == AI:
+		return ai_panel.token_image() if ai_panel != null else null
+	if sprite == "":
+		return null
+	var r := MediaFiles.load_image_file(_sprites_dir.path_join(sprite))
+	return r["image"] if r["ok"] else null
+
+
+## The review's token line; [param file]: sprite_file().
+func summary(file: String) -> String:
+	if mode == AI:
+		if ai_panel == null or not ai_panel.chosen:
+			return "AI token not chosen yet"
+		return "AI token %s (%s)" % [file, PortraitCatalog.label(String(ai_panel.pipeline.result_info.get("model", "")))]
+	if sprite == "":
+		return "—"
+	return file + (" (a copy of %s)" % sprite if copy_check.button_pressed else "")
+
+
+## The sprite line; [param file]: sprite_file().
+func update_label(file: String) -> void:
+	copy_check.visible = _taken.has(sprite)
+	if sprite == "":
+		sprite_label.text = "Sprite: choose the character's own sprite from player_sprites"
+	elif _taken.has(sprite) and copy_check.button_pressed:
+		sprite_label.text = "Sprite: a copy of %s as %s" % [sprite, file]
+	elif _taken.has(sprite):
+		sprite_label.text = "Sprite: %s (already %s's)" % [sprite, _taken[sprite]]
+	else:
+		sprite_label.text = "Sprite: %s" % sprite
+
+
+func _choices() -> Dictionary:
+	return choices.call() if choices.is_valid() else {}
+
+
+func _mode_button(parent: Control, text: String, kind: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.button_group = _group
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(300, 40)
+	b.pressed.connect(func() -> void: set_mode(kind))
+	parent.add_child(b)
+	return b

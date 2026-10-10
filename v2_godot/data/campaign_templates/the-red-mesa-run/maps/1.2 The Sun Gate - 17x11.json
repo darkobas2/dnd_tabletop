@@ -1,0 +1,41 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:52:18Z",
+      "billed": "yes",
+      "cost_usd": 0.1011,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 148.706,
+  "cols": 17,
+  "cost_usd": 0.1011,
+  "created": "2026-10-04T01:52:18Z",
+  "encounter": "1.2",
+  "file": "maps/1.2 The Sun Gate - 17x11.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1635
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 17,
+    "file": "maps/1.2 The Sun Gate - 17x11.jpg",
+    "rows": 11
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a red-rock desert under a hard sun: ochre sand, red sandstone, sun-bleached timber and striped canvas, and old tomb halls of white plaster painted in gold, turquoise and red; hand-painted with bold, clear shapes and warm, bright colour; empty of any figure or animal.\nScene: The Sun Gate. The key turns, and the great door grinds aside onto a white hall that has not seen daylight in a hundred years. Pillars painted like papyrus bundles line a long pool of still water, and golden wings spread across the far wall above a stair. At the top of the stair two braziers flare into flame on their own, and the dry rustle of old linen drifts down to you.\nTerrain: The pool is 5 feet deep and its bottom is slick. The stair is steep: going up costs 1 extra foot for every foot moved. The drapes between the pillars can be pulled down to restrain a creature beneath them.\nPlaces the encounter uses (paint the places, never the creatures): The Gatekeeper, a mummy, guards the Sunstone and uses its Dreadful Glare on whoever leads. The Sunstone sits in a niche in the far wall above the stair; taking it lights the tomb and robs the Gatekeeper of its Dreadful Glare. The glyphs on the key warn against greed: whoever takes more than one item from the burial chamber beyond is cursed with sand in their mouth until it is returned.\nFeatures: water (the long pool of still water, 5 feet deep), stairs (the steep stair up to the Gatekeeper's landing), fire (two braziers on either side of the top of the stair), pillar (pillars painted like papyrus bundles, hung with drapes), furniture (tall painted urns beside the stair), door (the niche of the Sunstone in front of the sealed burial chamber).\nScale: the picture shows an area 85 feet wide and 55 feet tall, 17 by 11 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.",
+  "rows": 11,
+  "size": "2K",
+  "sketch": false,
+  "template": "the-red-mesa-run",
+  "title": "The Sun Gate",
+  "total_cost_usd": 0.1011
+}

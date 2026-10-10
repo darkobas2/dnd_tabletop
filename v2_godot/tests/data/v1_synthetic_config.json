@@ -1,0 +1,397 @@
+{
+    "maps": {
+        "Synthetic Keep - 22x16.jpg": {
+            "w": 22,
+            "h": 16,
+            "scale": 1.0,
+            "scan_data": {}
+        },
+        "Odd Map.jpg": {
+            "w": 20,
+            "h": 13,
+            "scale": 1.47,
+            "scan_data": {
+                "walls": [
+                    {
+                        "start": [
+                            1,
+                            2
+                        ],
+                        "end": [
+                            3,
+                            4
+                        ],
+                        "height": 2
+                    }
+                ],
+                "structures": [
+                    {
+                        "type": "pillar",
+                        "x": 1.5,
+                        "z": 2.25,
+                        "h": 3,
+                        "size": 0.5,
+                        "color": [
+                            120,
+                            110,
+                            100
+                        ]
+                    }
+                ]
+            }
+        }
+    },
+    "tokens": {
+        "Goblin.png": {
+            "count": 2,
+            "size": 100,
+            "name": "Goblin",
+            "hp": 7,
+            "ac": 15,
+            "is_player": false
+        },
+        "Ogre.png": {
+            "count": 1,
+            "size": 200,
+            "name": "",
+            "hp": 59,
+            "ac": 11,
+            "is_player": false
+        }
+    },
+    "player_sprites": {
+        "Elf_Wizard.png": {
+            "enabled": true,
+            "name": "Zo\u00eb the Wise \ud83e\uddd9",
+            "level": 5,
+            "hp": 30,
+            "ac": 13,
+            "size": 153,
+            "familiar": "/abs/summon_tokens/Owl.png"
+        }
+    },
+    "creatures": [
+        {
+            "id": "db5b5fab-8f4d-4e27-9da1-494c73cf256d",
+            "name": "Zo\u00eb the Wise \ud83e\uddd9",
+            "hp": 12,
+            "hp_max": 30,
+            "hp_temp": 5,
+            "ac": 13,
+            "speed": 25,
+            "conditions": [
+                "Poisoned",
+                "Concentrating"
+            ],
+            "initiative": null,
+            "initiative_modifier": 3,
+            "is_visible": true,
+            "is_player": true,
+            "size_category": "Medium",
+            "position": [
+                4,
+                6
+            ],
+            "token_path": "/abs/player_sprites/Elf_Wizard.png",
+            "token_scale": 1.53,
+            "notes": "Carries the amulet\n\"quoted\" \\ backslash\ttab",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": {
+                "race": "Elf (Wood)",
+                "character_class": "Wizard",
+                "level": 5,
+                "ability_scores": {
+                    "STR": 10,
+                    "DEX": 10,
+                    "CON": 10,
+                    "INT": 10,
+                    "WIS": 10,
+                    "CHA": 10
+                },
+                "skill_proficiencies": [
+                    "Arcana",
+                    "History"
+                ],
+                "save_proficiencies": [
+                    "INT",
+                    "WIS"
+                ],
+                "spell_slots_used": [
+                    2,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "hit_dice_used": 1,
+                "features": "Arcane Recovery\nRitual Casting",
+                "equipment": "",
+                "backstory": "Born in \"Northwick\" \u2014 raised by wolves"
+            },
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "73ab4876-7734-47c1-87fd-e805ec99108d",
+            "name": "Owl Familiar (Zo\u00eb the Wise \ud83e\uddd9)",
+            "hp": 1,
+            "hp_max": 1,
+            "hp_temp": 0,
+            "ac": 11,
+            "speed": 60,
+            "conditions": [],
+            "initiative": null,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": false,
+            "size_category": "Tiny",
+            "position": [
+                5,
+                6
+            ],
+            "token_path": "/abs/summon_tokens/Owl.png",
+            "token_scale": 0.5,
+            "notes": "",
+            "summoned_by": "db5b5fab-8f4d-4e27-9da1-494c73cf256d",
+            "summon_color": "#d2b48c",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            }
+        },
+        {
+            "id": "309d6b79-965e-4a32-9ae4-45508201e2bd",
+            "name": "Goblin 1",
+            "hp": 3,
+            "hp_max": 7,
+            "hp_temp": 0,
+            "ac": 15,
+            "speed": 30,
+            "conditions": [
+                "Prone"
+            ],
+            "initiative": 14.0,
+            "initiative_modifier": 2,
+            "is_visible": false,
+            "is_player": false,
+            "size_category": "Medium",
+            "position": [
+                10,
+                3
+            ],
+            "token_path": "/abs/monster_tokens/Goblin.png",
+            "token_scale": 1.0,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            },
+            "mood": "angry"
+        },
+        {
+            "id": "79cb9e86-830c-41c2-8dcc-69292f45e678",
+            "name": "Goblin 2",
+            "hp": 0,
+            "hp_max": 7,
+            "hp_temp": 0,
+            "ac": 15,
+            "speed": 30,
+            "conditions": [
+                "Dead"
+            ],
+            "initiative": 9.0,
+            "initiative_modifier": 2,
+            "is_visible": true,
+            "is_player": false,
+            "size_category": "Medium",
+            "position": [
+                11,
+                3
+            ],
+            "token_path": "/abs/monster_tokens/Goblin.png",
+            "token_scale": 1.0,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 3
+            }
+        },
+        {
+            "id": "2fa91425-cb00-4853-9d2c-67eda13ffe79",
+            "name": "Ogre",
+            "hp": 59,
+            "hp_max": 59,
+            "hp_temp": 0,
+            "ac": 11,
+            "speed": 40,
+            "conditions": [],
+            "initiative": 5.0,
+            "initiative_modifier": -1,
+            "is_visible": true,
+            "is_player": false,
+            "size_category": "Large",
+            "position": [
+                14,
+                8
+            ],
+            "token_path": "/abs/monster_tokens/Ogre.png",
+            "token_scale": 2.0,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 0,
+                "failures": 0
+            },
+            "loot": {
+                "gold": 12,
+                "items": [
+                    "club",
+                    {
+                        "name": "sack",
+                        "weight": 2.5
+                    }
+                ]
+            }
+        },
+        {
+            "id": "244caf9c-4dab-4481-b253-edc618187993",
+            "name": "Artificer",
+            "hp": 0,
+            "hp_max": 20,
+            "hp_temp": 0,
+            "ac": 12,
+            "speed": 30,
+            "conditions": [
+                "Unconscious"
+            ],
+            "initiative": 11.0,
+            "initiative_modifier": 0,
+            "is_visible": true,
+            "is_player": true,
+            "size_category": "Medium",
+            "position": [
+                2,
+                2
+            ],
+            "token_path": "/abs/player_sprites/Artificer.png",
+            "token_scale": 1.7,
+            "notes": "",
+            "summoned_by": "",
+            "summon_color": "",
+            "character_sheet": null,
+            "death_saves": {
+                "successes": 1,
+                "failures": 2
+            }
+        }
+    ],
+    "effects": [
+        {
+            "id": "e3eff9c0-cf44-4d3f-89e7-d15f17362f25",
+            "name": "Fireball",
+            "shape": "circle",
+            "position": [
+                10,
+                5
+            ],
+            "radius": 4,
+            "color": "#ff4500",
+            "opacity": 0.35,
+            "animation": "flicker",
+            "rotation": 0.0,
+            "visible": true
+        },
+        {
+            "id": "986e86cb-0ab8-4b67-a26b-7f62b1852f27",
+            "name": "Web",
+            "shape": "cube",
+            "position": [
+                3,
+                4
+            ],
+            "radius": 4,
+            "color": "#f5f5f5",
+            "opacity": 0.3,
+            "animation": null,
+            "rotation": 0.0,
+            "visible": false,
+            "glow": 3
+        },
+        {
+            "id": "73f778aa-f6fa-4db8-a56a-bd72fb710734",
+            "name": "Wall of Thorns",
+            "shape": "line",
+            "position": [
+                7,
+                1
+            ],
+            "radius": 12,
+            "color": "#2e8b57",
+            "opacity": 0.35,
+            "animation": null,
+            "rotation": 90.0,
+            "visible": false
+        },
+        {
+            "id": "a66b0d38-9d95-447e-bd29-9753a7677796",
+            "name": "Burning Hands",
+            "shape": "cone",
+            "position": [
+                2,
+                9
+            ],
+            "radius": 3,
+            "color": "#ff6600",
+            "opacity": 0.35,
+            "animation": "flicker",
+            "rotation": 45.0,
+            "visible": true
+        }
+    ],
+    "walls": [
+        [
+            5,
+            5
+        ],
+        [
+            5,
+            6
+        ],
+        [
+            6,
+            6
+        ],
+        [
+            12,
+            0
+        ]
+    ],
+    "future_v1_key": {
+        "nested": [
+            1,
+            2.0,
+            "three",
+            null,
+            true
+        ],
+        "big_int": 9007199254740993,
+        "neg": -7,
+        "float": 0.30000000000000004
+    }
+}

@@ -1,0 +1,46 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:37:07Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1012,
+  "created": "2026-10-04T01:37:07Z",
+  "encounter": "3.1",
+  "file": "maps/3.1 The Pool of Old Stones - 23x15.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/3.1 The Pool of Old Stones - 23x15.jpg",
+    "rows": 15
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops, trees as round canopies from above; empty of people, animals and birds; hand-inked with bold dark outlines, rich painterly colour, deep pine greens and mossy browns, soft light.\nScene: The Pool of Old Stones. A waterfall spills into a still green pool ringed with lilies and mossy boulders. Flat stones cross the water like a broken bridge, and on the far bank a leaning slab carved with runes glows the colour of new leaves. A pale light bobs above the water, and the air fills with a thin, hungry whine.\nTerrain: The pool is 10 feet deep. The stepping stones are slick: a creature that dashes across makes a DC 10 Dexterity check or slips into the water. Lily pads cannot hold a Medium creature. The rune-stone sheds dim green light out to 20 feet.\nPlaces the encounter uses (paint the places, never the creatures): The will-o'-wisp lures characters onto the stepping stones and strikes whoever falls into the pool, turning invisible between attacks. The midge swarms rise from the reeds and smother spellcasters first. Speaking any true name to the rune-stone opens the hidden path to the witch's garden.\nFeatures: water (a still green pool ringed with lilies, the waterfall spilling into it from the rocks at the north), pillar (flat stepping stones crossing the pool like a broken bridge), pillar (a leaning stone slab carved with runes that glow the green of new leaves), tree (mossy trees seen from above).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; diagonal hatching is water; a filled black dot is a pillar or column; a ring is a tree; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "what": "a glowing orb with ripples at (11,9) painted out with the pool water around it"
+    }
+  ],
+  "rows": 15,
+  "size": "2K",
+  "sketch": true,
+  "template": "witchwood-road",
+  "title": "The Pool of Old Stones",
+  "total_cost_usd": 0.1012
+}

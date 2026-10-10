@@ -1,0 +1,740 @@
+{
+  "format": "v2-pregens/1",
+  "characters": [
+    {
+      "id": "hagen-holdfast",
+      "name": "Hagen Holdfast",
+      "sprite": "Dwarf_Paladin.png",
+      "backstory": "A white-moustached old dwarf in blue-steel plate trimmed with faded garrison red, bald as a boulder and twice as stubborn.\n\nYour family kept the gate of the old stronghold on Grey Fang until it was abandoned two hundred years ago, and every night since, someone of your blood has said its watchword before bed: 'Grey Fang holds.' Three nights ago a star tore the stronghold off the mountain, and now its towers drift in red light above the crater. You have come to see what is left of your family's post, and whether it still answers to the word.\n\nTrait: Salutes the mountain every morning, and expects you to as well.\nIdeal: Duty doesn't end because the walls fell. Somebody still has to hold.\nBond: My great-grandmother kept the gate of the Grey Fang stronghold. My family has said its watchword every night for two hundred years.\nFlaw: I'm too proud to retreat, even from a fight I can't win.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dwarf",
+          "background": "soldier",
+          "background_increases": {
+            "STR": 2,
+            "CON": 1
+          },
+          "class": "paladin",
+          "subclass": "oath-of-devotion",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 10,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 12,
+            "CHA": 13
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "insight",
+                "religion"
+              ],
+              "weapon_mastery": [
+                "longsword",
+                "javelin"
+              ]
+            },
+            "2": {
+              "fighting_style": "defense"
+            },
+            "3": {
+              "subclass": "oath-of-devotion"
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "STR": 1,
+                "CHA": 1
+              }
+            }
+          },
+          "spells": {
+            "paladin": {
+              "known": [
+                "bless",
+                "cure-wounds",
+                "heroism",
+                "command",
+                "detect-evil-and-good"
+              ],
+              "extra": [
+                "divine-smite"
+              ]
+            }
+          },
+          "armor": "chain-mail",
+          "shield": true,
+          "hp": 40,
+          "ac": 19,
+          "equipment": "Paladin kit A: Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack, 9 GP. Soldier kit A: Spear, Shortbow, 20 Arrows, Quiver, Gaming Set (dice), Healer's Kit, Traveler's Clothes, 14 GP. Total 23 GP."
+        },
+        "srd-5.1": {
+          "species": "dwarf",
+          "lineage": "hill-dwarf",
+          "background": "acolyte",
+          "class": "paladin",
+          "subclass": "oath-of-devotion",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 10,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 12,
+            "CHA": 13
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "persuasion"
+              ]
+            },
+            "2": {
+              "fighting_style": "defense"
+            },
+            "3": {
+              "subclass": "oath-of-devotion"
+            },
+            "4": {
+              "asi": {
+                "STR": 1,
+                "CHA": 1
+              }
+            }
+          },
+          "spells": {
+            "paladin": {
+              "prepared": [
+                "bless",
+                "cure-wounds",
+                "heroism",
+                "command"
+              ]
+            }
+          },
+          "armor": "chain-mail",
+          "shield": true,
+          "hp": 44,
+          "ac": 19,
+          "equipment": "Longsword and shield, five javelins, priest's pack, chain mail, holy symbol. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "aster-vell",
+      "name": "Aster Vell",
+      "sprite": "Tiefling_Cleric.png",
+      "backstory": "A teal-skinned tiefling with a neat black bob and small backswept horns, in a lavender robe with a white stole stitched with constellations.\n\nYou walk the goatherd villages under Grey Fang as their priestess, and since the star fell they have begged you to explain why the mountain sings at night and why rocks walk down its slopes. Astronomer Pell Varrow is offering 500 gp for a shard of the star's heart; you care more about what the star is trying to say. Either way, the answers are up in that floating ruin.\n\nTrait: Hums the same five notes the mountain has sung every night since the star fell.\nIdeal: Every sign means something. Ignoring an omen is the only true blasphemy.\nBond: The goatherds of Grey Fang are my flock. When they say rocks are walking down the mountain, I believe them.\nFlaw: I'm so sure I understand the signs that I stop listening to people.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "tiefling",
+          "lineage": "infernal",
+          "background": "sage",
+          "background_increases": {
+            "WIS": 2,
+            "CON": 1
+          },
+          "class": "cleric",
+          "subclass": "life-domain",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 15,
+            "CHA": 12
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "medicine",
+                "insight"
+              ],
+              "cleric-divine-order": "thaumaturge"
+            },
+            "3": {
+              "subclass": "life-domain"
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "WIS": 1,
+                "CON": 1
+              }
+            }
+          },
+          "spells": {
+            "cleric": {
+              "cantrips": [
+                "sacred-flame",
+                "guidance",
+                "light",
+                "spare-the-dying",
+                "resistance"
+              ],
+              "prepared": [
+                "healing-word",
+                "guiding-bolt",
+                "shield-of-faith",
+                "protection-from-evil-and-good",
+                "spiritual-weapon",
+                "prayer-of-healing",
+                "augury"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "message",
+                "minor-illusion"
+              ],
+              "prepared": [
+                "feather-fall"
+              ],
+              "list": "wizard",
+              "ability": "WIS"
+            }
+          },
+          "armor": "chain-shirt",
+          "shield": true,
+          "hp": 35,
+          "ac": 16,
+          "equipment": "Cleric kit A: Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack, 7 GP. Sage kit A: Quarterstaff, Calligrapher's Supplies, Book (star charts), Parchment (8 sheets), Robe, 8 GP. Total 15 GP."
+        },
+        "srd-5.1": {
+          "species": "tiefling",
+          "background": "acolyte",
+          "class": "cleric",
+          "subclass": "life-domain",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 15,
+            "CHA": 12
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "history",
+                "medicine"
+              ],
+              "subclass": "life-domain"
+            },
+            "4": {
+              "asi": {
+                "WIS": 1,
+                "CON": 1
+              }
+            }
+          },
+          "spells": {
+            "cleric": {
+              "cantrips": [
+                "sacred-flame",
+                "guidance",
+                "light",
+                "spare-the-dying"
+              ],
+              "prepared": [
+                "healing-word",
+                "guiding-bolt",
+                "shield-of-faith",
+                "protection-from-evil-and-good",
+                "sanctuary",
+                "prayer-of-healing",
+                "augury"
+              ]
+            }
+          },
+          "armor": "scale-mail",
+          "shield": true,
+          "hp": 31,
+          "ac": 17,
+          "equipment": "Mace, scale mail, light crossbow with 20 bolts, priest's pack, shield, holy symbol. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "casimir-brandt",
+      "name": "Casimir Brandt",
+      "sprite": "Human_Wizard3.png",
+      "backstory": "A curly-haired young man in a blue scholar's coat and travelling cloak, reading the book in his hand even while climbing.\n\nYou are Astronomer Pell Varrow's assistant at the Grey Fang observatory, and three nights ago your figures put the falling star within a furlong of where it landed. Varrow is offering 500 gp for an unbroken shard of its heart, but you would climb up there for nothing. Varrow's field notes say something on the mountain is eating the smaller shards, and you would like to see what.\n\nTrait: Explains everything with numbers, even feelings.\nIdeal: Knowledge. The sky has been talking for a thousand years; someone should take notes.\nBond: I'm Astronomer Varrow's assistant, and my figures said where the star would land. I was right, and I want to see it.\nFlaw: I'd rather be correct than safe.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "human",
+          "background": "sage",
+          "background_increases": {
+            "INT": 2,
+            "CON": 1
+          },
+          "class": "wizard",
+          "subclass": "evoker",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 15,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "investigation",
+                "nature"
+              ]
+            },
+            "2": {
+              "wizard-scholar": [
+                "arcana"
+              ]
+            },
+            "3": {
+              "subclass": "evoker"
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "INT": 1,
+                "CON": 1
+              }
+            }
+          },
+          "spells": {
+            "wizard": {
+              "cantrips": [
+                "fire-bolt",
+                "ray-of-frost",
+                "light",
+                "mage-hand"
+              ],
+              "spellbook": [
+                "magic-missile",
+                "shield",
+                "feather-fall",
+                "mage-armor",
+                "detect-magic",
+                "thunderwave",
+                "comprehend-languages",
+                "identify",
+                "misty-step",
+                "levitate",
+                "scorching-ray",
+                "shatter",
+                "ice-knife",
+                "web"
+              ],
+              "prepared": [
+                "magic-missile",
+                "shield",
+                "feather-fall",
+                "mage-armor",
+                "misty-step",
+                "scorching-ray",
+                "shatter"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "message",
+                "prestidigitation"
+              ],
+              "prepared": [
+                "find-familiar"
+              ],
+              "list": "wizard",
+              "ability": "INT"
+            }
+          },
+          "hp": 30,
+          "ac": 11,
+          "equipment": "Wizard kit A: 2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, 5 GP. Sage kit B: 50 GP. Total 55 GP."
+        },
+        "srd-5.1": {
+          "species": "human",
+          "background": "acolyte",
+          "class": "wizard",
+          "subclass": "school-of-evocation",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 15,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "history"
+              ]
+            },
+            "2": {
+              "subclass": "school-of-evocation"
+            },
+            "4": {
+              "asi": {
+                "INT": 2
+              }
+            }
+          },
+          "spells": {
+            "wizard": {
+              "cantrips": [
+                "fire-bolt",
+                "ray-of-frost",
+                "light",
+                "mage-hand"
+              ],
+              "spellbook": [
+                "magic-missile",
+                "shield",
+                "feather-fall",
+                "mage-armor",
+                "detect-magic",
+                "thunderwave",
+                "comprehend-languages",
+                "identify",
+                "misty-step",
+                "levitate",
+                "scorching-ray",
+                "shatter"
+              ],
+              "prepared": [
+                "magic-missile",
+                "shield",
+                "feather-fall",
+                "mage-armor",
+                "thunderwave",
+                "misty-step",
+                "scorching-ray",
+                "shatter"
+              ]
+            }
+          },
+          "hp": 26,
+          "ac": 12,
+          "equipment": "Quarterstaff, arcane focus (crystal), scholar's pack, spellbook. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "kip-harrowdown",
+      "name": "Kip Harrowdown",
+      "sprite": "Halfling_Bard2.png",
+      "backstory": "A cheeky halfling goatherd in a brown felt cap with a hawk feather, curls escaping everywhere, a lute slung where most people keep a sword.\n\nYou grew up herding goats on the slopes of Grey Fang, and you have always said the mountain hums if you know how to listen. Since the star fell it doesn't hum, it sings, every night, and the old rocks have started walking down toward the villages. You have half-learned the mountain's new song, and the rest of it is up in that floating ruin.\n\nTrait: Answers questions with a verse of whatever song he is making up.\nIdeal: Every place has a song. Learn it, and the place will let you pass.\nBond: Since the star fell, the mountain sings me a new tune every night. I've almost got the third verse.\nFlaw: I can't keep a secret if it rhymes.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "halfling",
+          "background": "acolyte",
+          "background_increases": {
+            "CHA": 2,
+            "WIS": 1
+          },
+          "class": "bard",
+          "subclass": "college-of-lore",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "animal-handling",
+                "performance",
+                "persuasion"
+              ]
+            },
+            "2": {
+              "expertise": [
+                "performance",
+                "persuasion"
+              ]
+            },
+            "3": {
+              "subclass": "college-of-lore",
+              "college-of-lore-bonus-proficiencies": [
+                "perception",
+                "nature",
+                "stealth"
+              ]
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "CHA": 1,
+                "CON": 1
+              }
+            }
+          },
+          "spells": {
+            "bard": {
+              "cantrips": [
+                "vicious-mockery",
+                "minor-illusion",
+                "light"
+              ],
+              "known": [
+                "healing-word",
+                "dissonant-whispers",
+                "faerie-fire",
+                "feather-fall",
+                "heroism",
+                "shatter",
+                "lesser-restoration"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "guidance",
+                "resistance"
+              ],
+              "prepared": [
+                "bless"
+              ],
+              "list": "cleric",
+              "ability": "CHA"
+            }
+          },
+          "armor": "leather",
+          "hp": 31,
+          "ac": 13,
+          "equipment": "Bard kit A: Leather Armor, 2 Daggers, Lute, Entertainer's Pack, 19 GP. Acolyte kit A: Calligrapher's Supplies, Book (mountain hymns), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 27 GP."
+        },
+        "srd-5.1": {
+          "species": "halfling",
+          "lineage": "lightfoot-halfling",
+          "background": "acolyte",
+          "class": "bard",
+          "subclass": "college-of-lore",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "animal-handling",
+                "performance",
+                "persuasion"
+              ]
+            },
+            "3": {
+              "subclass": "college-of-lore",
+              "expertise": [
+                "performance",
+                "persuasion"
+              ],
+              "college-of-lore-bonus-proficiencies": [
+                "perception",
+                "nature",
+                "stealth"
+              ]
+            },
+            "4": {
+              "asi": {
+                "CHA": 2
+              }
+            }
+          },
+          "spells": {
+            "bard": {
+              "cantrips": [
+                "vicious-mockery",
+                "minor-illusion",
+                "light"
+              ],
+              "known": [
+                "healing-word",
+                "faerie-fire",
+                "feather-fall",
+                "heroism",
+                "thunderwave",
+                "shatter",
+                "lesser-restoration"
+              ]
+            }
+          },
+          "armor": "leather",
+          "hp": 27,
+          "ac": 14,
+          "equipment": "Rapier, entertainer's pack, lute, leather armor, dagger. Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "zhessa-ondrakar",
+      "name": "Zhessa Ondrakar",
+      "sprite": "Dragonborn_Warlock.png",
+      "backstory": "An indigo-scaled dragonborn in purple and gold robes with a stiff high collar, whose eyes catch starlight even indoors.\n\nYour patron, the Brimstone Cartographer, maps every fallen thing in the world, and three nights ago she woke you shouting the name Grey Fang. She wants a sliver of the star's heart for her charts, only a sliver, she says. Astronomer Varrow's 500 gp is for an unbroken shard, and you have not yet decided how to tell the others there are two buyers.\n\nTrait: Speaks in measured, formal sentences, as if every word is being written down somewhere, and it is.\nIdeal: Ambition. The sky is falling; someone should catch the pieces.\nBond: My patron, the Brimstone Cartographer, maps every fallen thing in the world. She wants a sliver of this star.\nFlaw: I keep my patron's secrets even from people who trust me.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dragonborn",
+          "lineage": "blue",
+          "background": "acolyte",
+          "background_increases": {
+            "CHA": 2,
+            "WIS": 1
+          },
+          "class": "warlock",
+          "subclass": "fiend-patron",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "deception"
+              ],
+              "invocations": [
+                "armor-of-shadows"
+              ]
+            },
+            "2": {
+              "invocations": [
+                "agonizing-blast",
+                "repelling-blast"
+              ]
+            },
+            "3": {
+              "subclass": "fiend-patron"
+            },
+            "4": {
+              "feat": "ability-score-improvement",
+              "asi": {
+                "CHA": 1,
+                "CON": 1
+              }
+            }
+          },
+          "spells": {
+            "warlock": {
+              "cantrips": [
+                "eldritch-blast",
+                "mage-hand",
+                "prestidigitation"
+              ],
+              "known": [
+                "hex",
+                "expeditious-retreat",
+                "misty-step",
+                "mirror-image",
+                "invisibility"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "guidance",
+                "light"
+              ],
+              "prepared": [
+                "protection-from-evil-and-good"
+              ],
+              "list": "cleric",
+              "ability": "CHA"
+            }
+          },
+          "hp": 31,
+          "ac": 12,
+          "equipment": "Warlock kit A: Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar's Pack, 15 GP. Acolyte kit A: Calligrapher's Supplies, Book (star prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 23 GP.",
+          "armor": "leather"
+        },
+        "srd-5.1": {
+          "species": "dragonborn",
+          "lineage": "blue",
+          "background": "acolyte",
+          "class": "warlock",
+          "subclass": "the-fiend",
+          "level": 4,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "deception"
+              ],
+              "subclass": "the-fiend"
+            },
+            "2": {
+              "invocations": [
+                "warlock-eldritch-invocation-agonizing-blast",
+                "warlock-eldritch-invocation-repelling-blast"
+              ]
+            },
+            "3": {
+              "warlock-pact-boon": "pact-of-the-chain"
+            },
+            "4": {
+              "asi": {
+                "CHA": 2
+              }
+            }
+          },
+          "spells": {
+            "warlock": {
+              "cantrips": [
+                "eldritch-blast",
+                "mage-hand",
+                "prestidigitation"
+              ],
+              "known": [
+                "hellish-rebuke",
+                "protection-from-evil-and-good",
+                "misty-step",
+                "mirror-image",
+                "shatter"
+              ]
+            }
+          },
+          "armor": "leather",
+          "hp": 31,
+          "ac": 12,
+          "equipment": "Light crossbow with 20 bolts, arcane focus (orb), dungeoneer's pack, leather armor, quarterstaff, two daggers. Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    }
+  ]
+}

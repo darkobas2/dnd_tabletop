@@ -1,0 +1,70 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:21:36Z",
+      "billed": "yes",
+      "cost_usd": 0.101,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:22:57Z",
+      "billed": "yes",
+      "cost_usd": 0.101,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T03:47:41Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1012,
+  "created": "2026-10-04T03:47:42Z",
+  "encounter": "1.2",
+  "file": "maps/1.2 The Fallen Oak - 23x15.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/1.2 The Fallen Oak - 23x15.jpg",
+    "rows": 15
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops, trees as round canopies from above; empty of people, animals and birds; hand-inked with bold dark outlines, rich painterly colour, deep pine greens and mossy browns, soft light.\nScene: The Fallen Oak. A great oak lies across the road, its roots torn from the earth and its bark still wet with sap. Beside it a carter's wagon slumps on a broken axle, its load already gone. Then the whole wood falls silent at once, as if something in the brush has startled it.\nTerrain: The fallen trunk is 4 feet high: crossing it costs 5 extra feet of movement, and it gives half cover. Fern clumps are difficult terrain. The broken wagon gives three-quarters cover.\nPlaces the encounter uses (paint the places, never the creatures): Wick and his crew hide in the brush and shoot while the party looks over the wagon. The oak was felled with axes, not by a storm (DC 10 Wisdom). Tam Fennick's torn satchel lies under the wagon with the reeve's letter.\nFeatures: furniture (the trunk of the great oak fallen across the road, higher than a man's waist, its crown sprawled in the brush), rubble (the oak's roots torn from the earth, a crater of raw soil), furniture (a carter's wagon slumped on a broken axle beside the trunk, its load gone), tree (the dark old trees of the Witchwood crowding the road, ferns and brush between them).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: an outlined box is furniture (tables, beds, crates); scattered specks are rubble; a ring is a tree; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "what": "four thin square outlines copied from the layout sketch, at (10,3), (11,3), (10,6) and (11,6), painted out from the picture around them"
+    }
+  ],
+  "rows": 15,
+  "size": "2K",
+  "sketch": true,
+  "template": "witchwood-road",
+  "title": "The Fallen Oak",
+  "total_cost_usd": 0.3032
+}

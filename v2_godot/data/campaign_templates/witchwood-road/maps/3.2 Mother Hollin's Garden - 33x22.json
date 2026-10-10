@@ -1,0 +1,152 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:25:05Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 76.606,
+  "cols": 33,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T01:25:06Z",
+  "encounter": "3.2",
+  "file": "maps/3.2 Mother Hollin's Garden - 33x22.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1685
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 33,
+    "file": "maps/3.2 Mother Hollin's Garden - 33x22.jpg",
+    "rows": 22,
+    "walls": {
+      "add_rects": [
+        [
+          21,
+          10,
+          22,
+          10
+        ],
+        [
+          24,
+          10,
+          30,
+          10
+        ],
+        [
+          21,
+          11,
+          21,
+          11
+        ],
+        [
+          30,
+          11,
+          30,
+          11
+        ],
+        [
+          21,
+          12,
+          21,
+          12
+        ],
+        [
+          30,
+          12,
+          30,
+          12
+        ],
+        [
+          21,
+          13,
+          21,
+          13
+        ],
+        [
+          30,
+          13,
+          30,
+          13
+        ],
+        [
+          21,
+          14,
+          21,
+          14
+        ],
+        [
+          30,
+          14,
+          30,
+          14
+        ],
+        [
+          21,
+          15,
+          21,
+          15
+        ],
+        [
+          30,
+          15,
+          30,
+          15
+        ],
+        [
+          21,
+          16,
+          21,
+          16
+        ],
+        [
+          30,
+          16,
+          30,
+          16
+        ],
+        [
+          21,
+          17,
+          21,
+          17
+        ],
+        [
+          30,
+          17,
+          30,
+          17
+        ],
+        [
+          21,
+          18,
+          30,
+          18
+        ]
+      ]
+    }
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops, trees as round canopies from above; empty of people, animals and birds; hand-inked with bold dark outlines, rich painterly colour, deep pine greens and mossy browns, soft light.\nScene: Mother Hollin's Garden. The garden is far too tidy for the deep wood: neat beds of mint and nightshade, a stone well, a scarecrow with a carved turnip for a face. Beyond it stands a crooked cottage with every window lit and a cauldron bubbling on the hearth. An old woman in an apron waves from the doorway and calls you in for tea.\nTerrain: Herb beds are difficult terrain and the well is 30 feet deep. Inside, the shelves are crowded with jars: whenever an attack against Hollin misses, roll a d6; on a 1 a jar breaks and a stolen name escapes as a sigh.\nPlaces the encounter uses (paint the places, never the creatures): Mother Hollin keeps up the kindly-granny act while the awakened tree shuffles in behind the party.\nFeatures: door (the cottage's open front door, warm light spilling out), fire (the hearth with a bubbling cauldron), furniture (kitchen shelves crowded with stoppered jars), furniture (a kitchen table with an open recipe book), pit (a round stone well), furniture (neat garden beds of mint and nightshade), tree (a great gnarled old oak at the garden's edge), tree (dark old trees of the deep wood around the garden).\nScale: the picture shows an area 165 feet wide and 110 feet tall, 33 by 22 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; a thick black bar across a square is a door; a filled triangle is a fire or brazier; an outlined box is furniture (tables, beds, crates); cross-hatching is a pit or a drop; a ring is a tree; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "what": "a hatched box at (16,5) painted out with the yard's own dirt and leaves"
+    }
+  ],
+  "rows": 22,
+  "size": "2K",
+  "sketch": true,
+  "template": "witchwood-road",
+  "title": "Mother Hollin's Garden",
+  "total_cost_usd": 0.1013
+}

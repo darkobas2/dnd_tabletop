@@ -1,0 +1,225 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:32:09Z",
+      "billed": "yes",
+      "cost_usd": 0.1011,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1011,
+  "created": "2026-10-04T01:32:09Z",
+  "encounter": "2.1",
+  "file": "maps/2.1 The Drowned Ossuary - 23x15.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/2.1 The Drowned Ossuary - 23x15.jpg",
+    "rows": 15,
+    "walls": {
+      "add_rects": [
+        [
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          19,
+          0,
+          21,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          2,
+          1,
+          2,
+          1
+        ],
+        [
+          19,
+          1,
+          19,
+          1
+        ],
+        [
+          21,
+          1,
+          21,
+          1
+        ],
+        [
+          0,
+          2,
+          0,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          19,
+          2,
+          19,
+          2
+        ],
+        [
+          21,
+          2,
+          21,
+          2
+        ],
+        [
+          0,
+          3,
+          0,
+          3
+        ],
+        [
+          2,
+          3,
+          2,
+          3
+        ],
+        [
+          19,
+          3,
+          19,
+          3
+        ],
+        [
+          21,
+          3,
+          21,
+          3
+        ],
+        [
+          0,
+          4,
+          0,
+          4
+        ],
+        [
+          2,
+          4,
+          2,
+          4
+        ],
+        [
+          19,
+          4,
+          19,
+          4
+        ],
+        [
+          21,
+          4,
+          21,
+          4
+        ],
+        [
+          0,
+          5,
+          0,
+          5
+        ],
+        [
+          2,
+          5,
+          2,
+          5
+        ],
+        [
+          19,
+          5,
+          19,
+          5
+        ],
+        [
+          21,
+          5,
+          21,
+          5
+        ],
+        [
+          0,
+          6,
+          0,
+          6
+        ],
+        [
+          2,
+          6,
+          2,
+          6
+        ],
+        [
+          19,
+          6,
+          19,
+          6
+        ],
+        [
+          21,
+          6,
+          21,
+          6
+        ],
+        [
+          0,
+          7,
+          2,
+          7
+        ],
+        [
+          19,
+          7,
+          21,
+          7
+        ],
+        [
+          0,
+          8,
+          2,
+          8
+        ],
+        [
+          19,
+          8,
+          21,
+          8
+        ]
+      ]
+    }
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; the ruins of an ancient rainforest city and the tombs beneath it: carved green stone with jade inlay, old bones, roots, moss and creepers; deep green shadow lit by warm torchlight; hand-painted with bold, clear shapes and rich colour; empty of any figure or animal.\nScene: The Drowned Ossuary. The ladder ends on a dry ledge above a hall that has drowned in still green water. Bones float among the lily pads, skulls stacked in the niches of every wall, and shafts of pale light fall through cracks far above. Something moves under the water, and a long, wet hand reaches up to grip the edge of a sunken arch.\nTerrain: The water is 4 feet deep and hides the broken floor: a creature that dashes through it makes a DC 12 Dexterity save or falls prone. The dry ledge and the two arches give solid footing.\nPlaces the encounter uses (paint the places, never the creatures): The zombies stand up out of the water when someone wades in. The ghouls stay submerged and grab legs; the Keeper of Skulls, a ghast, waits in the deep middle until the party is spread out, its stench rolling across the water. Teo's journal mentions a 'door of nine skulls'. It lies behind the southern arch, under the water: pressing all nine skulls of its frame in order (DC 14 Intelligence to spot the order on the carving) opens it.\nFeatures: water (still green water 4 feet deep with lily pads and floating bones, deepest in the middle), bridge (two sunken stone arches whose tops rise just above the water), stairs (steps down from the dry ledge into the water), door (a door framed with nine carved skulls, under the water beyond the southern arch).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.",
+  "rows": 15,
+  "size": "2K",
+  "sketch": false,
+  "template": "bones-of-xibalba",
+  "title": "The Drowned Ossuary",
+  "total_cost_usd": 0.1011
+}

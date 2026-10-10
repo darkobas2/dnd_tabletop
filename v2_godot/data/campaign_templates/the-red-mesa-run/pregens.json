@@ -1,0 +1,539 @@
+{
+  "format": "v2-pregens/1",
+  "characters": [
+    {
+      "id": "dagny-rustfeather",
+      "name": "Dagny Rustfeather",
+      "sprite": "Dwarf_Barbarian2.png",
+      "backstory": "A broad dwarf with a centre-parted brown mane, spiked iron pauldrons over black leathers, and old beak scars down both arms.\n\nYou raced axe-beaks around the Red Mesa until a gnoll spear ended your best bird and your racing days in the same afternoon. Now you ride outrider for the race master, and his daughter Tahra, whom you taught to ride, is favourite to win the Sun Gate key this year. You have heard horns in the red rocks to the west all week.\n\nTrait. Treats every axe-beak like a person and most people like axe-beaks. Ideal. The race is sacred. Win it clean or don't run it. Bond. I taught Tahra to ride before she could walk straight. Nobody touches that girl on race day. Flaw. I see a gnoll, I charge. Thinking can happen afterwards.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dwarf",
+          "background": "soldier",
+          "background_increases": {
+            "STR": 1,
+            "CON": 2
+          },
+          "class": "barbarian",
+          "subclass": "path-of-the-berserker",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "animal-handling",
+                "perception"
+              ],
+              "weapon_mastery": [
+                "battleaxe",
+                "javelin"
+              ]
+            },
+            "3": {
+              "barbarian-primal-knowledge": [
+                "survival"
+              ]
+            }
+          },
+          "shield": true,
+          "hp": 38,
+          "ac": 16,
+          "equipment": "Barbarian kit B (75 GP): Battleaxe, Shield, 6 Javelins, Explorer's Pack, 42 GP left. Soldier kit A: Spear, Shortbow, 20 Arrows, Quiver, Gaming Set (dice), Healer's Kit, Traveler's Clothes, 14 GP. Total 56 GP."
+        },
+        "srd-5.1": {
+          "species": "dwarf",
+          "lineage": "hill-dwarf",
+          "background": "acolyte",
+          "class": "barbarian",
+          "subclass": "path-of-the-berserker",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "animal-handling",
+                "athletics"
+              ]
+            }
+          },
+          "hp": 38,
+          "ac": 14,
+          "equipment": "Greataxe, two handaxes, explorer's pack, four javelins. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "ochre-tallwind",
+      "name": "Ochre Tallwind",
+      "sprite": "Elf_Druid2.png",
+      "backstory": "A tall elf with thick red braids and a face painted bone-white with sun-yellow stripes, in layered rust-and-green desert robes.\n\nYou tend Kesh's racing axe-beaks for the race master, and your circle has kept the story of the Sun Gate since before the town had walls: it opens for the swift and closes on the greedy. This year the winner's key will finally be turned, and there are gnoll horns in the hills and a scholar in town asking a great many questions. You intend to be there when that door opens.\n\nTrait. Greets the sun every dawn, loudly, and expects company. Ideal. Take only what you need from the desert, and it will let you leave. Bond. My circle has kept the story of the Sun Gate for a hundred years. I mean to see it opened properly. Flaw. I lecture. About sand. At length.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "elf",
+          "lineage": "high-elf",
+          "background": "sage",
+          "background_increases": {
+            "WIS": 1,
+            "CON": 2
+          },
+          "class": "druid",
+          "subclass": "circle-of-the-land",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 12,
+            "WIS": 15,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "animal-handling",
+                "medicine"
+              ],
+              "druid-primal-order": "magician"
+            },
+            "3": {
+              "land_type": "arid"
+            }
+          },
+          "spells": {
+            "druid": {
+              "cantrips": [
+                "guidance",
+                "druidcraft",
+                "starry-wisp"
+              ],
+              "prepared": [
+                "healing-word",
+                "cure-wounds",
+                "entangle",
+                "animal-friendship",
+                "moonbeam",
+                "lesser-restoration"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "light",
+                "mage-hand"
+              ],
+              "prepared": [
+                "comprehend-languages"
+              ],
+              "list": "wizard",
+              "ability": "WIS"
+            }
+          },
+          "armor": "leather",
+          "shield": true,
+          "hp": 27,
+          "ac": 14,
+          "equipment": "Druid kit A: Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer's Pack, Herbalism Kit, 9 GP. Sage kit A: Quarterstaff, Calligrapher's Supplies, Book (the circle's sun-lore), Parchment (8 sheets), Robe, 8 GP. Total 17 GP."
+        },
+        "srd-5.1": {
+          "species": "elf",
+          "lineage": "high-elf",
+          "background": "acolyte",
+          "class": "druid",
+          "subclass": "circle-of-the-land",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 12,
+            "WIS": 15,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "animal-handling",
+                "medicine"
+              ]
+            },
+            "2": {
+              "land_type": "desert"
+            }
+          },
+          "spells": {
+            "druid": {
+              "cantrips": [
+                "guidance",
+                "produce-flame",
+                "druidcraft"
+              ],
+              "prepared": [
+                "healing-word",
+                "cure-wounds",
+                "entangle",
+                "animal-friendship",
+                "moonbeam"
+              ]
+            }
+          },
+          "armor": "leather",
+          "shield": true,
+          "hp": 24,
+          "ac": 15,
+          "equipment": "Wooden shield, scimitar, leather armor, explorer's pack, druidic focus (wooden staff). Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "ruhzar-kelvanth",
+      "name": "Ruhzar Kelvanth",
+      "sprite": "Dragonborn_Sorcerer.png",
+      "backstory": "A dragonborn with sunset-coloured scales in sky-blue robes trimmed with gold, leaning on a staff crowned with a brass sun ring and two red feathers.\n\nSixty years ago your grandmother won the Red Mesa Run, took the Sun Gate key home and gave it back to Kesh a year later without ever turning it; she never said why. Her magic, warm as a summer forge, came down to you. This year you ride as an outrider, close enough to watch the key change hands and close enough to follow it through the gate.\n\nTrait. Speaks in grand pronouncements, then ruins them with a giggle. Ideal. Heritage. What our ancestors began, we finish. Bond. Sixty years ago my grandmother won the Red Mesa Run and the Sun Gate key, and never turned it. I want to know why. Flaw. I'm certain I'm destined for greatness, which makes me careless about ordinary things like traps.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dragonborn",
+          "lineage": "red",
+          "background": "acolyte",
+          "background_increases": {
+            "CHA": 1,
+            "WIS": 2
+          },
+          "class": "sorcerer",
+          "subclass": "draconic-sorcery",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "intimidation"
+              ]
+            },
+            "2": {
+              "metamagic": [
+                "quickened-spell",
+                "empowered-spell"
+              ]
+            }
+          },
+          "spells": {
+            "sorcerer": {
+              "cantrips": [
+                "fire-bolt",
+                "sorcerous-burst",
+                "light",
+                "prestidigitation"
+              ],
+              "known": [
+                "burning-hands",
+                "expeditious-retreat",
+                "shield",
+                "sleep",
+                "scorching-ray",
+                "misty-step"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "guidance",
+                "sacred-flame"
+              ],
+              "prepared": [
+                "bless"
+              ],
+              "list": "cleric",
+              "ability": "CHA"
+            }
+          },
+          "hp": 23,
+          "ac": 14,
+          "equipment": "Sorcerer kit A: Spear, 2 Daggers, Arcane Focus (crystal, set in his sun-ring staff), Dungeoneer's Pack, 28 GP. Acolyte kit A: Calligrapher's Supplies, Book (sun hymns), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 36 GP."
+        },
+        "srd-5.1": {
+          "species": "dragonborn",
+          "lineage": "red",
+          "background": "acolyte",
+          "class": "sorcerer",
+          "subclass": "draconic-bloodline",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 12,
+            "CHA": 15
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "intimidation"
+              ],
+              "draconic-bloodline-dragon-ancestor": "red"
+            },
+            "3": {
+              "metamagic": [
+                "sorcerer-metamagic-quickened-spell",
+                "sorcerer-metamagic-empowered-spell"
+              ]
+            }
+          },
+          "spells": {
+            "sorcerer": {
+              "cantrips": [
+                "fire-bolt",
+                "light",
+                "prestidigitation",
+                "mage-hand"
+              ],
+              "known": [
+                "burning-hands",
+                "expeditious-retreat",
+                "shield",
+                "scorching-ray"
+              ]
+            }
+          },
+          "hp": 23,
+          "ac": 14,
+          "equipment": "Quarterstaff, arcane focus (crystal, set in his sun-ring staff), explorer's pack, two daggers. Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "idris-fallon",
+      "name": "Idris Fallon",
+      "sprite": "Human_Ranger.png",
+      "backstory": "A lean, quiet man in a sun-faded brown hood and green tunic, his leather bracers scored by bowstrings, always watching the horizon.\n\nLast spring a gnoll pack hit your brother's caravan on the salt road and left nothing but their spear-marks, and you have been reading those marks in the red rocks west of Kesh all week. The race master has hired you as an outrider to keep the racers safe. Someone in town must be telling the gnolls where the key will be, and you mean to find out who.\n\nTrait. Sleeps with one boot on and his bow strung. Ideal. Justice, not vengeance, though some days I can't tell them apart. Bond. This gnoll pack took my brother's caravan on the salt road last spring. I know their spear-marks. Flaw. I suspect everyone in a crowd, and I say so.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "human",
+          "background": "soldier",
+          "background_increases": {
+            "DEX": 1,
+            "CON": 2
+          },
+          "class": "ranger",
+          "subclass": "hunter",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 15,
+            "CON": 13,
+            "INT": 10,
+            "WIS": 14,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "perception",
+                "stealth",
+                "survival"
+              ],
+              "weapon_mastery": [
+                "longbow",
+                "scimitar"
+              ]
+            },
+            "2": {
+              "ranger-deft-explorer": [
+                "perception"
+              ],
+              "ranger-deft-explorer-2": [
+                "giant",
+                "goblin"
+              ],
+              "fighting_style": "archery"
+            },
+            "3": {
+              "hunter-hunters-prey": "horde-breaker"
+            }
+          },
+          "spells": {
+            "ranger": {
+              "known": [
+                "cure-wounds",
+                "ensnaring-strike",
+                "longstrider",
+                "speak-with-animals"
+              ]
+            }
+          },
+          "armor": "studded-leather",
+          "hp": 28,
+          "ac": 15,
+          "equipment": "Ranger kit A: Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer's Pack, 7 GP. Soldier kit B: 50 GP. Total 57 GP."
+        },
+        "srd-5.1": {
+          "species": "human",
+          "background": "acolyte",
+          "class": "ranger",
+          "subclass": "hunter",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 15,
+            "CON": 13,
+            "INT": 10,
+            "WIS": 14,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "perception",
+                "stealth",
+                "survival"
+              ],
+              "favored_enemy": [
+                "two-humanoid-races"
+              ],
+              "favored_terrain": [
+                "desert"
+              ]
+            },
+            "2": {
+              "fighting_style": "archery"
+            },
+            "3": {
+              "hunter-hunters-prey": "horde-breaker"
+            }
+          },
+          "spells": {
+            "ranger": {
+              "known": [
+                "hunters-mark",
+                "cure-wounds",
+                "longstrider"
+              ]
+            }
+          },
+          "armor": "leather",
+          "hp": 28,
+          "ac": 14,
+          "equipment": "Leather armor, two shortswords, explorer's pack, longbow with a quiver of 20 arrows. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "roz-quickcatch",
+      "name": "Roz Quickcatch",
+      "sprite": "Gnome_Rogue2.png",
+      "backstory": "A wiry gnome with red hair stuffed under a slouch cap and a black mask set with yellow sun-glass lenses, her jacket full of picks.\n\nThe scholar asking around Kesh about the Sun Gate has hired you to find the traps between the door and whatever lies behind it. You have cracked six tombs and been cursed by two of them. The key's glyphs say the gate closes on the greedy, which you choose to take as a personal challenge.\n\nTrait. Taps every wall twice and every floor tile once, out of habit. Ideal. Every lock is a puzzle that someone, someday, wanted solved. Bond. My old sapper sergeant died opening a tomb like this one. I wear her sun-glass mask. Flaw. If it's shiny and not nailed down, I've already checked whether it's nailed down.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "gnome",
+          "lineage": "rock-gnome",
+          "background": "soldier",
+          "background_increases": {
+            "DEX": 1,
+            "CON": 2
+          },
+          "class": "rogue",
+          "subclass": "thief",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 15,
+            "CON": 13,
+            "INT": 14,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "investigation",
+                "perception",
+                "stealth",
+                "sleight-of-hand"
+              ],
+              "expertise": [
+                "investigation",
+                "stealth"
+              ],
+              "weapon_mastery": [
+                "shortbow",
+                "shortsword"
+              ],
+              "rogue-thieves-cant": [
+                "draconic"
+              ]
+            }
+          },
+          "armor": "leather",
+          "hp": 24,
+          "ac": 14,
+          "equipment": "Rogue kit A: Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack, 8 GP. Soldier kit B: 50 GP. Total 58 GP."
+        },
+        "srd-5.1": {
+          "species": "gnome",
+          "lineage": "rock-gnome",
+          "background": "acolyte",
+          "class": "rogue",
+          "subclass": "thief",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 15,
+            "CON": 13,
+            "INT": 14,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "investigation",
+                "perception",
+                "stealth",
+                "sleight-of-hand"
+              ],
+              "expertise": [
+                "investigation",
+                "thieves-tools"
+              ]
+            },
+            "3": {}
+          },
+          "armor": "leather",
+          "hp": 24,
+          "ac": 13,
+          "equipment": "Shortsword, shortbow with a quiver of 20 arrows, burglar's pack, leather armor, two daggers, thieves' tools. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    }
+  ]
+}

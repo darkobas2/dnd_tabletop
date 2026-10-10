@@ -1,0 +1,53 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:43:21Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:44:20Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1012,
+  "created": "2026-10-04T01:44:20Z",
+  "encounter": "1.1",
+  "file": "maps/1.1 The Burning Crater - 23x15.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/1.1 The Burning Crater - 23x15.jpg",
+    "rows": 15
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a mountain crater where a star fell: dark basalt and grey fortress stone, glowing red-orange cracks and embers, blades of luminous green crystal; crimson and violet shadows, vivid light on dark rock; every place empty of people, creatures, statues and bodies.\nScene: The Burning Crater. The trail ends at the rim of a crater whose rocks still glow red underfoot. At its heart is a hole into nothing, ringed with fire, and a broken stair of fortress stone hangs over it as if the ground had simply forgotten to fall. The air shimmers with heat, and among the boulders something made of stone stretches its wings.\nTerrain: The glowing ring around the hole deals 1d6 fire damage to a creature that ends its turn in it. The black hole at the centre is a drop into the star's wound: a creature that falls in reappears 1d4 rounds later, falling from the sky above the crater. The broken stair to the floating ruin starts at the south edge of the hole.\nPlaces the encounter uses (paint the places, never the creatures): The magma mephits dart out of the burning ring and use their fire breath on clustered characters. The gargoyles crouch unmoving among the boulders until someone passes, then drop on the rearmost character. A mephit that is spared tells the party, in crackling Ignan, that 'the gem-eater' is in the ruin above and that the stronghold's old guardian wind is awake.\nFeatures: pit (the hole into nothing at the crater's heart, ringed with fire), stairs (the broken stair of fortress stone, rising from the hole's south edge).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: cross-hatching is a pit or a drop; parallel lines are stairs; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "rows": 15,
+  "size": "2K",
+  "sketch": true,
+  "template": "where-the-star-fell",
+  "title": "The Burning Crater",
+  "total_cost_usd": 0.2025
+}

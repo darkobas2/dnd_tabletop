@@ -1,0 +1,248 @@
+########## topic
+Turning a player's photo into an AI fantasy portrait and token: webcam/phone capture, Gemini image editing, background removal, then TokenArt
+
+########## findings
+The scratch prototypes and evidence are under /tmp/claude-1000/-home-darkobas-Pictures-DND/cec55825-fa65-4753-86da-447c3f205ccb/scratchpad/research/photo_portrait/. Nothing under /home/darkobas/Pictures/DND was modified (git status is the same as at the start). The only Gemini calls were the free model list and countTokens (synthetic images, no people). No scratch file contains the API key (scanned).
+
+A. V2 code facts
+- src/net/player_http_server.gd answers only GET and HEAD. A POST gets 405 and request bodies are never read. The WebSocket passes on text frames only (binary frames are dropped), with max_ws_message = 64 KiB. Everything is plain HTTP on one port; there is no TLS. So photo upload needs new code.
+- VeoClient already has the Gemini plumbing we need: the key is read from the environment on each request, never stored or logged, sent only to Google hosts; error texts are written for the DM; there is a mock server for tests. It can be reused.
+- TokenArt.process_image trims the art, removes a white sticker rim that touches transparent pixels, then draws the thin outline (max 512 px). It refuses to remove more than 50% of the art, so it cannot clear an opaque full-canvas background on its own. A keying step has to run first.
+- The library: player_sprites holds 301 RGBA PNGs named Race_Class[N].png (15 races × 12 classes, 240–577 px).
+  - 203 of them use the "sticker" style: thick white die-cut rim, bold black ink, flat cel shading, chibi proportions, seen from high above at a 3/4 angle.
+  - Aasimar, Firbolg and Goliath (all of them), most Tieflings and about half the Half-Orcs use a painted style with a soft ground shadow and no rim.
+  - 125 of the 180 race×class combinations have a sticker-style sprite.
+- V1 drops unknown creature keys and rebuilds character_sheet when it saves (core/game_state.py from_dict, ui/widgets/character_sheet.py:423). Portrait metadata must not be stored in creature extra or sheet keys.
+
+B. Phone capture (tested in headless Chromium through tests/net/browser_probe.py; no real phones)
+- Over plain http://192.168.1.101:port, isSecureContext is false and navigator.mediaDevices is undefined, so getUserMedia cannot work over plain HTTP. localhost is a secure context.
+- Self-signed HTTPS, after the "Proceed" click-through on the warning page, gives a secure context with getUserMedia available.
+- MDN compat data: getUserMedia needs a secure context in Chrome 53+, Firefox 68+ and Safari/iOS 11+. The capture attribute works on Chrome Android 25+, Firefox Android 79+ and Safari iOS 10+, but not on desktop. caniuse notes that iOS may show a chooser instead of opening the camera directly.
+  - https://github.com/mdn/browser-compat-data (html/elements/input.json, api/MediaDevices.json)
+  - https://caniuse.com/html-media-capture
+- The client pipeline was tested: createImageBitmap(file, {imageOrientation:"from-image"}) → canvas at most 1024 px → toBlob JPEG 0.85.
+  - EXIF orientation 6 is applied (1200×800 became 683×1024).
+  - The output has no EXIF, GPS or maker tags.
+  - The <img> fallback path also respects orientation.
+- iOS Safari has a long-standing problem: wss:// to a self-signed certificate fails even after the user accepts the certificate for the page. An https page also cannot open ws:// (mixed content).
+  - https://www.hotelexistence.ca/ios-safaris-websockets-implementation-doesnt-work-with-self-signed-certs/
+  - https://gist.github.com/apankrat/612dde3d7f01c4713c9579b0a94d9547
+- Godot's Crypto.generate_self_signed_certificate takes no SAN parameter.
+
+C. DM machine capture (tested with Godot 4.7.2 headless on this machine)
+- CameraServer works on Linux through V4L2.
+  - You must set CameraServer.monitoring_feeds = true first; otherwise you get "CameraServer is not actively monitoring feeds".
+  - Feeds arrive asynchronously through camera_feed_added.
+  - It found Integrated_Webcam_HD and an eMeet Nova (detected when plugged in). Formats include MJPEG up to 1280×720 / 1920×1080 and YUYV. Datatype is FEED_RGB.
+- From the source (4.7.2-stable camera_feed_linux.cpp, buffer_decoder.cpp, camera_feed.cpp):
+  - set_format() must be called before activating the feed.
+  - MJPEG frames are decoded on a feed thread with Image.load_jpg_from_buffer, then set_rgb_image updates the CameraTexture and emits frame_changed.
+  - Grabbing a still with CameraTexture.get_image() is untested: I did not turn the camera on, for privacy.
+- Crash reproduced: lambdas connected to CameraServer signals while monitoring is still on at exit → SIGABRT (2 of 2 runs). Disconnecting and setting monitoring_feeds = false first → clean exit (3 of 3).
+- ffmpeg has the v4l2 input and listed the camera formats. The one-frame still command was validated on a test source (not the real camera):
+  ffmpeg -f v4l2 -input_format mjpeg -video_size 1920x1080 -i /dev/video2 -vf "select=gte(n\,15),scale='min(1280,iw)':-2" -frames:v 1 -q:v 2 out.jpg
+
+D. Gemini image models available to this key (free model list, 2026-10-02)
+- gemini-3.1-flash-image (Nano Banana 2), gemini-3.1-flash-lite-image (Nano Banana 2 Lite), gemini-3-pro-image (Nano Banana Pro), plus preview aliases.
+- gemini-2.5-flash-image is deprecated and is shut down today, 2026-10-02. Imagen is shut down.
+- Image models have no free tier. Prices (https://ai.google.dev/gemini-api/docs/pricing):
+
+| Model | Output price per image | Input |
+|---|---|---|
+| Nano Banana 2 (Flash) | $0.045 at 512 px, $0.067 at 1K, $0.101 at 2K, $0.151 at 4K | $0.50 per 1M tokens |
+| Nano Banana 2 Lite | $0.0336 (1K only) | |
+| Nano Banana Pro | $0.134 at 1K or 2K, $0.24 at 4K | about $0.0011 per image |
+
+  Batch costs 50% less but can take up to 24 h. A 1:1 image at 1K is 1024×1024.
+- Reference images (https://ai.google.dev/gemini-api/docs/image-generation, updated 2026-09-23):
+  - Flash: up to 10 object images and 4 character images.
+  - Pro: 6 object, 5 character and 3 style references. Style references are documented for Pro only.
+  - Lite: 14 object images and no character consistency, so I expect weaker likeness.
+- All outputs carry a SynthID watermark. Transparent output is not supported.
+- The request shape was verified free of charge through countTokens on Flash, Lite and Pro:
+  {"store":false,"contents":[{"role":"user","parts":[{"text":"..."},{"inlineData":{"mimeType":"image/jpeg","data":"<b64>"}}]}],"generationConfig":{"responseModalities":["IMAGE"],"imageConfig":{"aspectRatio":"1:1","imageSize":"1K"}}}
+  - Unknown fields get a 400, and aspectRatio values are checked.
+  - imageSize is not checked there ("9K" and Lite "2K" were accepted), so the app must validate it.
+  - One input image counts as about 258 tokens.
+- The response (https://ai.google.dev/api/generate-content):
+  - The image is in candidates[0].content.parts[].inlineData; skip parts marked thought:true.
+  - Blocks show up as finishReason IMAGE_SAFETY, IMAGE_PROHIBITED_CONTENT, IMAGE_OTHER, NO_IMAGE or IMAGE_RECITATION, or as promptFeedback.blockReason.
+  - A refusal can come back as text with finishReason STOP: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/gemini-image-generation-limitations
+  - Whether the output is PNG or JPEG is not confirmed, so sniff the bytes.
+- Google's docs now lead with the Interactions API (POST /v1beta/interactions). generateContent "remains fully supported" (https://ai.google.dev/gemini-api/docs/migrate-to-interactions).
+  - Interactions are stored for 55 days by default; you opt out with store=false (https://ai.google.dev/gemini-api/docs/interactions-overview).
+  - generateContent does not store requests unless AI Studio logging is on. A request-level "store": false overrides that (https://ai.google.dev/gemini-api/docs/logs-datasets); countTokens accepted the field.
+
+E. Policy
+- Gemini API Additional Terms (effective 2026-03-23, https://ai.google.dev/gemini-api/terms):
+  - Users must be 18 or older, and apps must not be "directed towards or likely to be accessed by" people under 18.
+  - Use is "for professional or business purposes, not for consumer use".
+  - In the EEA, UK and Switzerland only the paid services may be used.
+  - On the paid tier, data is not used to improve Google's products.
+- Prompts, contextual data (the photo) and outputs are kept for 55 days for abuse monitoring, with human review if flagged (https://ai.google.dev/gemini-api/docs/usage-policies).
+- The Prohibited Use Policy forbids using personal data or biometrics without legally required consent (https://policies.google.com/terms/generative-ai/use-policy).
+- Google's documented safety filters include Child, Celebrity and People/Face categories (https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/gemini-image-responsible-ai).
+- Billing FAQ (https://ai.google.dev/gemini-api/docs/billing): failures with 400 or 500 are not billed; token counting is not billed; projects can set a monthly spend cap in AI Studio.
+- Whether a blocked image response (returned as HTTP 200) is billed is not confirmed.
+
+F. Background removal (prototype bg_key.gd, scored with a scratch copy of TokenArt.process_image)
+- Test setup: 8 library tokens placed at 1024 px on a flat background, with noise (σ 2), a 6% vignette and JPEG quality 90, to imitate model output.
+- Results with a green or magenta background plus the white sticker rim:
+  - Coverage overlap with the true alpha (IoU) was 0.998–0.9997, with edge alpha error 0.04–0.07.
+  - TokenArt then removed the rim (about 12,000 px) and drew the thin outline, so the result matches the library tokens.
+- How the keyer works:
+  - The key colour is the median of a 4-px border ring; if less than 85% of the ring matches, it refuses.
+  - It flood-fills from that ring through pixels that are close to the key colour (colour-to-alpha 0.16 or less, with the denominator floored at 64) or are a darkened key colour (cast shadows).
+  - It removes enclosed pure-key holes of 16 px or more.
+  - It un-mixes and despills a 2-px edge band.
+- A white background key ate the Aasimar's white wings, so white must never be the key colour.
+- Without the shadow rule, ground shadows stay as opaque blobs.
+- Speed (headless GDScript): 0.4–0.5 s at 512 px, 1.5–2 s at 1024 px; TokenArt adds 0.1–0.15 s.
+- Visual results: keytest/keyed_sheet.png and keytest/keyed_shadow_sheet2.png.
+
+########## recommended_design
+1. Phone capture over plain HTTP (no HTTPS)
+- In the player view, under "My character → Portrait", the player first sees a consent screen (below), then <input type="file" accept="image/*" capture="user">. This opens the native camera on iOS and Android with no certificate.
+- The player crops a head-and-shoulders square on a canvas. The browser downscales to 1024 px on the long side and re-encodes as JPEG 0.85, which also strips EXIF/GPS and turns iPhone HEIC into JPEG (Godot cannot decode HEIC).
+- Upload as chunked WebSocket text messages, so the HTTP parser does not change: {type:"portrait_upload", job, seq, last, data: base64 ≤45 KiB}. A POST route is the alternative, but it needs body reading added.
+- Server limits:
+  - Uploads only from a connection that has claimed a player character (this depends on the per-player-view work) and only while the DM has requests switched on.
+  - At most 2 MB decoded, JPEG/PNG signature check, decoding on a worker thread.
+  - One pending request per player.
+  - The photo is never served to anyone else.
+- HTTPS / getUserMedia is left out. If wanted, it would be an off-by-default option for the DM's own tablet: Android can whitelist the origin with chrome://flags "unsafely-treat-insecure-origin-as-secure"; iOS would need a locally trusted CA.
+
+2. DM station
+- A "Take photo…" dialog:
+  - Turn on monitoring_feeds, pick the feed and call set_format (MJPEG at 1280×720), then activate it and show a CameraTexture preview.
+  - Capture by taking CameraTexture.get_image() after frame_changed.
+  - On close, disconnect the signals and switch monitoring and the feed off (this avoids the exit crash).
+- Fallback: a one-shot ffmpeg command run through MediaProcess, plus "Import photo…".
+
+3. Generation: new module src/media/portrait/ (self-contained like the Veo code)
+- PortraitCatalog: model ids, allowed sizes and dated list prices; estimate_cost. A model is offered only if it is both priced and in the free model list, as Veo does.
+- GeminiImageClient: calls generateContent with the request body verified above, always "store": false, timeout 180 s. Move the key handling and error descriptions out of VeoClient into a shared GeminiHttp helper.
+  - Response rules: take the last inlineData image part that is not marked thought.
+  - If there is no image, surface the finishReason, blockReason or refusal text to the DM.
+  - Compute the actual cost from usageMetadata.
+  - Never auto-retry an HTTP 200 response.
+- Default model: Nano Banana Pro at 1K ($0.134 + thinking, about $0.15 per image). It is the only model documented to take style references and has 5-character consistency.
+- Nano Banana 2 at 1K (about $0.07) is the cheaper option. Confirm which wins in the first paid A/B test.
+- Lite ($0.034) is a budget option only.
+- PortraitPrompts:
+  - Ancestry and class phrase tables.
+  - House style preset: "sticker" by default, "painted" as the alternative.
+  - Reference image: player_sprites/<Race>_<Class>.png if it is sticker style (rim test), otherwise a sticker sprite of the same class. Flatten it onto the key colour, so the model also sees the target layout.
+  - Key colour: #00FF00, or #FF00FF for green-heavy characters (Half-Orc, Orc, Druid, Ranger).
+
+Token prompt template:
+"Create one character token for a fantasy tabletop game. Image 1 is a photo of the player. The character must be instantly recognisable as this person: keep their face shape, eyes (shape and colour), eyebrows, nose, mouth, skin tone{SKIN}, hairstyle and hair colour, facial hair and glasses exactly as in the photo, with a confident friendly expression; ignore the photo's background, lighting and clothes. Character: a {ANCESTRY} {CLASS} — {GEAR}. {PLAYER_EXTRA ≤200 chars, shown to the DM}. Image 2 shows the target style from the same token set: copy its drawing style exactly — chibi proportions (head about a third of the height), bold black ink outlines, flat cel shading with one shadow and one highlight tone, saturated colours, a thick white die-cut sticker border around the whole silhouette, seen from above and in front like a miniature on a table with the face fully visible; do not copy its face, ancestry or equipment. Composition: exactly one full-body character, standing, centred, about 80% of the image height. Background: perfectly flat uniform pure {KEY_NAME} ({KEY_HEX}) everywhere outside the white border — no gradient, texture, floor, cast shadow, glow, frame, text or watermark."
+
+Ancestry phrases:
+- Elf: long pointed ears, slender.
+- Dwarf: short and stocky, braided hair; a beard only if the person has one.
+- Halfling: small, curly hair, bare feet.
+- Gnome: very small, big eyes.
+- Half-Orc / Orc: grey-green skin, small lower tusks.
+- Tiefling: curved horns, tail, skin as chosen.
+- Aasimar: faint golden glow.
+- Goliath: grey stone skin with markings.
+- Firbolg: blue-grey skin, drooping ears.
+- Dragonborn, Kenku, Tabaxi, Tortle have a non-human head. For these, the identity sentence becomes: carry over eye colour, hair colour as frill/feather/fur colour, expression, glasses or jewellery, and build. Warn the player that likeness will be limited.
+
+Class gear:
+- Barbarian: fur mantle, greataxe
+- Bard: doublet, lute
+- Cleric: chain mail, holy symbol, mace
+- Druid: leaf robes, staff
+- Fighter: plate armour, sword and shield
+- Monk: wrapped robes
+- Paladin: shining plate, glowing sword
+- Ranger: hooded cloak, longbow
+- Rogue: dark hood, daggers
+- Sorcerer: magic swirling from the hands
+- Warlock: dark robes, purple eldritch energy
+- Wizard: robes, spellbook, staff
+- Artificer: goggles, gadget
+
+Optional second paid call for a portrait: photo + accepted token → "a head-and-shoulders portrait of the same character, same style, softly lit dark fantasy background, square".
+
+4. Background removal
+- PortraitKeyer: a port of the tested bg_key.gd. It runs on a worker thread at 1024 px, then downscales to at most 512 px.
+- If the background is not flat, it refuses with "regenerate" advice.
+- The DM gets free local re-key controls: tolerance, keep holes, shadows.
+- Save the keyed sticker (rim kept) to player_sprites/<Character Name>.png. TokenArt's outline modes then work unchanged, and V1 can use the file.
+- Assign it with EncounterState.update_creature(id, {token_path}) and the party row.
+- The portrait and generation metadata go in a V2-owned characters/<id>/ folder (or wherever the character-record work puts them), not in config.json creature extras.
+
+5. Pipeline and approval (PortraitPipeline + PortraitJobs, modelled on Veo)
+- Job record: user://portrait_jobs/<id>/job.json holds consent {at, text_version, adult:true}, choices, model, size, prompt, estimated and actual cost, usage, results and state. photo.jpg and result_N.png sit next to it.
+- DM request card shows the thumbnail, the choices, and the model with its price. It has a checkbox "I understand this costs about $0.15", which is cleared after every call, and start() refuses a stale confirmed_cost_usd, as Veo does. Buttons: Generate, Reject.
+- Review: raw output plus the keyed token in all 3 outline modes on a checkerboard. Actions: Send to player (an unguessable /portrait/<job>/<token>.png URL), Regenerate, Accept.
+- The player can Accept or ask for a Retry, and a Retry needs the DM's approval.
+- Optional per-session budget, e.g. $2.00, with a "spent" counter. Also recommend a project spend cap in AI Studio.
+- Deletion: the photo is deleted on accept, reject or withdraw, or after 24 h. Unaccepted results are deleted on accept. Jobs are pruned after 7 days.
+
+6. Consent screen (each player, once)
+It says that one downscaled photo and the player's choices go to Google's Gemini API on the DM's paid account. It is not used for training, but Google keeps it 55 days for abuse checks and the DM cannot delete that copy. It is stored on the DM's computer only until the portrait is accepted. The player can withdraw at any time. Players must be 18 or older; minors get the library picker instead.
+
+7. Tests (no paid calls)
+- Extend mock_veo_server.py with :generateContent scenarios: image (PNG and JPEG), IMAGE_SAFETY, promptFeedback block, text refusal with STOP, 400, 429, 500, hang.
+- Keyer unit tests built from the simulated stickers (already reproducible in keytest/).
+- A browser_probe test of the capture page, using CDP DOM.setFileInputFiles to check that what arrives is a ≤1024 px JPEG without EXIF.
+- A test that scans every written file for the key.
+- First paid smoke test (about $0.30): the DM's own photo with Pro and Flash at 1K, plus one Lite. Check likeness, output mime type, background flatness, rim, real cost from usageMetadata and latency.
+
+########## constraints_and_risks
+- Terms risk:
+  - Under Google's terms, users must be 18+ and the app must not be likely to be used by under-18s. Disable the photo path for minors; Google's safety filters also block child images.
+  - The "professional or business purposes, not consumer use" clause is a grey area for a home game. It applies equally to the existing Veo feature.
+  - EEA use requires the paid tier, which this key has.
+- Privacy:
+  - A face photo is personal data. Each player must give explicit consent, as Google's Prohibited Use Policy requires.
+  - Google keeps the photo and outputs for 55 days for abuse monitoring, and the DM cannot delete that copy.
+  - Always send store:false. Avoid the Interactions API unless it is also called with store=false, because it stores requests for 55 days by default.
+  - Make sure AI Studio logging is off for the project, or its retention is set to 7 days.
+  - None of this is legal advice.
+- Likeness and art style are unverified, because I made no paid calls. Stylised chibi faces, and the dragonborn, kenku, tabaxi and tortle heads, limit how recognisable players will be. Style references are documented for Pro only. Lite has no character consistency.
+- Keying depends on the model actually producing a flat background with the white rim. If it does not, the keyer refuses and a regeneration costs again.
+- Safety refusals come back as HTTP 200 (IMAGE_SAFETY, or STOP with text). Whether input and thinking tokens are billed for them is not confirmed; 400 and 500 failures are not billed.
+- Output format (PNG or JPEG) and latency (probably 10–60 s) are unmeasured.
+- Model churn: gemini-2.5-flash-image is shut down today, and preview ids get removed. Use the GA ids and check them against the free model list on each start.
+- countTokens does not validate imageSize, so the app must check it against the catalog.
+- HTTPS for live in-browser camera costs too much:
+  - every device shows a certificate warning;
+  - iOS breaks wss to self-signed certificates;
+  - https pages cannot open ws://;
+  - Godot's self-signed certificates have no SAN.
+  That is why the file-input approach is recommended.
+- The LAN player view has no authentication. Uploads must be gated (claimed player character, DM switch, size caps, one pending request per player).
+- Godot camera:
+  - set_format must be called before activating the feed.
+  - Monitoring left on with connected lambdas aborts on exit.
+  - Decoding MJPEG at 1080p uses CPU in a feed thread.
+  - get_image() for a still is untested.
+- Licensing: sending the library token PNGs to Google as style references may conflict with the token pack's licence. Check it; the text-only style description is the fallback.
+- V1 compatibility: V1 drops unknown creature keys and rebuilds character_sheet. Keep portrait metadata out of config.json creatures; the PNG in player_sprites is safe.
+
+########## effort_estimate
+About 10 developer days (range 8–12), plus about $0.30 for the first paid smoke test:
+- Shared GeminiHttp helper, GeminiImageClient, PortraitCatalog, mock :generateContent scenarios and tests: 2 days.
+- PortraitPrompts (tables, style references, key colour) and the PortraitKeyer port with tests (prototype already written and scored): 1.5 days.
+- PortraitPipeline and PortraitJobs (cost guard, budget, deletion and pruning): 1.5 days.
+- DM review UI (request queue, previews in the outline modes, re-key controls, accept → player_sprites and token_path): 2 days.
+- Player-view work (consent, capture/crop/downscale, chunked WS upload, result accept/retry): 2 days. This depends on the per-player identity/claim work from topic 4.
+- DM webcam dialog (CameraServer plus ffmpeg fallback plus file import): 1 day.
+- Paid smoke test and prompt tuning: 0.5 day.
+
+########## open_questions_for_dm
+1. Are all your players 18 or older? Google's Gemini API terms require 18+ and forbid apps likely to be used by minors, so minors would only get the library-token picker.
+2. Default model: Nano Banana Pro at about $0.15 per image (best likeness and the only model documented to take style references) or Nano Banana 2 at about $0.07? Should we A/B them on your own photo first (about $0.30 total)?
+3. Should there be a per-session or monthly AI budget cap in the app (e.g. $2 per session), and will you also set a project spend cap in AI Studio?
+4. House style for AI tokens: the 'sticker' look (white rim, chibi, high angle; about two thirds of player_sprites) or the painted drop-shadow look of the Aasimar/Goliath/Firbolg sprites? Or let each player choose?
+5. Does the licence of your token packs allow sending their PNGs to Google as style references? If not, we use a text-only style description.
+6. Capture paths: is phone file-capture over plain HTTP enough, plus your eMeet Nova webcam station for players without a phone? Or do you want an HTTPS mode with live in-browser camera preview, accepting a certificate warning on every device and iPhone WebSocket breakage?
+7. Who decides on the result: does each player accept or retry on their own phone (each retry needs your approval), or do you pick alone? May players get a pre-approved number of re-rolls (e.g. 2) without you clicking?
+8. Besides the token, do you want an optional head-and-shoulders portrait for the character sheet / player view (one extra paid call each)?
+9. OK to delete the original photo as soon as a portrait is accepted, or after 24 h at the latest, and to never keep it in the library or config.json?
+10. Should the consent screen be in English, Slovenian, or both?

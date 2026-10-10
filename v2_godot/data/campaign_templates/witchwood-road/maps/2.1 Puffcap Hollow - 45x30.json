@@ -1,0 +1,41 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:42:03Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 56.178,
+  "cols": 45,
+  "cost_usd": 0.1012,
+  "created": "2026-10-04T01:42:04Z",
+  "encounter": "2.1",
+  "file": "maps/2.1 Puffcap Hollow - 45x30.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1685
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 45,
+    "file": "maps/2.1 Puffcap Hollow - 45x30.jpg",
+    "rows": 30
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops, trees as round canopies from above; empty of people, animals and birds; hand-inked with bold dark outlines, rich painterly colour, deep pine greens and mossy browns, soft light.\nScene: Puffcap Hollow. The trees open onto a glade of mushrooms as tall as cottages, their caps painted with round little windows. Rope bridges cross a clear brook, and tiny lanterns hang from every stalk, all of them dark. In the meadow something huge and warty sits in the sun, and the reeds around it croak with many smaller voices.\nTerrain: The brook is 5 feet deep and swift (DC 10 Strength to swim). A creature shoved on a bridge makes a DC 10 Dexterity save or falls in. The giant mushrooms are the sprites' houses and block movement.\nPlaces the encounter uses (paint the places, never the creatures): Their elder says the frogs were 'called down from the Pool of Old Stones' by the herb-woman, and that Red Cass camps in the mire to the south.\nFeatures: water (a clear swift brook winding through the glade), bridge (rope bridges across the brook), door (the round doors of giant mushroom houses as tall as cottages, their caps painted with round little windows), tree (dark woodland trees seen from above).\nScale: the picture shows an area 225 feet wide and 150 feet tall, 45 by 30 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; diagonal hatching is water; a ladder of lines is a bridge or walkway; a thick black bar across a square is a door; a ring is a tree; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "rows": 30,
+  "size": "2K",
+  "sketch": true,
+  "template": "witchwood-road",
+  "title": "Puffcap Hollow",
+  "total_cost_usd": 0.1012
+}

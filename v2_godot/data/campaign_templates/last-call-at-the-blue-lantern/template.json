@@ -1,0 +1,72 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "last-call-at-the-blue-lantern",
+  "kind": "one-shot",
+  "title": "Last Call at the Blue Lantern",
+  "code": "LCL",
+  "pitch": "The Blue Lantern is the quietest speakeasy in the harbour district, until tonight. A dockhands' quarrel turns into a brawl the moment the party sits down, and somewhere in the crush a hired knife is waiting for the one witness who saw the harbourmaster's ledger burn.",
+  "levels": [2, 2],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "map_style": "strictly overhead like a printed battle map or floor plan, the ceiling removed, walls seen only as their tops; empty of people; hand-inked with bold dark outlines, polished dark wood, deep green velvet, gleaming brass, warm amber lamplight, deep blue shadows",
+  "hooks": [
+    "An old friend asks the party to meet her at the Blue Lantern after midnight: she has 'something that will hang the harbourmaster'.",
+    "The party only wanted a quiet drink; the Lantern's owner pays well to have the fight stopped before the watch arrives."
+  ],
+  "quests": [
+    {"id": "q-witness", "title": "Keep Nella Breathing", "text": "Nella Marsh, a tally clerk, saw the harbourmaster burn the customs ledger. Get her out of the Blue Lantern alive.", "reward": "Nella's copy of the burned pages and 60 gp from the dockworkers' purse"}
+  ],
+  "handouts": [
+    {"id": "h-pages", "title": "Nella's Copied Pages", "text": "Customs ledger, autumn: twelve ships entered as 'empty, in ballast'. Each paid the harbourmaster's private fee of 40 gp. In the margin, in Nella's careful hand: THEY WERE NOT EMPTY. THEY WERE FULL OF PEOPLE."}
+  ],
+  "chapters": [
+    {
+      "title": "Last Call",
+      "summary": "A brawl in a cramped speakeasy hides an assassination attempt.",
+      "milestone": "The characters reach level 3 at the end of the night.",
+      "encounters": [
+        {
+          "title": "The Brawl",
+          "level": 2,
+          "difficulty": "moderate",
+          "map": {"category": "Tavern", "file": "Speakeasy.jpg"},
+          "grid": {"cell_px": 56.786, "origin": [0, 0], "cols": 14, "rows": 10, "image_px": [795, 555]},
+          "walls": {"add_rects": [[0, 0, 2, 9], [11, 0, 11, 9], [3, 0, 10, 0], [12, 3, 13, 5]], "remove": [[11, 7]]},
+          "own_map": {"file": "maps/1.1 The Brawl - 14x11.jpg", "cols": 14, "rows": 11, "walls": {"add_rects": [[0, 0, 11, 0], [13, 0, 13, 9], [0, 1, 0, 9], [4, 1, 9, 1], [11, 1, 11, 1], [6, 2, 9, 2], [11, 3, 11, 6], [0, 10, 13, 10]]}},
+          "features": [
+            {"kind": "stairs", "rects": [[12, 0, 12, 4]], "note": "the narrow stair up to the alley"},
+            {"kind": "door", "cells": [[10, 2]], "note": "the washroom door"},
+            {"kind": "furniture", "rects": [[5, 2, 5, 3], [5, 4, 10, 4]], "note": "the long polished bar with a brass foot rail, shelves of bottles behind it"},
+            {"kind": "furniture", "rects": [[1, 1, 2, 9]], "note": "green velvet booths with little tables along the west wall"},
+            {"kind": "furniture", "rects": [[11, 8, 12, 9]], "note": "the corner booth, green velvet with a little table"},
+            {"kind": "furniture", "cells": [[4, 5], [5, 6], [9, 6], [7, 8]], "note": "small round tables with chairs"},
+            {"kind": "furniture", "rects": [[9, 8, 10, 9]], "note": "the dockhands' card table"},
+            {"kind": "furniture", "rects": [[4, 7, 6, 9]], "note": "a raised bandstand with a grand piano, drums and a double bass"}
+          ],
+          "party_cells": [[7, 5], [8, 5], [9, 5], [6, 5], [10, 5]],
+          "monsters": [
+            {"srd": "tough", "count": 1, "name": "Big Hobb", "token": "Human_Rogue3.png", "positions": [[9, 8]], "by_ruleset": {"srd-5.1": {"srd": "thug"}}},
+            {"srd": "tough", "count": 2, "flex": [1, 3], "name": "Dockhand", "names": ["Sal Two-Knives", "Dunny Grell", "Patch Morrow"], "token": "Bandit.png", "positions": [[10, 8], [9, 9], [10, 9]], "by_ruleset": {"srd-5.1": {"srd": "bandit", "flex": [1, 3]}}},
+            {"srd": "spy", "count": 1, "name": "The Quiet Man", "token": "Human_Rogue2.png", "hidden": true, "positions": [[10, 1]]},
+            {"srd": "commoner", "count": 1, "name": "Nella Marsh", "token": "Halfling_Wizard3.png", "ally": true, "positions": [[12, 9]]}
+          ],
+          "read_aloud": [
+            {"title": "The Blue Lantern", "text": "A narrow stair leads down from the alley to a long room of polished wood and green velvet booths, lit by little brass lamps. A woman in a blue apron polishes glasses behind the bar while a jazz trio plays something slow and sad. At the corner table a knot of dockhands is arguing loudly over a game of cards, and one of them has just put his knife through the deck."}
+          ],
+          "notes": {
+            "tactics": "The dockhands start with fists and bottles (they deal their weapon damage as bludgeoning and try to knock creatures out, not kill them). On the second round the Quiet Man, a spy, slips out of the washroom and goes for Nella Marsh in the corner booth. He fights only if cornered and flees up the stairs as soon as he is hurt.",
+            "terrain": "Booths and round tables are difficult terrain; a creature can vault the bar with a DC 10 Dexterity (Acrobatics) check. Bottles behind the bar make improvised weapons (1d4). The grand piano on the bandstand gives half cover.",
+            "secrets": "The dockhands were paid 5 gp each to start a fight 'when the clerk sits down'. The Quiet Man carries a purse of harbour silver and a note with Nella's description. Nella hides her copied ledger pages inside her hat.",
+            "npcs": "Nella Marsh: nervous, sharp, owes everyone money. Marigold, the owner: wants no blood on her floor and no watchmen in her cellar. Big Hobb: loud, honest, ashamed once he learns what the fight was for.",
+            "development": "If Nella survives she hands over the pages and asks the party to take them to the magistrate. If she dies, the pages are found in her hat. Either way the harbourmaster now knows the party's faces."
+          },
+          "loot": {"coins": {"gp": 22, "sp": 64}, "items": ["Potion of Healing"], "other": "the Quiet Man's purse of harbour silver (30 gp)"},
+          "handouts": ["h-pages"],
+          "quests": ["q-witness"]
+        }
+      ]
+    }
+  ]
+}

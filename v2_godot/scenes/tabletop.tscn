@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://d1tabletop001"]
+
+[ext_resource type="Script" path="res://src/tabletop/tabletop.gd" id="1_tabletop"]
+
+[node name="Tabletop" type="Node2D"]
+script = ExtResource("1_tabletop")

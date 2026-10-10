@@ -1,0 +1,4 @@
+.godot/
+/*.png
+/*.png.import
+__pycache__/

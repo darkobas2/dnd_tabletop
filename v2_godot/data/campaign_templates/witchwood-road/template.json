@@ -1,0 +1,260 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "witchwood-road",
+  "kind": "campaign",
+  "title": "The Witchwood Road",
+  "code": "WWR",
+  "pitch": "The forest road between Hollowell and Brackenridge has gone quiet: wolves walk the verges at dusk, carts vanish, and the travellers who come home cannot remember their own names. The carters' guild pays well for the road reopened — and someone in the wood is collecting names.",
+  "levels": [1, 3],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "map_style": "strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops, trees as round canopies from above; empty of people, animals and birds; hand-inked with bold dark outlines, rich painterly colour, deep pine greens and mossy browns, soft light",
+  "hooks": [
+    "Edda Quill of the Lantern Lodge sends for guards: wolves have been seen on her porch, bold as dogs.",
+    "The Hollowell carters' guild posts a bounty for whoever makes the Witchwood Road safe again.",
+    "A girl from Brackenridge asks the party to find her mother's name, which her mother no longer knows."
+  ],
+  "quests": [
+    {"id": "q-road", "title": "Clear the Witchwood Road", "text": "The carters' guild of Hollowell pays whoever makes the road safe: no wolves at the lodge, no robbers at the oak, no more vanished carts.", "reward": "150 gp from the carters' guild"},
+    {"id": "q-courier", "title": "The Missing Courier", "text": "Tam Fennick left the Lantern Lodge two days ago with a sealed satchel for the guild and never arrived in Hollowell.", "reward": "25 gp from Tam's mother, a Brackenridge baker, and free bread for life"},
+    {"id": "q-names", "title": "Stolen Names", "text": "Four people of Brackenridge cannot remember their own names. Each of them once stopped for tea with a kindly herb-woman in the wood.", "reward": "the thanks of Brackenridge and a Potion of Healing from each family"}
+  ],
+  "handouts": [
+    {"id": "h-letter", "title": "The Courier's Satchel", "text": "Wardens of the Carters' Guild — four of our folk have forgotten their own names, and the wolves walk the road by daylight. We beg the guild to send swords before the first snow closes the pass. Whatever ails us came out of the wood. — Odo Brack, reeve of Brackenridge"},
+    {"id": "h-pell-map", "title": "Pell's Map", "text": "A drawing on birch bark: the brook, a ring of mushrooms, and a dotted line to a pool beside a standing stone. Under the stone, in tiny careful letters: SAY A NAME — BUT NEVER YOUR OWN."},
+    {"id": "h-recipe", "title": "A Page from Mother Hollin's Book", "text": "Long Sleep Tea. Three leaves of mourning-mint, a spoon of heather honey, one name freely given. Steep until the guest yawns. Keep the name in a jar with a good cork: names go stale in the damp."}
+  ],
+  "chapters": [
+    {
+      "title": "The Ridge Road",
+      "summary": "The party guards the Lantern Lodge against a wolf pack and finds out who has been robbing the road.",
+      "milestone": "The characters reach level 2 when this chapter ends.",
+      "encounters": [
+        {
+          "title": "Wolves at the Lantern Lodge",
+          "level": 1,
+          "difficulty": "moderate",
+          "map": {"category": "Tavern", "file": "Festive Lodge - 22x16.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "walls": {"add_rects": [[7, 1, 16, 2], [7, 3, 7, 9], [16, 3, 16, 9], [17, 2, 18, 7], [8, 9, 8, 9], [10, 9, 15, 9]]},
+          "own_map": {"file": "maps/1.1 Wolves at the Lantern Lodge - 23x15.jpg", "cols": 23, "rows": 15, "walls": {"add_rects": [[7, 1, 16, 1], [18, 1, 21, 1], [7, 2, 7, 8], [11, 2, 12, 2], [16, 2, 16, 8], [18, 2, 18, 6], [21, 2, 21, 5], [20, 6, 21, 6], [7, 9, 10, 9], [12, 9, 16, 9], [17, 10, 19, 12]]}},
+          "features": [
+            {"kind": "bridge", "rects": [[5, 2, 6, 9], [5, 10, 16, 11]], "note": "the lodge's wide plank porch, its rail strung with little coloured lights"},
+            {"kind": "stairs", "rects": [[11, 12, 12, 12]], "note": "wooden steps from the porch down to a trampled path in the snow"},
+            {"kind": "door", "cells": [[11, 9]], "note": "the lodge's front door onto the porch"},
+            {"kind": "fire", "rects": [[11, 3, 12, 3]], "note": "the common room's stone hearth under the chimney"},
+            {"kind": "furniture", "rects": [[9, 5, 10, 7], [13, 5, 14, 7]], "note": "long tables and benches in the common room"},
+            {"kind": "door", "cells": [[19, 6]], "note": "the stable door, hanging open"},
+            {"kind": "tree", "rects": [[17, 10, 19, 12]], "note": "a big fir strung with little coloured lights"},
+            {"kind": "tree", "cells": [[6, 0], [13, 0], [18, 0], [22, 1], [2, 2], [22, 4], [0, 5], [2, 8], [22, 9], [0, 11], [22, 13], [4, 14]], "note": "snow-laden pines at the edge of the wood"}
+          ],
+          "party_cells": [[9, 11], [11, 11], [13, 11], [15, 11], [12, 11]],
+          "monsters": [
+            {"srd": "wolf", "count": 1, "name": "Greymuzzle", "token": "Wolf.png", "positions": [[2, 11]]},
+            {"srd": "wolf", "count": 4, "token": "Wolf.png", "flex": [2, 6], "positions": [[20, 9], [3, 12], [21, 11], [4, 8], [8, 13], [14, 13]], "by_ruleset": {"srd-5.1": {"count": 2, "flex": [1, 4]}}}
+          ],
+          "read_aloud": [
+            {"title": "Dusk at the lodge", "text": "Snow sifts from the pines as the Lantern Lodge comes into view, its porch strung with little coloured lights that sway in the wind. Smoke rises from the chimney, but the shutters are barred and the stable door hangs open. Somewhere in the trees a wolf howls, and the rest of the pack answers from much closer."}
+          ],
+          "notes": {
+            "tactics": "The wolves are starving and bold. They circle in pairs, knock a target prone and try to drag it toward the trees. A wolf flees once it is Bloodied, and the whole pack runs when Greymuzzle falls.",
+            "terrain": "Deep snow off the trampled paths is difficult terrain. The porch rail gives half cover, and the decorated fir blocks sight. A burning brand from the hearth thrown at a wolf deals 1d4 fire damage and sends it running for a round.",
+            "secrets": "Greymuzzle wears a collar of braided red thread. A DC 12 Intelligence (Arcana) or Wisdom (Nature) check shows it is a herding charm: someone is driving the pack toward the road.",
+            "npcs": "Edda Quill, the lodge keeper: practical, short-tempered, and in debt to the carters' guild. Two days ago she watched the courier Tam Fennick ride off east with a sealed satchel.",
+            "development": "Edda gives beds, a hot meal and the guild's bounty notice. In the morning she sends the party east to the Fallen Oak, where carts have been going missing."
+          },
+          "loot": {"coins": {"sp": 30}, "items": ["Potion of Healing"], "other": "a braided red-thread collar"},
+          "quests": ["q-road"]
+        },
+        {
+          "title": "The Fallen Oak",
+          "level": 1,
+          "difficulty": "moderate",
+          "map": {"category": "Other", "file": "Bandit Ambush - 22x16.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "own_map": {"file": "maps/1.2 The Fallen Oak - 23x15.jpg", "cols": 23, "rows": 15},
+          "features": [
+            {"kind": "furniture", "cells": [[13, 6]], "rects": [[7, 4, 9, 4], [10, 5, 12, 5]], "note": "the trunk of the great oak fallen across the road, higher than a man's waist, beside its stump"},
+            {"kind": "tree", "rects": [[14, 4, 18, 7]], "note": "the fallen oak's leafy crown sprawled over the road"},
+            {"kind": "rubble", "rects": [[2, 5, 5, 8]], "note": "the earth torn up beside the stump, a crater of raw soil and roots"},
+            {"kind": "furniture", "rects": [[11, 8, 13, 9]], "note": "a carter's wagon slumped on a broken axle below the trunk, its load gone"},
+            {"kind": "tree", "cells": [[9, 0], [13, 0], [1, 1], [6, 1], [16, 1], [20, 1], [22, 4], [1, 10], [7, 10], [17, 10], [21, 11], [3, 12], [13, 12], [0, 13], [7, 13], [10, 13], [16, 14]], "note": "the dark old trees of the Witchwood along both sides of the road, ferns and brush between them"}
+          ],
+          "party_cells": [[19, 7], [20, 7], [19, 8], [20, 8], [21, 7]],
+          "monsters": [
+            {"srd": "tough", "count": 1, "name": "Wick", "token": "HalfElf_Rogue3.png", "hidden": true, "positions": [[12, 4]], "by_ruleset": {"srd-5.1": {"srd": "thug"}}},
+            {"srd": "bandit", "count": 6, "token": "Bandit.png", "flex": [3, 9], "hidden": true, "positions": [[8, 3], [6, 9], [9, 10], [13, 3], [6, 11], [10, 3], [4, 10], [2, 4], [11, 2]], "by_ruleset": {"srd-5.1": {"count": 3, "flex": [1, 6]}}}
+          ],
+          "read_aloud": [
+            {"title": "The blocked road", "text": "A great oak lies across the road, the earth torn up around its stump and its bark still wet with sap. Beside it a carter's wagon slumps on a broken axle, its load already gone. Then the whole wood falls silent at once, as if something in the brush has startled it."}
+          ],
+          "notes": {
+            "tactics": "Wick and his crew hide in the brush and shoot while the party looks over the wagon. Wick covers their retreat and surrenders at 5 hit points or fewer. The bandits scatter when Wick goes down or half of them fall.",
+            "terrain": "The fallen trunk is 4 feet high: crossing it costs 5 extra feet of movement, and it gives half cover. Fern clumps are difficult terrain. The broken wagon gives three-quarters cover.",
+            "secrets": "The oak was felled with axes, not by a storm (DC 10 Wisdom (Survival)). Tam Fennick's torn satchel lies under the wagon with the reeve's letter. A captured bandit admits the crew 'pays the Mother' to keep the wolves away from their camp.",
+            "npcs": "Wick: wiry, missing two fingers, afraid of Red Cass and more afraid of 'the old woman in the wood'. He trades what he knows for his life.",
+            "development": "Wick points east to Puffcap Hollow, where the gang trades with the mushroom folk, and south to Red Cass's camp in the mire."
+          },
+          "loot": {"coins": {"sp": 47, "cp": 120}, "other": "a carter's strongbox with 25 gp of trade silver"},
+          "handouts": ["h-letter"],
+          "quests": ["q-courier"]
+        }
+      ]
+    },
+    {
+      "title": "The Deep Wood",
+      "summary": "The sprite village of Puffcap Hollow has been overrun, and Red Cass holds the courier in her swamp camp.",
+      "milestone": "The characters reach level 3 when this chapter ends.",
+      "encounters": [
+        {
+          "title": "Puffcap Hollow",
+          "level": 2,
+          "difficulty": "moderate",
+          "map": {"category": "Forest", "file": "Mushroom Village - 43x29.jpg"},
+          "grid": {"cell_px": 18.488, "origin": [0, 0], "cols": 43, "rows": 30, "image_px": [795, 555]},
+          "walls": {"add_rects": [[18, 0, 20, 0], [39, 6, 41, 7], [32, 8, 35, 13], [31, 9, 31, 12], [36, 9, 36, 12], [6, 10, 7, 11], [7, 13, 12, 19], [13, 14, 13, 19], [6, 15, 6, 18], [0, 16, 2, 22], [3, 17, 3, 22], [37, 17, 41, 22], [42, 18, 42, 21], [4, 19, 4, 20], [36, 19, 36, 20], [8, 20, 11, 20], [0, 23, 1, 23], [16, 23, 20, 29], [15, 24, 15, 29], [21, 24, 21, 29], [25, 24, 28, 29], [14, 25, 14, 29], [22, 25, 22, 29], [24, 25, 24, 29], [29, 25, 31, 29], [23, 26, 23, 27], [32, 26, 32, 29], [0, 27, 2, 29], [6, 27, 9, 29], [3, 28, 3, 29], [5, 28, 5, 29], [10, 28, 10, 29]], "add": [[40, 8]]},
+          "own_map": {"file": "maps/2.1 Puffcap Hollow - 45x30.jpg", "cols": 45, "rows": 30, "walls": {"add_rects": [[6, 2, 8, 4], [38, 2, 40, 2], [30, 3, 33, 3], [37, 3, 41, 5], [29, 4, 33, 6], [38, 6, 40, 6], [30, 7, 33, 7], [8, 12, 11, 12], [7, 13, 11, 15], [8, 16, 10, 16], [37, 19, 40, 19], [36, 20, 40, 22], [27, 23, 29, 23], [37, 23, 40, 23], [14, 24, 17, 24], [26, 24, 29, 24], [13, 25, 17, 27], [26, 25, 30, 26], [26, 27, 29, 27], [14, 28, 17, 28], [27, 28, 29, 28]]}},
+          "features": [
+            {"kind": "water", "rects": [[18, 0, 20, 1], [18, 2, 21, 2], [19, 5, 22, 6], [20, 7, 23, 7], [21, 8, 25, 8], [22, 9, 27, 9], [23, 10, 30, 10], [24, 11, 33, 11], [26, 12, 33, 12], [36, 12, 44, 15], [28, 13, 33, 14], [28, 15, 29, 17]], "note": "a clear swift brook winding through the glade, reeds along its banks"},
+            {"kind": "bridge", "rects": [[17, 3, 22, 4], [34, 10, 35, 15]], "note": "rope bridges across the brook"},
+            {"kind": "door", "cells": [[7, 5], [39, 7], [31, 8], [12, 14], [38, 18], [28, 22], [15, 23]], "note": "the round doors of giant mushroom houses as tall as cottages, their caps painted with round little windows"},
+            {"kind": "tree", "cells": [[0, 0], [10, 0], [26, 0], [44, 0], [29, 1], [13, 2], [2, 3], [44, 5], [0, 6], [1, 14], [0, 18], [2, 22], [8, 23], [44, 25], [0, 27], [4, 29], [22, 29], [34, 29], [42, 29]], "note": "dark woodland trees seen from above"}
+          ],
+          "party_cells": [[10, 8], [9, 8], [10, 9], [9, 9], [10, 7]],
+          "monsters": [
+            {"srd": "giant-toad", "count": 1, "token": "Frog.png", "positions": [[22, 14]]},
+            {"srd": "giant-frog", "count": 5, "token": "Frog.png", "flex": [2, 8], "positions": [[18, 11], [26, 13], [17, 15], [30, 15], [21, 10], [19, 18], [29, 17], [16, 19]], "by_ruleset": {"srd-5.1": {"count": 2, "flex": [1, 5]}}}
+          ],
+          "read_aloud": [
+            {"title": "The silent village", "text": "The trees open onto a glade of mushrooms as tall as cottages, their caps painted with round little windows. Rope bridges cross a clear brook, and tiny lanterns hang from every stalk, all of them dark. In the meadow something huge and warty sits in the sun, and the reeds around it croak with many smaller voices."}
+          ],
+          "notes": {
+            "tactics": "The giant toad holds the middle of the meadow and swallows whoever it can reach; the frogs leap from the banks to grab stragglers. They are hungry animals: driving the toad into the brook, or feeding it, ends the fight.",
+            "terrain": "The brook is 5 feet deep and swift (DC 10 Strength (Athletics) to swim). A creature shoved on a bridge makes a DC 10 Dexterity save or falls in. The giant mushrooms are the sprites' houses and block movement. The sun-warmed mud mound in the meadow is difficult terrain.",
+            "secrets": "The sprites hide inside the caps. Their elder says the frogs were 'called down from the Pool of Old Stones' by the herb-woman, and that Red Cass camps in the mire to the south.",
+            "npcs": "Pell Thistlewick: a sprite no taller than a hand, formal and fussy. Pell keeps the village's ledger of lost names; it lists four Brackenridge folk who 'forgot themselves'.",
+            "development": "The grateful sprites give Pell's map and two potions, and promise to light the way to the Pool once Red Cass is dealt with."
+          },
+          "loot": {"items": ["Potion of Healing", "Potion of Healing"]},
+          "handouts": ["h-pell-map"],
+          "quests": ["q-names"]
+        },
+        {
+          "title": "Red Cass's Camp",
+          "level": 2,
+          "difficulty": "moderate",
+          "map": {"category": "Road", "file": "Swamp Trail - 44x32.jpg"},
+          "grid": {"cell_px": 18.068, "origin": [0, 0], "cols": 44, "rows": 31, "image_px": [795, 555]},
+          "own_map": {"file": "maps/2.2 Red Cass's Camp - 47x31.jpg", "cols": 47, "rows": 31, "walls": {"add_rects": [[10, 4, 10, 4], [41, 5, 41, 5], [19, 7, 20, 8], [14, 8, 15, 8], [27, 8, 28, 9], [14, 9, 14, 11], [14, 12, 16, 12], [14, 13, 14, 13], [35, 21, 35, 21], [5, 23, 6, 23], [6, 26, 6, 27], [43, 27, 43, 28]]}},
+          "features": [
+            {"kind": "water", "rects": [[0, 0, 46, 3], [0, 4, 9, 4], [11, 4, 46, 4], [0, 5, 18, 5], [29, 5, 40, 5], [42, 5, 46, 5], [0, 6, 15, 6], [31, 6, 46, 6], [0, 7, 13, 7], [32, 7, 46, 8], [0, 8, 12, 15], [33, 9, 46, 11], [33, 14, 46, 15], [0, 16, 13, 16], [32, 16, 46, 16], [0, 17, 14, 17], [31, 17, 46, 17], [0, 18, 15, 18], [30, 18, 46, 18], [0, 19, 16, 19], [29, 19, 46, 19], [0, 20, 18, 20], [27, 20, 46, 20], [0, 21, 34, 21], [36, 21, 46, 21], [0, 22, 46, 22], [0, 23, 4, 23], [7, 23, 46, 23], [0, 24, 46, 25], [0, 26, 5, 27], [7, 26, 46, 26], [7, 27, 42, 27], [44, 27, 46, 28], [0, 28, 42, 28], [0, 29, 46, 30]], "note": "shallow grey-green mire water with reeds and lily pads"},
+            {"kind": "bridge", "rects": [[33, 12, 46, 13]], "note": "a trail of half-sunk planks across the mire"},
+            {"kind": "rubble", "rects": [[15, 9, 18, 12]], "note": "the rubble inside the collapsed hut's last walls"},
+            {"kind": "furniture", "rects": [[19, 7, 20, 8]], "note": "a lean-to of old planks"},
+            {"kind": "tree", "rects": [[27, 8, 28, 9]], "note": "a hollow stump as wide as a well, smoke curling out of it"},
+            {"kind": "furniture", "cells": [[21, 11], [23, 12], [24, 13], [22, 14], [20, 16]], "rects": [[20, 13, 21, 13]], "note": "crates and sacks of stolen cargo"},
+            {"kind": "bridge", "rects": [[13, 16, 17, 19]], "note": "a collapsed plank platform sliding into the mire"},
+            {"kind": "bridge", "rects": [[27, 18, 29, 21]], "note": "planks laid down into the mire"},
+            {"kind": "tree", "cells": [[10, 4], [41, 5], [35, 21], [6, 23], [6, 26], [43, 27]], "note": "dead trees rising from the mire"}
+          ],
+          "party_cells": [[37, 12], [38, 12], [37, 13], [38, 13], [36, 12]],
+          "monsters": [
+            {"srd": "bandit-captain", "count": 1, "name": "Red Cass", "token": "HalfElf_Barbarian2.png", "positions": [[22, 12]]},
+            {"srd": "bandit", "count": 4, "token": "Bandit.png", "flex": [0, 8], "optional": true, "positions": [[20, 11], [25, 12], [18, 9], [26, 10], [17, 8], [20, 15], [24, 9], [28, 11]], "by_ruleset": {"srd-5.1": {"count": 1, "flex": [0, 4]}}}
+          ],
+          "read_aloud": [
+            {"title": "The hummock", "text": "A trail of half-sunk planks leads across the mire to a hummock of solid ground. Someone has built a lean-to from the bones of an old hut, and a hollow stump as wide as a well smokes like a chimney. A woman in a fox-red coat sits on a crate in the middle of it all, sharpening a sabre and watching you come."}
+          ],
+          "notes": {
+            "tactics": "Red Cass talks first and offers a share of the road tolls to 'reasonable folk'. Refused, she fights and parries the heaviest blows, with whatever crew she has beside her. She surrenders when Bloodied once she stands alone.",
+            "terrain": "The grey-green water around the hummock is 3 feet deep, difficult terrain, and full of leeches. The plank trail is safe footing. The collapsed hut gives three-quarters cover.",
+            "secrets": "Tam Fennick is tied up inside the smoking stump, hungry but alive. Cass's coat pocket holds a sprig of mint tied with red thread: Mother Hollin's token for the bandits' 'toll'.",
+            "npcs": "Red Cass: once a guild carter who turned to robbery after the guild cheated her; proud, quick, and true to her word. Tam Fennick: young and talkative; he remembers a cottage 'past the pool with the singing stone'.",
+            "development": "Spared, Cass warns them: 'Drink nothing the old woman offers.' Tam's directions and Pell's map lead on to the Pool of Old Stones."
+          },
+          "loot": {"coins": {"gp": 38, "sp": 160}, "items": ["Boots of Elvenkind"]},
+          "quests": ["q-courier"]
+        }
+      ]
+    },
+    {
+      "title": "The Witch's Garden",
+      "summary": "Past an enchanted pool the party finds the cottage of Mother Hollin, the green hag who drinks travellers' names.",
+      "milestone": "The characters reach level 4 when the campaign ends.",
+      "encounters": [
+        {
+          "title": "The Pool of Old Stones",
+          "level": 3,
+          "difficulty": "moderate",
+          "map": {"category": "Swamp", "file": "Hidden Pool - 16x22.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "own_map": {"file": "maps/3.1 The Pool of Old Stones - 23x15.jpg", "cols": 23, "rows": 15, "walls": {"add_rects": [[4, 0, 17, 0], [6, 1, 14, 1], [4, 2, 4, 2], [9, 2, 9, 2], [15, 2, 17, 2], [7, 3, 8, 3], [15, 3, 16, 3], [21, 3, 21, 3], [0, 5, 2, 5], [5, 5, 5, 5], [17, 6, 17, 6], [17, 8, 17, 9], [6, 10, 6, 10], [7, 11, 7, 11], [5, 12, 5, 12], [9, 12, 9, 12], [14, 12, 14, 12], [17, 12, 17, 12], [20, 13, 21, 14]]}},
+          "features": [
+            {"kind": "water", "cells": [[13, 7]], "rects": [[9, 3, 14, 3], [7, 4, 16, 4], [6, 5, 16, 6], [9, 7, 10, 7], [6, 8, 8, 8], [11, 8, 12, 8], [14, 8, 16, 8], [6, 9, 16, 9], [7, 10, 15, 10], [8, 11, 15, 11], [10, 12, 13, 12]], "note": "a still green pool ringed with lilies and reeds, the waterfall spilling into it from the cliff at the north"},
+            {"kind": "pillar", "cells": [[13, 8]], "rects": [[6, 7, 8, 7], [11, 7, 12, 7], [14, 7, 16, 7], [9, 8, 10, 8]], "note": "flat stepping stones crossing the pool like a broken bridge"},
+            {"kind": "pillar", "cells": [[15, 2]], "note": "a leaning stone slab carved with runes that glow the green of new leaves"},
+            {"kind": "tree", "cells": [[22, 0], [2, 2], [19, 2], [20, 5], [1, 9], [3, 10], [22, 10], [19, 11], [3, 14], [13, 14], [16, 14]], "note": "mossy trees seen from above"}
+          ],
+          "party_cells": [[5, 7], [5, 8], [4, 8], [4, 7], [5, 9]],
+          "monsters": [
+            {"srd": "will-o-wisp", "count": 1, "name": "Linnet's Light", "token": "tokens/linnet-s-light.png", "positions": [[11, 9]]},
+            {"srd": "swarm-of-insects", "count": 2, "flex": [1, 4], "name": "Midge Swarm", "token": "tokens/midge-swarm.png", "positions": [[17, 5], [16, 10], [6, 4], [6, 11]]}
+          ],
+          "read_aloud": [
+            {"title": "The singing stone", "text": "A waterfall spills into a still green pool ringed with lilies and mossy boulders. Flat stones cross the water like a broken bridge, and on the far bank a leaning slab carved with runes glows the colour of new leaves. A pale light bobs above the water, and the air fills with a thin, hungry whine."}
+          ],
+          "notes": {
+            "tactics": "The will-o'-wisp lures characters onto the stepping stones and strikes whoever falls into the pool, turning invisible between attacks. The midge swarms rise from the reeds and smother spellcasters first.",
+            "terrain": "The pool is 10 feet deep. The stepping stones are slick: a creature that dashes across makes a DC 10 Dexterity (Acrobatics) check or slips into the water. Lily pads cannot hold a Medium creature. The rune-stone sheds dim green light out to 20 feet.",
+            "secrets": "Speaking any true name to the rune-stone opens the hidden path to the witch's garden. The wisp is all that is left of Linnet, Mother Hollin's last apprentice: calling her by name makes it hesitate for a round.",
+            "development": "Beyond the stone a misty path climbs to a hillside garden that smells of mint."
+          },
+          "loot": {"coins": {"gp": 12}, "items": ["Potion of Water Breathing"], "other": "Linnet's silver hair-comb (10 gp)"}
+        },
+        {
+          "title": "Mother Hollin's Garden",
+          "level": 3,
+          "difficulty": "high",
+          "map": {"category": "Forest", "file": "Witchs Herbgarden - 32x22.jpg"},
+          "grid": {"cell_px": 24.844, "origin": [0, 0], "cols": 32, "rows": 22, "image_px": [795, 555]},
+          "walls": {"suggest": true, "remove": [[22, 11], [23, 11]]},
+          "own_map": {"file": "maps/3.2 Mother Hollin's Garden - 33x22.jpg", "cols": 33, "rows": 22, "walls": {"add_rects": [[21, 10, 22, 10], [24, 10, 30, 10], [21, 11, 21, 13], [30, 11, 30, 17], [21, 16, 21, 17], [21, 18, 30, 18]]}},
+          "features": [
+            {"kind": "door", "cells": [[23, 10]], "note": "the cottage's open front door, warm light spilling out"},
+            {"kind": "door", "rects": [[21, 14, 21, 15]], "note": "a side door onto a flagstone path"},
+            {"kind": "fire", "cells": [[29, 14]], "note": "the hearth with a bubbling cauldron"},
+            {"kind": "furniture", "rects": [[24, 11, 28, 11]], "note": "kitchen shelves crowded with stoppered jars"},
+            {"kind": "furniture", "rects": [[24, 14, 26, 15]], "note": "a kitchen table with an open recipe book"},
+            {"kind": "pit", "rects": [[18, 5, 20, 6]], "note": "a round stone well"},
+            {"kind": "furniture", "rects": [[12, 8, 14, 11], [16, 8, 17, 11], [12, 13, 14, 16], [16, 13, 17, 16]], "note": "neat garden beds of mint and nightshade"},
+            {"kind": "pillar", "cells": [[14, 18]], "note": "a scarecrow with a carved turnip for a face"},
+            {"kind": "furniture", "rects": [[10, 11, 10, 13]], "note": "a rough log bench"},
+            {"kind": "tree", "cells": [[10, 5]], "note": "a great gnarled old oak at the garden's edge"},
+            {"kind": "tree", "cells": [[0, 0], [6, 0], [13, 0], [24, 0], [32, 0], [3, 1], [19, 1], [28, 1], [32, 5], [31, 8], [0, 15], [1, 19], [9, 20], [5, 21], [18, 21], [32, 21]], "note": "dark old trees of the deep wood around the garden"}
+          ],
+          "party_cells": [[11, 8], [10, 8], [11, 9], [10, 7], [11, 7]],
+          "monsters": [
+            {"srd": "green-hag", "count": 1, "name": "Mother Hollin", "token": "Commoner.png", "positions": [[23, 9]]},
+            {"srd": "awakened-tree", "count": 1, "name": "Old Scarecrow Oak", "token": "tokens/old-scarecrow-oak.png", "hidden": true, "positions": [[9, 4]]},
+            {"srd": "awakened-shrub", "count": 0, "token": "tokens/awakened-shrub.png", "flex": [0, 2], "positions": [[14, 8], [11, 10]]}
+          ],
+          "read_aloud": [
+            {"title": "Tea is ready", "text": "The garden is far too tidy for the deep wood: neat beds of mint and nightshade, a stone well, a scarecrow with a carved turnip for a face. Beyond it stands a crooked cottage with every window lit and a cauldron bubbling on the hearth. An old woman in an apron waves from the doorway and calls you in for tea."}
+          ],
+          "notes": {
+            "tactics": "Mother Hollin keeps up the kindly-granny act while the awakened tree shuffles in behind the party. She hides behind illusions and turns invisible when hurt. When Bloodied she offers to 'give back a name' for her life, and lies.",
+            "terrain": "Herb beds are difficult terrain and the well is 30 feet deep. Inside, the shelves are crowded with jars: whenever an attack against Hollin misses, roll a d6; on a 1 a jar breaks and a stolen name escapes as a sigh.",
+            "secrets": "The stolen names sit in thirteen stoppered jars on the kitchen shelf. Opening them all gives every victim back their name. Her recipe book lies open on the table by the hearth.",
+            "npcs": "Mother Hollin: a green hag, pleasant, motherly and cruel; she thinks of travellers as a crop.",
+            "development": "With Hollin gone and the jars opened, Brackenridge remembers itself, the guild pays its bounty, and the wolves go back to hunting deer."
+          },
+          "loot": {"coins": {"gp": 120, "sp": 300}, "items": ["Cloak of Protection", "Potion of Healing", "Spell Scroll (Lesser Restoration)"]},
+          "handouts": ["h-recipe"],
+          "quests": ["q-names", "q-road"]
+        }
+      ]
+    }
+  ]
+}

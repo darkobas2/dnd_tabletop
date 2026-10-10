@@ -1,0 +1,53 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:20:02Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:50:48Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T01:50:49Z",
+  "encounter": "1.1",
+  "file": "maps/1.1 Wolves at the Lantern Lodge - 23x15.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/1.1 Wolves at the Lantern Lodge - 23x15.jpg",
+    "rows": 15
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops, trees as round canopies from above; empty of people, animals and birds; hand-inked with bold dark outlines, rich painterly colour, deep pine greens and mossy browns, soft light.\nScene: Wolves at the Lantern Lodge. Snow sifts from the pines as the Lantern Lodge comes into view, its porch strung with little coloured lights that sway in the wind. Smoke rises from the chimney, but the shutters are barred and the stable door hangs open. Somewhere in the trees a wolf howls, and the rest of the pack answers from much closer.\nTerrain: Deep snow off the trampled paths is difficult terrain. The porch rail gives half cover, and the decorated fir blocks sight. A porch lantern thrown at a wolf deals 1d4 fire damage and sends it running for a round.\nPlaces the encounter uses (paint the places, never the creatures): They circle in pairs, knock a target prone and try to drag it toward the trees. A DC 12 Intelligence or Wisdom check shows it is a herding charm: someone is driving the pack toward the road.\nFeatures: bridge (the lodge's wide plank porch along its front, its rail strung with little coloured lights and lanterns), stairs (wooden steps from the porch down to a trampled path in the snow), door (the lodge's front door onto the porch), fire (the common room's stone hearth under the chimney), furniture (long tables and benches in the common room), door (the stable door, hanging open), tree (a big fir seen from above, its branches strung with little coloured lights), tree (snow-laden pines seen from above at the edge of the wood).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; a ladder of lines is a bridge or walkway; parallel lines are stairs; a thick black bar across a square is a door; a filled triangle is a fire or brazier; an outlined box is furniture (tables, beds, crates); a ring is a tree; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "rows": 15,
+  "size": "2K",
+  "sketch": true,
+  "template": "witchwood-road",
+  "title": "Wolves at the Lantern Lodge",
+  "total_cost_usd": 0.2026
+}

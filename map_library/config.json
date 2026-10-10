@@ -16,7 +16,15 @@
             "w": 20,
             "h": 20,
             "scale": 1.47,
-            "scan_data": {}
+            "scan_data": {},
+            "living": {
+                "enabled": false,
+                "weather": "snow",
+                "intensity": 0.86,
+                "glow": 2.0,
+                "clouds": 0.49,
+                "wind": 0.97
+            }
         },
         "Meadow Picnic - 16x22.jpg": {
             "w": 16,
@@ -28,7 +36,10 @@
             "w": 44,
             "h": 16,
             "scale": 1.0,
-            "scan_data": {}
+            "scan_data": {},
+            "living": {
+                "enabled": true
+            }
         },
         "Mushroom Village Interiors.jpg": {
             "w": 20,
@@ -76,7 +87,11 @@
             "w": 22,
             "h": 16,
             "scale": 1.0,
-            "scan_data": {}
+            "scan_data": {},
+            "living": {
+                "enabled": true,
+                "weather": "ash"
+            }
         },
         "Power Core - 32x44.jpg": {
             "w": 32,
@@ -263,6 +278,56 @@
             "h": 23,
             "scale": 1.0,
             "scan_data": {}
+        },
+        "Tournament Ring.jpg": {
+            "w": 20,
+            "h": 14,
+            "scale": 1.0,
+            "scan_data": {}
+        },
+        "Ship Graveyard.jpg": {
+            "w": 20,
+            "h": 14,
+            "scale": 1.0,
+            "scan_data": {},
+            "living": {
+                "enabled": false
+            }
+        },
+        "Church of Bones.jpg": {
+            "w": 20,
+            "h": 14,
+            "scale": 1.0,
+            "scan_data": {}
+        },
+        "Choked Courtyard.jpg": {
+            "w": 20,
+            "h": 14,
+            "scale": 1.0,
+            "scan_data": {},
+            "living": {
+                "enabled": true,
+                "weather": "ash",
+                "fireflies": true,
+                "embers": true,
+                "lights": true,
+                "weather_density": 0.78
+            }
+        },
+        "Choked Courtyard (animated).mp4": {
+            "w": 20,
+            "h": 14,
+            "scale": 1.0,
+            "scan_data": {}
+        },
+        "Fighting Pit.jpg": {
+            "w": 20,
+            "h": 20,
+            "scale": 1.0,
+            "scan_data": {},
+            "living": {
+                "enabled": true
+            }
         }
     },
     "tokens": {
@@ -294,6 +359,30 @@
             "count": 1,
             "size": 100,
             "name": "Cultist",
+            "hp": 10,
+            "ac": 10,
+            "is_player": false
+        },
+        "Bandit.png": {
+            "count": 1,
+            "size": 100,
+            "name": "Bandit",
+            "hp": 10,
+            "ac": 10,
+            "is_player": false
+        },
+        "Dragon_Red.png": {
+            "count": 1,
+            "size": 100,
+            "name": "Dragon Red",
+            "hp": 10,
+            "ac": 10,
+            "is_player": false
+        },
+        "Griffon.png": {
+            "count": 1,
+            "size": 100,
+            "name": "Griffon",
             "hp": 10,
             "ac": 10,
             "is_player": false
@@ -343,6 +432,24 @@
             "hp": 20,
             "ac": 12,
             "size": 149,
+            "familiar": ""
+        },
+        "Dragonborn_Warlock.png": {
+            "enabled": true,
+            "name": "Dragonborn Warlock",
+            "level": 1,
+            "hp": 20,
+            "ac": 12,
+            "size": 100,
+            "familiar": ""
+        },
+        "pc_barnaby_quickfold_f01b.png": {
+            "enabled": true,
+            "name": "John Marlin",
+            "level": 2,
+            "hp": 17,
+            "ac": 13,
+            "size": 100,
             "familiar": ""
         }
     },

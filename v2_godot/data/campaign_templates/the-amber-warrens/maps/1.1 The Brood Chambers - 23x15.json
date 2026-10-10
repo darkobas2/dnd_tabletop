@@ -1,0 +1,59 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:50:25Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:51:15Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1012,
+  "created": "2026-10-04T01:50:26Z",
+  "encounter": "1.1",
+  "file": "maps/1.1 The Brood Chambers - 23x15.jpg",
+  "grid_lines": "matches",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/1.1 The Brood Chambers - 23x15.jpg",
+    "rows": 15
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a burrowed warren in dark brown rock: smooth, rounded tunnel walls chewed through stone, clusters of glowing honey-amber crystal, warm orange light pooling against deep black shadow; every place empty of people, bodies and animals.\nScene: The Brood Chambers. The mine tunnel breaks into a warren of smooth, round passages, as if something had chewed through the rock. Clusters of amber the size of pumpkins glow in the walls, each with a dark shape curled inside. The floor trembles faintly under your boots, and from somewhere ahead comes a dry clicking, like many legs on stone.\nTerrain: The passages are 10 to 15 feet wide; amber clusters are difficult terrain. The pool in the south-west is 8 feet deep and freezing. Breaking an egg cluster draws every creature in the warren toward the noise.\nPlaces the encounter uses (paint the places, never the creatures): The centipedes swarm out of side tunnels to bite and fall back. The Burrower, an ankheg, tunnels under the party and bursts up beneath whoever stands still the longest. The Brood Mother, a larger ankheg, guards the egg chamber in the north-west and sprays acid at anyone who touches her eggs. Tom the miner is alive in a hollow behind the pool, with a broken leg. The ankhegs came up through an old dwarven tunnel in the brood chamber's back wall; collapsing it stops more coming.\nFeatures: water (the freezing pool), rubble (clusters of glowing amber eggs).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; diagonal hatching is water; scattered specks are rubble; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "cells": "19-21 × 1-3, 19-22 × 6-8",
+      "what": "giant centipedes on the tunnel floor, painted over with the floor around them"
+    }
+  ],
+  "rows": 15,
+  "size": "2K",
+  "sketch": true,
+  "template": "the-amber-warrens",
+  "title": "The Brood Chambers",
+  "total_cost_usd": 0.2024
+}

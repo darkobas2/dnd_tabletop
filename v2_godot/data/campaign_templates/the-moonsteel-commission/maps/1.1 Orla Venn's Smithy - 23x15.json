@@ -1,0 +1,344 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T02:05:58Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T02:07:34Z",
+      "billed": "yes",
+      "cost_usd": 0.1011,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T02:05:58Z",
+  "encounter": "1.1",
+  "file": "maps/1.1 Orla Venn's Smithy - 23x15.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/1.1 Orla Venn's Smithy - 23x15.jpg",
+    "rows": 15,
+    "walls": {
+      "add_rects": [
+        [
+          1,
+          0,
+          20,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          13,
+          1,
+          13,
+          1
+        ],
+        [
+          20,
+          1,
+          20,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          13,
+          2,
+          13,
+          2
+        ],
+        [
+          20,
+          2,
+          20,
+          2
+        ],
+        [
+          13,
+          3,
+          13,
+          3
+        ],
+        [
+          20,
+          3,
+          20,
+          3
+        ],
+        [
+          1,
+          4,
+          1,
+          4
+        ],
+        [
+          20,
+          4,
+          20,
+          4
+        ],
+        [
+          1,
+          5,
+          1,
+          5
+        ],
+        [
+          13,
+          5,
+          13,
+          5
+        ],
+        [
+          20,
+          5,
+          20,
+          5
+        ],
+        [
+          1,
+          6,
+          1,
+          6
+        ],
+        [
+          13,
+          6,
+          13,
+          6
+        ],
+        [
+          20,
+          6,
+          20,
+          6
+        ],
+        [
+          1,
+          7,
+          3,
+          7
+        ],
+        [
+          5,
+          7,
+          9,
+          7
+        ],
+        [
+          11,
+          7,
+          13,
+          7
+        ],
+        [
+          20,
+          7,
+          20,
+          7
+        ],
+        [
+          1,
+          8,
+          1,
+          8
+        ],
+        [
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          13,
+          8,
+          13,
+          8
+        ],
+        [
+          20,
+          8,
+          20,
+          8
+        ],
+        [
+          1,
+          9,
+          1,
+          9
+        ],
+        [
+          7,
+          9,
+          7,
+          9
+        ],
+        [
+          13,
+          9,
+          15,
+          9
+        ],
+        [
+          17,
+          9,
+          20,
+          9
+        ],
+        [
+          1,
+          10,
+          1,
+          10
+        ],
+        [
+          7,
+          10,
+          7,
+          10
+        ],
+        [
+          13,
+          10,
+          13,
+          10
+        ],
+        [
+          20,
+          10,
+          20,
+          10
+        ],
+        [
+          1,
+          11,
+          1,
+          11
+        ],
+        [
+          7,
+          11,
+          7,
+          11
+        ],
+        [
+          13,
+          11,
+          13,
+          11
+        ],
+        [
+          20,
+          11,
+          20,
+          11
+        ],
+        [
+          1,
+          12,
+          1,
+          12
+        ],
+        [
+          7,
+          12,
+          7,
+          12
+        ],
+        [
+          13,
+          12,
+          13,
+          12
+        ],
+        [
+          20,
+          12,
+          20,
+          12
+        ],
+        [
+          1,
+          13,
+          1,
+          13
+        ],
+        [
+          7,
+          13,
+          7,
+          13
+        ],
+        [
+          13,
+          13,
+          13,
+          13
+        ],
+        [
+          20,
+          13,
+          20,
+          13
+        ],
+        [
+          1,
+          14,
+          7,
+          14
+        ],
+        [
+          13,
+          14,
+          20,
+          14
+        ]
+      ]
+    }
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a craftsmen's quarter at night: timber floors, plaster, brick and iron, cool blue moonlight in the dark rooms and warm orange light from lanterns and the forge; hand-painted with bold, clear shapes and crisp detail; empty of any figure or animal.\nScene: Orla Venn's Smithy. Orla Venn's smithy squats at the end of Hammer Lane, its shop shutters closed but light still glowing red under the forge door. Through a gap in the shutters you see racks of swords and a suit of polished armour standing guard by the counter. Somewhere inside a dog yawns, and a lantern moves slowly past the windows.\nTerrain: The shop is crowded with display tables and weapon racks. The forge room is lit by the fire; everything else is dark. The forge itself deals 3d6 fire damage to anyone shoved into it. The suit of display armour by the counter is just armour, though nobody else knows that.\nPlaces the encounter uses (paint the places, never the creatures): The blade hangs on the forge room's north wall wrapped in blue cloth.\nFeatures: door (the shuttered shop front and its door onto Hammer Lane), door (inner doors), door (the back door from the yard), fire (the forge, glowing red), furniture (the anvil), furniture (racks of swords and axes), furniture (the shop counter, with a suit of polished display armour beside it), furniture (display tables), furniture (crates, barrels and sacks of coal in the stores), furniture (the strongbox in the back room), stairs (the stair up to Orla's rooms), furniture (a handcart and water barrels in the yard).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; a thick black bar across a square is a door; a filled triangle is a fire or brazier; an outlined box is furniture (tables, beds, crates); parallel lines are stairs; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "what": "the flat black wall slabs repainted as timber walls, the black band over the floor along the south wall as floor and the four fire symbols on the forge chimney as brick (no paid call; same size and grid)"
+    }
+  ],
+  "rows": 15,
+  "size": "2K",
+  "sketch": true,
+  "template": "the-moonsteel-commission",
+  "title": "Orla Venn's Smithy",
+  "total_cost_usd": 0.2024
+}

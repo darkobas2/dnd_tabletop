@@ -1,0 +1,53 @@
+{
+  "aspect": "4:3",
+  "calls": [
+    {
+      "aspect": "4:3",
+      "at": "2026-10-04T01:20:22Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "4:3",
+      "at": "2026-10-04T01:23:17Z",
+      "billed": "yes",
+      "cost_usd": 0.101,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 105.409,
+  "cols": 22,
+  "cost_usd": 0.101,
+  "created": "2026-10-04T01:23:17Z",
+  "encounter": "1.1",
+  "file": "maps/1.1 The Jaguar Stair - 22x17.jpg",
+  "grid_lines": "differs",
+  "image_px": [
+    2319,
+    1792
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 22,
+    "file": "maps/1.1 The Jaguar Stair - 22x17.jpg",
+    "rows": 17
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; the ruins of an ancient rainforest city and the tombs beneath it: carved green stone with jade inlay, old bones, roots, moss and creepers; deep green shadow lit by warm torchlight; hand-painted with bold, clear shapes and rich colour; empty of any figure or animal.\nScene: The Jaguar Stair. The jungle opens onto a wall of carved green stone, half swallowed by roots. A great jaguar's head glares down from the top of a wide stair, its eyes set with stones that glow a faint pink. Below it a round calendar stone turns, very slowly, with a sound like grinding teeth.\nTerrain: The stair is 15 feet high: the platform gives the defenders the high ground. The jungle at the edges is difficult terrain. Climbing the carved face (DC 12 Strength) avoids the stair.\nPlaces the encounter uses (paint the places, never the creatures): Pressing the jaguar's tongue opens the stair down to the Bone Pit.\nFeatures: stairs (the wide stair up the carved face to the platform, 15 feet high), rubble (paved courtyards on both sides of the stair, strewn with fallen carvings), tree (rainforest trees and roots at the edges).\nScale: the picture shows an area 110 feet wide and 85 feet tall, 22 by 17 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.",
+  "rows": 17,
+  "size": "2K",
+  "sketch": false,
+  "template": "bones-of-xibalba",
+  "title": "The Jaguar Stair",
+  "total_cost_usd": 0.2022
+}

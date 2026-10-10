@@ -1,0 +1,36 @@
+{
+  "calls": [
+    {
+      "aspect": "1:1",
+      "at": "2026-10-04T01:54:22Z",
+      "billed": "yes",
+      "cost_usd": 0.0672,
+      "error": "",
+      "estimate_usd": 0.07,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "1K"
+    }
+  ],
+  "cost_usd": 0.0672,
+  "created": "2026-10-04T01:54:23Z",
+  "creature": "Giant Centipede",
+  "encounter": "1.1",
+  "file": "tokens/giant-centipede.png",
+  "image_px": [
+    512,
+    512
+  ],
+  "model": "gemini-3.1-flash-image",
+  "monster": "giant-centipede",
+  "prompt": "Create a round token for a virtual tabletop: a hand-painted fantasy figure with bold, readable shapes, seen from above at a slight angle.\nSubject: Giant Centipede, a small beast (Giant Centipede). One creature only, centred, filling the circle.\nThe token is a circle touching the picture's edges, with a thin dark rim; outside the circle a plain flat white background.\nNo text, letters, numbers, labels, signatures or watermarks.",
+  "retouched": [
+    {
+      "what": "cut again to the painted coin inside its dark rim (the picture's white margin had stayed inside the circle), rounded with TemplateArt.round_token"
+    }
+  ],
+  "size": "1K",
+  "template": "the-amber-warrens",
+  "total_cost_usd": 0.0672
+}

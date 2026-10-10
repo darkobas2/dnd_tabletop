@@ -1,0 +1,564 @@
+{
+  "format": "v2-pregens/1",
+  "characters": [
+    {
+      "id": "odvar-deepdelve",
+      "name": "Odvar Deepdelve",
+      "sprite": "Dwarf_Fighter.png",
+      "backstory": "A bald, scarred dwarf with a charcoal-grey beard and an old pick-scar crossed on his brow, in battered red-and-brown plate.\n\nYou run the night crew at the Stonebrook mine, and it was your crew that broke into the amber warren. A note chalked on the tunnel wall says Tom went down the hole by the pool while its writer went back up for rope, and nobody has seen Tom since. The mine boss is offering 200 gp to clear the warren, and you would go for nothing.\n\nTrait: Knocks on stone before he trusts it, and on people too.\nIdeal: Nobody gets left down the hole. Not Tom, not a mule, not anybody.\nBond: Tom is on my crew, and the chalk note on the wall says he went down the hole by the pool. I'm bringing him up.\nFlaw: I won't admit a tunnel is too dangerous until it has already fallen on me.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dwarf",
+          "background": "soldier",
+          "background_increases": {
+            "STR": 1,
+            "CON": 2
+          },
+          "class": "fighter",
+          "subclass": "champion",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 10,
+            "CON": 14,
+            "INT": 12,
+            "WIS": 13,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "history",
+                "perception"
+              ],
+              "weapon_mastery": [
+                "war-pick",
+                "warhammer",
+                "shortbow"
+              ],
+              "fighting_style": "defense"
+            },
+            "3": {
+              "subclass": "champion"
+            }
+          },
+          "armor": "chain-mail",
+          "shield": true,
+          "hp": 34,
+          "ac": 19,
+          "equipment": "Fighter kit C (155 GP): Chain Mail, Shield, War Pick, Warhammer, Dungeoneer's Pack, 38 GP left. Soldier kit A: Spear, Shortbow, 20 Arrows, Quiver, Gaming Set (dice), Healer's Kit, Traveler's Clothes, 14 GP. Total 52 GP."
+        },
+        "srd-5.1": {
+          "species": "dwarf",
+          "lineage": "hill-dwarf",
+          "background": "acolyte",
+          "class": "fighter",
+          "subclass": "champion",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 10,
+            "CON": 14,
+            "INT": 12,
+            "WIS": 13,
+            "CHA": 8
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "perception"
+              ],
+              "fighting_style": "defense"
+            },
+            "3": {
+              "subclass": "champion"
+            }
+          },
+          "armor": "chain-mail",
+          "shield": true,
+          "hp": 34,
+          "ac": 19,
+          "equipment": "Chain mail, war pick and shield, light crossbow with 20 bolts, dungeoneer's pack. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "linden-burrowes",
+      "name": "Linden Burrowes",
+      "sprite": "Halfling_Cleric.png",
+      "backstory": "A round-faced halfling with a cloud of purple curls under a gold headband, eyes usually closed in prayer, pockets full of bandages.\n\nYou keep the little hearth-shrine in Stonebrook and patch up whatever the mine breaks. Since the miners broke into the amber tunnels the mules are gone, your old mule Turnip with them, and the village is one bad night from a riot. Someone has to go down and bring back answers, and Tom too: the chalk note in the tunnel says he went down the hole by the pool.\n\nTrait: Prays out loud for everyone, including enemies, and means it.\nIdeal: Hearth and healing. A village is only as safe as its least-loved miner.\nBond: My mule Turnip went missing with the rest. I've told the whole village I'm not grieving. I am.\nFlaw: I'll stop in the middle of danger to tend anyone who is hurt, wise or not.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "halfling",
+          "background": "acolyte",
+          "background_increases": {
+            "WIS": 2,
+            "CHA": 1
+          },
+          "class": "cleric",
+          "subclass": "life-domain",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 15,
+            "INT": 10,
+            "WIS": 14,
+            "CHA": 12
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "medicine",
+                "persuasion"
+              ],
+              "cleric-divine-order": "thaumaturge"
+            },
+            "3": {
+              "subclass": "life-domain"
+            }
+          },
+          "spells": {
+            "cleric": {
+              "cantrips": [
+                "guidance",
+                "sacred-flame",
+                "light",
+                "thaumaturgy"
+              ],
+              "prepared": [
+                "healing-word",
+                "guiding-bolt",
+                "shield-of-faith",
+                "command",
+                "spiritual-weapon",
+                "prayer-of-healing"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "spare-the-dying",
+                "resistance"
+              ],
+              "prepared": [
+                "sanctuary"
+              ],
+              "list": "cleric",
+              "ability": "WIS"
+            }
+          },
+          "armor": "chain-shirt",
+          "shield": true,
+          "hp": 24,
+          "ac": 16,
+          "equipment": "Cleric kit A: Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack, 7 GP. Acolyte kit A: Calligrapher's Supplies, Book (hearth prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP. Total 15 GP."
+        },
+        "srd-5.1": {
+          "species": "halfling",
+          "lineage": "lightfoot-halfling",
+          "background": "acolyte",
+          "class": "cleric",
+          "subclass": "life-domain",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 10,
+            "WIS": 15,
+            "CHA": 12
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "medicine",
+                "persuasion"
+              ],
+              "subclass": "life-domain"
+            }
+          },
+          "spells": {
+            "cleric": {
+              "cantrips": [
+                "guidance",
+                "sacred-flame",
+                "light"
+              ],
+              "prepared": [
+                "healing-word",
+                "guiding-bolt",
+                "shield-of-faith",
+                "sanctuary",
+                "prayer-of-healing"
+              ]
+            }
+          },
+          "armor": "scale-mail",
+          "shield": true,
+          "hp": 24,
+          "ac": 18,
+          "equipment": "Mace, scale mail, light crossbow with 20 bolts, priest's pack, shield, holy symbol. Acolyte: holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "zinnia-tamblethorn",
+      "name": "Zinnia Tamblethorn",
+      "sprite": "Gnome_Wizard.png",
+      "backstory": "A brown-skinned gnome with long pink braids and a blue robe stained every colour of reagent, carrying a staff twice her height.\n\nYou are apprentice to Mirelle, Stonebrook's alchemist, and she has promised you a workbench of your own for unbroken amber eggs from the new warren. Nobody in Stonebrook knows what is curled up inside that glowing amber. You would very much like to be the first.\n\nTrait: Labels everything, jars, rocks and companions, with tiny neat tags.\nIdeal: Curiosity. Every egg is a question, and every question deserves an answer.\nBond: Mirelle the alchemist took me in when no academy would. Six unbroken eggs earns me my own workbench.\nFlaw: I'll risk anyone's neck, mine included, for a rare specimen.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "gnome",
+          "lineage": "rock-gnome",
+          "background": "sage",
+          "background_increases": {
+            "INT": 1,
+            "CON": 2
+          },
+          "class": "wizard",
+          "subclass": "evoker",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 15,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "investigation",
+                "nature"
+              ]
+            },
+            "2": {
+              "wizard-scholar": [
+                "nature"
+              ]
+            },
+            "3": {
+              "subclass": "evoker"
+            }
+          },
+          "spells": {
+            "wizard": {
+              "cantrips": [
+                "fire-bolt",
+                "light",
+                "mage-hand"
+              ],
+              "spellbook": [
+                "magic-missile",
+                "shield",
+                "grease",
+                "mage-armor",
+                "detect-magic",
+                "identify",
+                "thunderwave",
+                "sleep",
+                "web",
+                "misty-step",
+                "scorching-ray",
+                "acid-arrow"
+              ],
+              "prepared": [
+                "magic-missile",
+                "shield",
+                "grease",
+                "mage-armor",
+                "web",
+                "scorching-ray"
+              ]
+            },
+            "magic-initiate": {
+              "cantrips": [
+                "ray-of-frost",
+                "message"
+              ],
+              "prepared": [
+                "find-familiar"
+              ],
+              "list": "wizard",
+              "ability": "INT"
+            }
+          },
+          "hp": 20,
+          "ac": 12,
+          "equipment": "Wizard kit A: 2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, 5 GP. Sage kit B: 50 GP. Total 55 GP."
+        },
+        "srd-5.1": {
+          "species": "gnome",
+          "lineage": "rock-gnome",
+          "background": "acolyte",
+          "class": "wizard",
+          "subclass": "school-of-evocation",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 8,
+            "DEX": 14,
+            "CON": 13,
+            "INT": 15,
+            "WIS": 12,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "arcana",
+                "investigation"
+              ]
+            },
+            "2": {
+              "subclass": "school-of-evocation"
+            }
+          },
+          "spells": {
+            "wizard": {
+              "cantrips": [
+                "fire-bolt",
+                "light",
+                "mage-hand"
+              ],
+              "spellbook": [
+                "magic-missile",
+                "shield",
+                "grease",
+                "mage-armor",
+                "detect-magic",
+                "identify",
+                "sleep",
+                "web",
+                "scorching-ray",
+                "misty-step"
+              ],
+              "prepared": [
+                "magic-missile",
+                "shield",
+                "grease",
+                "mage-armor",
+                "web",
+                "scorching-ray"
+              ]
+            }
+          },
+          "hp": 20,
+          "ac": 12,
+          "equipment": "Quarterstaff, component pouch, scholar's pack, spellbook. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "ishka-morvane",
+      "name": "Ishka Morvane",
+      "sprite": "Dragonborn_Ranger.png",
+      "backstory": "A broad, copper-scaled dragonborn in patched dark leathers and steel bracers, who moves through tunnels in a hunter's crouch.\n\nStonebrook's mine boss pays you to keep rats, crawlers and worse out of the shafts. Two nights ago the floor trembled under your feet from something far bigger than a rat, and by morning the mules were gone. The boss has posted 200 gp to clear the warren; you have already found the tracks.\n\nTrait: Sniffs the air before every decision, and isn't joking.\nIdeal: Hunt what threatens the herd. Never for sport.\nBond: The mine boss pays me to keep the tunnels clear, and I've never lost a miner to anything I was hunting.\nFlaw: I'd rather sleep in a tunnel than a bed, and I'm short with anyone who can't keep quiet.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "dragonborn",
+          "lineage": "copper",
+          "background": "criminal",
+          "background_increases": {
+            "DEX": 1,
+            "CON": 2
+          },
+          "class": "ranger",
+          "subclass": "hunter",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 15,
+            "CON": 13,
+            "INT": 8,
+            "WIS": 14,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "perception",
+                "survival",
+                "athletics"
+              ],
+              "weapon_mastery": [
+                "scimitar",
+                "shortsword"
+              ]
+            },
+            "2": {
+              "ranger-deft-explorer": [
+                "survival"
+              ],
+              "ranger-deft-explorer-2": [
+                "gnomish",
+                "undercommon"
+              ],
+              "fighting_style": "two-weapon-fighting"
+            },
+            "3": {
+              "subclass": "hunter",
+              "hunter-hunters-prey": "colossus-slayer"
+            }
+          },
+          "spells": {
+            "ranger": {
+              "known": [
+                "cure-wounds",
+                "ensnaring-strike",
+                "alarm",
+                "speak-with-animals"
+              ],
+              "extra": [
+                "hunters-mark"
+              ]
+            }
+          },
+          "armor": "studded-leather",
+          "hp": 28,
+          "ac": 15,
+          "equipment": "Ranger kit A: Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer's Pack, 7 GP. Criminal kit A: 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, 16 GP. Total 23 GP."
+        },
+        "srd-5.1": {
+          "species": "dragonborn",
+          "lineage": "copper",
+          "background": "acolyte",
+          "class": "ranger",
+          "subclass": "hunter",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 12,
+            "DEX": 15,
+            "CON": 13,
+            "INT": 8,
+            "WIS": 14,
+            "CHA": 10
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "perception",
+                "stealth",
+                "survival"
+              ],
+              "favored_enemy": [
+                "monstrosities"
+              ],
+              "favored_terrain": [
+                "underdark"
+              ]
+            },
+            "2": {
+              "fighting_style": "two-weapon-fighting"
+            },
+            "3": {
+              "subclass": "hunter",
+              "hunter-hunters-prey": "colossus-slayer"
+            }
+          },
+          "spells": {
+            "ranger": {
+              "known": [
+                "hunters-mark",
+                "cure-wounds",
+                "speak-with-animals"
+              ]
+            }
+          },
+          "armor": "scale-mail",
+          "hp": 25,
+          "ac": 16,
+          "equipment": "Scale mail, two shortswords, dungeoneer's pack, longbow with a quiver of 20 arrows. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    },
+    {
+      "id": "jory-kemp",
+      "name": "Jory Kemp",
+      "sprite": "Human_Barbarian.png",
+      "backstory": "A pale, heavy-shouldered miner with slicked-back blond hair and a leather harness over a bare chest.\n\nYou are the loudest miner in Stonebrook and the closest thing the crews have to a voice, and you have told the mine boss to his face that nobody else goes down without proper pay. He is offering 200 gp to whoever clears the warren before the crews walk out. You'll take it, and you'll make sure the crews see who earned it.\n\nTrait: Says exactly what he thinks, loudly, usually to whoever is in charge.\nIdeal: The ones who dig take the risk, so the ones who dig should share the gold.\nBond: Half the miners in Stonebrook will walk out if I say so. I'd rather walk in and fix this.\nFlaw: When I lose my temper, I lose all of it at once.",
+      "builds": {
+        "srd-5.2.1": {
+          "species": "human",
+          "background": "soldier",
+          "background_increases": {
+            "STR": 1,
+            "CON": 2
+          },
+          "class": "barbarian",
+          "subclass": "path-of-the-berserker",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 10,
+            "CHA": 12
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "perception",
+                "survival"
+              ],
+              "weapon_mastery": [
+                "maul",
+                "handaxe"
+              ]
+            },
+            "3": {
+              "subclass": "path-of-the-berserker",
+              "barbarian-primal-knowledge": [
+                "animal-handling"
+              ]
+            }
+          },
+          "hp": 35,
+          "ac": 14,
+          "equipment": "Barbarian kit B (75 GP): Maul, 4 Handaxes, Explorer's Pack, 35 GP left. Soldier kit A: Spear, Shortbow, 20 Arrows, Quiver, Gaming Set (dice), Healer's Kit, Traveler's Clothes, 14 GP. Total 49 GP."
+        },
+        "srd-5.1": {
+          "species": "human",
+          "background": "acolyte",
+          "class": "barbarian",
+          "subclass": "path-of-the-berserker",
+          "level": 3,
+          "method": "standard",
+          "scores": {
+            "STR": 15,
+            "DEX": 13,
+            "CON": 14,
+            "INT": 8,
+            "WIS": 10,
+            "CHA": 12
+          },
+          "picks": {
+            "1": {
+              "skills": [
+                "athletics",
+                "intimidation"
+              ]
+            },
+            "3": {
+              "subclass": "path-of-the-berserker"
+            }
+          },
+          "hp": 32,
+          "ac": 14,
+          "equipment": "Maul, two handaxes, explorer's pack, four javelins. Background gear (the Acolyte's package): holy symbol, prayer book, 5 sticks of incense, vestments, common clothes, pouch with 15 gp."
+        }
+      }
+    }
+  ]
+}

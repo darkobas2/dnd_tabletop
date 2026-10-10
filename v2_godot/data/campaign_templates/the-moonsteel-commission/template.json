@@ -1,0 +1,62 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "the-moonsteel-commission",
+  "kind": "one-shot",
+  "title": "The Moonsteel Commission",
+  "code": "MSC",
+  "pitch": "Master smith Orla Venn has forged a sword from the iron of a fallen meteor, the one that vanished from the Temple of the Lamp last spring. The magistrate collects it at dawn. The temple wants it back tonight, quietly, and the smithy is better guarded than most banks.",
+  "map_style": "a craftsmen's quarter at night: timber floors, plaster, brick and iron, cool blue moonlight in the dark rooms and warm orange light from lanterns and the forge; hand-painted with bold, clear shapes and crisp detail; empty of any figure or animal",
+  "levels": [3, 3],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "hooks": [
+    "Brother Calder of the Temple of the Lamp offers 250 gp for the blade, and more if no one is killed.",
+    "A former apprentice of Orla Venn sells the party a sketch of the smithy and the night watch's rounds."
+  ],
+  "quests": [
+    {"id": "q-blade", "title": "The Moonsteel Blade", "text": "Take the moonsteel sword from Orla Venn's smithy before the magistrate collects it at dawn. Bloodshed will cost the temple its reputation.", "reward": "250 gp, or 350 gp if nobody dies"}
+  ],
+  "handouts": [
+    {"id": "h-sketch", "title": "The Apprentice's Sketch", "text": "Shop at the front, forge at the back, stores down the side. Brann sleeps by the forge with one eye open. The watchmen walk the shop every bell. The dogs are Pike and Ash and they love smoked sausage. The commission hangs in the forge on the north wall, wrapped in blue cloth. DON'T touch the display armour."}
+  ],
+  "chapters": [
+    {
+      "title": "The Night Before Dawn",
+      "summary": "A heist at the metalsmith's: sneak past the watch, or fight the smith's bodyguard in the forge.",
+      "milestone": "The characters reach level 4 when the blade is delivered.",
+      "encounters": [
+        {
+          "title": "Orla Venn's Smithy",
+          "level": 3,
+          "difficulty": "moderate",
+          "map": {"category": "Town", "file": "Metalsmiths Workshop - 22x16.jpg"},
+          "grid": {"cell_px": 36.136, "origin": [0, 0], "cols": 22, "rows": 15, "image_px": [795, 555]},
+          "walls": {"suggest": true, "remove_rects": [[8, 8, 12, 8]], "add_rects": [[9, 9, 12, 14]]},
+          "features": [{"kind": "door", "cells": [[1, 3]], "note": "the shuttered shop front and its door onto Hammer Lane"}, {"kind": "door", "cells": [[13, 4], [4, 7], [16, 9], [7, 10], [13, 11]], "note": "inner doors"}, {"kind": "door", "cells": [[10, 7]], "note": "the back door from the yard"}, {"kind": "fire", "rects": [[17, 2, 18, 5]], "note": "the forge"}, {"kind": "furniture", "cells": [[16, 5]], "note": "the anvil"}, {"kind": "furniture", "cells": [[3, 1], [4, 1], [6, 1], [7, 1], [9, 1], [10, 1], [11, 1]], "note": "racks of swords and axes"}, {"kind": "furniture", "cells": [[4, 2], [4, 3], [4, 4], [3, 5], [4, 5]], "note": "the shop counter, with suits of polished display armour beside it"}, {"kind": "furniture", "cells": [[5, 3], [6, 3], [7, 3], [9, 3], [10, 3], [9, 5], [10, 5], [7, 6], [8, 6]], "note": "display tables"}, {"kind": "furniture", "cells": [[2, 8], [3, 8], [2, 10], [2, 12], [3, 12], [5, 8], [6, 8], [5, 12], [6, 12]], "note": "crates, barrels and sacks of coal in the stores"}, {"kind": "furniture", "cells": [[15, 12]], "note": "the strongbox in the back room"}, {"kind": "stairs", "rects": [[18, 11, 19, 13]], "note": "the stair up to Orla's rooms"}, {"kind": "furniture", "cells": [[8, 11], [8, 12], [12, 11], [12, 12], [11, 8], [12, 8]], "note": "a handcart, a water trough and barrels in the yard"}],
+          "own_map": {"file": "maps/1.1 Orla Venn's Smithy - 23x15.jpg", "cols": 23, "rows": 15, "walls": {"add_rects": [[1, 0, 20, 0], [1, 1, 1, 2], [1, 4, 1, 14], [20, 1, 20, 14], [2, 14, 7, 14], [13, 14, 19, 14], [13, 1, 13, 3], [13, 5, 13, 10], [13, 12, 13, 13], [2, 7, 3, 7], [5, 7, 9, 7], [11, 7, 12, 7], [7, 8, 7, 9], [7, 11, 7, 13], [14, 9, 15, 9], [17, 9, 19, 9]]}},
+          "party_cells": [[0, 2], [0, 3], [0, 4], [0, 5], [0, 6]],
+          "monsters": [
+            {"srd": "warrior-veteran", "count": 1, "name": "Brann Coldhammer", "token": "Dwarf_Fighter.png", "positions": [[17, 6]], "by_ruleset": {"srd-5.1": {"srd": "bandit-captain"}}},
+            {"srd": "guard", "count": 2, "flex": [1, 3], "name": "Watchman", "token": "Guard.png", "positions": [[6, 4], [10, 6], [11, 3]]},
+            {"srd": "mastiff", "count": 2, "names": ["Pike", "Ash"], "token": "Mastiff.png", "positions": [[4, 10], [5, 10]]}
+          ],
+          "read_aloud": [
+            {"title": "The smithy at night", "text": "Orla Venn's smithy squats at the end of Hammer Lane, its shop shutters closed but light still glowing red under the forge door. Through a gap in the shutters you see racks of swords and a suit of polished armour standing guard by the counter. Somewhere inside a dog yawns, and a lantern moves slowly past the windows."}
+          ],
+          "notes": {
+            "tactics": "The night watch walk the shop in a slow circle; a character sneaking past makes a Dexterity (Stealth) check against their passive Perception. The dogs raise the alarm at the first strange noise, and Brann comes running with his sword drawn. Brann fights to protect the commission but surrenders once the watchmen are down; he hates the magistrate as much as the temple does.",
+            "terrain": "The shop is crowded with display tables and weapon racks (difficult terrain). The forge room is lit by the fire (bright light within 20 feet); everything else is dark. The forge itself deals 3d6 fire damage to anyone shoved into it. The suits of display armour in the shop are just armour, though nobody else knows that. A gate from the back alley opens on a cobbled yard, and a back door leads from the yard into the shop.",
+            "secrets": "The blade hangs on the forge room's north wall wrapped in blue cloth. Orla Venn did not know where the meteor iron came from: the magistrate sold it to her. Her receipt, signed by the magistrate, is in the strongbox in the back room (DC 15 Dexterity check with thieves' tools).",
+            "npcs": "Brann Coldhammer: Orla's cousin and bodyguard, gruff and honest. Orla Venn: asleep upstairs; she sides with the party if she learns the truth.",
+            "development": "With the blade and the receipt the temple can shame the magistrate in front of the whole city. Without the receipt, the magistrate claims the smith stole the meteor."
+          },
+          "loot": {"coins": {"gp": 85, "sp": 120}, "other": "the moonsteel sword (a +1 weapon that sheds dim light like a candle) and the magistrate's signed receipt"},
+          "handouts": ["h-sketch"],
+          "quests": ["q-blade"]
+        }
+      ]
+    }
+  ]
+}

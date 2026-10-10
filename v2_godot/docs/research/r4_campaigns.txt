@@ -1,0 +1,291 @@
+########## topic
+Official campaigns with maps ready: what is legal, importing maps from the DM's own PDFs and scans, a campaign-pack format hosted in V2 so that V1 can still read it, AI-generated stand-in maps, and tracking campaign progress across sessions
+
+########## findings
+This is not legal advice. I assumed the DM is in the EU (Slovenia); please confirm. I changed nothing under /home/darkobas/Pictures/DND (git status is the same as at the start).
+
+LEGAL
+1. The text, art and cartography of official adventures are WotC copyright. No open licence covers them.
+- SRD 5.1 and SRD 5.2 (5.2 released 22 Apr 2025) are CC-BY-4.0 and cannot be revoked. They contain rules, classes, spells, monsters and items only: no adventures and no maps.
+- Required attribution, copied from the PDF's Legal Information page: "This work includes material from the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode." Source: https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.pdf
+- I checked the SRD 5.2 stat-block index. It has Goblin Warrior/Boss/Minion, Bugbear Warrior/Stalker, Owlbear, Young Green Dragon, Bandit, Cultist, Giant Rat, Zombie, Skeleton, Wolf, Ogre and Troll. It does not have Beholder, Mind Flayer, Displacer Beast or Nothic.
+
+2. Fan Content Policy (last updated 2017-11-15): free fan content is allowed if it carries the required notice. However, "Fan Content does not include the verbatim copying and reposting of Wizards' IP (e.g., freely distributing D&D rules content or books…)". WotC logos are not allowed. So this policy cannot justify bundling or sharing official maps. https://company.wizards.com/en/legal/fancontentpolicy
+
+3. WotC dropped the 2023 OGL 1.2 "VTT policy" and released the SRD under CC instead. There is no WotC VTT policy today. Home use is governed by copyright law plus the terms of whoever sold the content. https://blizzardwatch.com/2023/02/02/dnd-ogl-1-1-controversy/
+
+4. D&D Beyond (DDB) Terms & Conditions, updated 2026-06-25:
+- The licence covers use "for personal, non-commercial entertainment purposes only".
+- They prohibit "automation software, bots, … scripts, … extraction tools, or any other unauthorized software that interacts with or affects D&D Beyond Services or content", and the creation of derivative works. https://www.dndbeyond.com/en/terms-conditions
+- Wizards General Terms (updated 2025-12-10), §2.2, ban scraping and copying. https://company.wizards.com/en/legal/terms
+- A user relayed this DDB support answer in 2021: "Any tool that is used to import a separate copy into another platform is against our ToS." https://www.dndbeyond.com/forums/d-d-beyond-general/d-d-beyond-feedback/96604-terms-of-service-and-importing-content-for
+- DDB's own way to play on official maps is its Maps VTT, which uses the maps of books you own. It has been free for every account since 2025-09-16 and has no export feature. https://www.dndbeyond.com/posts/1816-the-official-d-d-vtt-navigating-maps-on-d-d-beyond and https://dungeonsanddragonsfan.com/dnd-beyond-maps-vtt/
+
+5. Where official content legitimately exists in digital form:
+- 5e hardcover adventures are sold digitally on DDB and on licensed VTTs (Roll20, Fantasy Grounds, and Foundry since Feb 2024: https://foundryvtt.com/article/dungeons-dragons-arrives/). As far as I can tell they are not sold as PDFs; my source is a community statement, so medium confidence: https://www.dndbeyond.com/forums/d-d-beyond-general/general-discussion/113334-pdf-copy
+- WotC does sell DRM-free, watermarked PDFs on DMs Guild. These are mainly older-edition "D&D Classics" plus a few 5e-era adventures (e.g. https://www.dmsguild.com/product/160318/) and organized-play modules.
+- DDB lists six free official adventures (Oct 2024); one is a free PDF, reportedly without battle maps. Being free does not make them redistributable. https://www.dndbeyond.com/posts/1827-adventuring-on-a-budget-the-free-d-d-resources-on
+- Content bought inside a VTT (Roll20, Fantasy Grounds, Foundry premium modules with activation keys) is licensed for that VTT. Extracting it breaches the licence and may count as circumventing protection.
+
+6. Private copies under EU/Slovenian law:
+- ZASP Art. 50: a natural person may copy a published work in at most 3 copies for private use, provided the copies are not handed over or communicated to the public and there is no direct or indirect economic benefit. Art. 50(4) excludes copying a whole book. https://zakonodaja.com/zakon/zasp/50-clen-privatno-in-drugo-lastno-reproduciranje
+- CJEU case C-435/12 (ACI Adam): private copying is allowed only from lawful sources. https://ipcuria.eu/case?reference=C-435%2F12
+- ZASP Art. 166.a: circumventing technological protection is an infringement. https://pisrs.si/Pis.web/pregledPredpisa?id=ZAKO403
+- Conclusion: extracting selected maps from a PDF he bought or a book he owns, for home play, kept private, is defensible. Converting a whole book, sharing the result, or bypassing DRM or PDF permission flags is not.
+
+7. Community precedent: ddb-importer brings a user's owned DDB adventures into Foundry. The scene setup (grid, walls, lights, monster positions, notes) comes from a separate, hand-made metadata repo that is published "under the Fan Content Policy". In other words, the community shares metadata without images, and the images come from each user's own purchase. https://docs.ddb.mrprimate.co.uk/docs/ddb-importer/adventures and https://github.com/MrPrimate/ddb-meta-data
+
+8. Maps with clear licences:
+- Dyson Logos: maps under his commercial licence can be used, remixed and modified royalty-free with the credit "Cartography by Dyson Logos"; his other maps are non-commercial only. https://dysonlogos.blog/about/copyright/
+- 2-Minute Tabletop: CC BY-NC 4.0. https://2minutetabletop.com/faq/license-and-attribution/
+- Forgotten Adventures: free for personal use; credit required when sharing derivatives. https://www.forgotten-adventures.net/info/
+- Czepeku: personal-use licence; commercial use needs a subscription.
+- watabou's One Page Dungeon: generated images may be used for any purpose. https://watabou.itch.io/one-page-dungeon
+- DMs Guild community map packs made for official adventures, e.g. https://www.dmsguild.com/product/213633/ (bought for personal use).
+
+9. Gemini API terms (2026-04-28): Google claims no ownership of outputs. Users in the EEA may only use the Paid Services. Paid-tier prompts and images are not used to improve Google's products. https://ai.google.dev/gemini-api/terms
+- Google's Prohibited Use Policy bans content that "Violates the rights of others, including … intellectual property rights". So official maps must not be uploaded. https://policies.google.com/terms/generative-ai/use-policy
+- Note: V2's existing Veo "Animate…" sends the map frame to Google, so animating an official map would break this rule.
+
+10. AI image models available to the DM's key, from the free model list (the key was not stored): gemini-3.1-flash-lite-image (Nano Banana 2 Lite), gemini-2.5-flash-image (Nano Banana), gemini-3.1-flash-image (Nano Banana 2), and gemini-3-pro-image (Nano Banana Pro). No Imagen models. Paid prices per image from https://ai.google.dev/gemini-api/docs/pricing (updated 2026-10-01); the Batch API halves them:
+- Nano Banana 2 Lite, 1K: $0.0336
+- Nano Banana: $0.039
+- Nano Banana 2: $0.045 (0.5K), $0.067 (1K), $0.101 (2K), $0.151 (4K)
+- Nano Banana Pro: $0.134 (1K or 2K), $0.24 (4K)
+- Supported aspect ratios: 1:1, 3:2, 2:3, 4:3, 3:4, 4:5, 5:4, 16:9, 9:16, 21:9. Every output carries a SynthID watermark.
+- The current docs show POST /v1beta/interactions with response_format {type: image, aspect_ratio, image_size} (https://ai.google.dev/gemini-api/docs/image-generation). The model list still advertises generateContent for these models.
+
+TECHNICAL (I verified these on this machine)
+
+11. Tools installed: poppler 26.09 (pdfinfo, pdfimages, pdftoppm, pdftohtml), Ghostscript 10.07.1, ImageMagick, OpenCV 4.12. PyMuPDF is not installed, and it is AGPL anyway. V2's MediaProcess already runs external tools without blocking, via OS.execute_with_pipe, so it can run poppler the same way it runs ffmpeg.
+
+12. Prototype test on a 6-page "adventure" PDF I generated (no third-party content):
+- `pdftohtml -xml -zoom 1` returns each image's position box, each text item's box, and the PDF bookmarks as `<outline><item page=N>`, which can become chapters.
+- `pdfimages -list` returns object IDs, native pixel size and ppi. The same object appearing on many pages identifies ornaments.
+- The heuristics found all 6 maps:
+  - one full-page map
+  - two maps on one page
+  - one map stored as 4 abutting tiles, merged back into one
+  - one image containing two maps (caption "Maps 1.5 and 1.6"), split into two by a gutter-based cut
+  - a DM map whose labels are live text on top of the image
+- `pdftoppm -r <ppi> -x -y -W -H` rendered exact crops at native resolution.
+- On the real 361-page SRD 5.2 PDF, the first version of the heuristics gave 14 false positives (grey sidebar panels). Adding one rule ("more than 40 words, or any text run longer than 30 characters, inside the box means it is a text panel") brought that to 0. The whole book took about 7 s.
+
+13. Gotchas found:
+- pdftohtml's XML contains unbalanced <b>/<i> tags; they must be stripped before parsing.
+- pdfinfo reports restrictions as "Encrypted: yes (print:yes copy:no …)". pdfimages and pdftoppm ignore the copy:no flag; pdftohtml refuses the file.
+- pdftohtml has a `-nodrm` switch that overrides these restrictions; V2 must never pass it.
+
+14. Player version of a map: `gs -dFILTERTEXT` renders the page without text objects. When the labels are live text, this gives a label-free copy with exactly the same pixel size (the only differing pixels were the labels). Labels baked into the image cannot be removed this way.
+
+15. GridDetector test. I copied it unchanged into a scratch Godot project and ran it on the 7 extracted maps:
+- Without a hint, 5 of 7 got the exact cell size (45.05, 50.04, 55.03 and 70.02 px against true 45, 50, 55 and 70 px) and the origin within about 1 px.
+- The other 2 picked double the cell size (120 px instead of 60 px), even though 60 px was its top candidate at confidence 1.0. On one of those maps, the original JPEG had given the right answer and only the PDF render flipped it.
+- With a cols×rows hint, all 7 were correct. Each map took 80–170 ms.
+- Character art scored 0.10 ("no printed grid found"), so detection confidence can help tell maps from illustrations. The DM's own library maps also scored 0.10 because they are gridless, so it cannot be the only test.
+
+16. How V2 and V1 store things today, and what that means for hosting:
+- Creatures, effects and combat state are saved per map folder, in `dirname(map)/config.json` (both V1's main.py and V2's Session).
+- Grid sizes live in the adventure config under `maps[file]`, keyed by file name only.
+- The adventure folder is found by `adventure_dir_for` (ConfigManager and AdventureConfigPatch): the nearest map_library folder, otherwise the first folder under BASE (the DND project root).
+- V2's AssetScanner only looks one level into map_library.
+- V1 scans every top-level folder under BASE recursively. An image that is not in `maps{}` and has no "WxH" or map keyword in its name is treated as a token.
+- V1's launcher rewrites a top-level folder's config.json and keeps only maps, tokens, player_sprites and creatures.
+- So putting a whole campaign in one map_library category would make every encounter share one creature list.
+- Only the last 200 combat-log entries are saved to disk.
+
+########## recommended_design
+PRINCIPLE: V2 ships no WotC content and never fetches it. The DM brings his own. Ways to get "maps ready", best first:
+- (a) Import from a PDF he owns.
+- (b) Import a folder from a bought map pack (e.g. a DMs Guild community pack for the adventure).
+- (c) Import a scan or photo of a page from his physical book.
+- (d) A stand-in map: a copy of one of his library maps, or an AI map generated from a description he writes.
+V2 must never include a DDB, Roll20, Foundry or Fantasy Grounds fetcher, never pass `-nodrm`, and never import a whole book's text.
+
+1. WHERE CAMPAIGNS LIVE (works with V1 unchanged)
+```
+BASE/campaigns/                        V1 sees one folder; V2's existing rule makes this the adventure dir
+  config.json                          V1 keys only: maps{file:{w,h,scale,scan_data{v2_grid}}}, tokens, player_sprites
+  <Campaign>/campaign.json             manifest (V2 only)
+  <Campaign>/progress.json             campaign state (V2 only)
+  <Campaign>/party.json                or a link to the character store from the PC topic
+  <Campaign>/sessions/NNN <date>.md    session notes
+  <Campaign>/<NN Chapter>/<NN Encounter>/
+     <CODE c.e Title>.jpg              map; name must be unique across campaigns/ because maps{} is keyed by file name
+     <same>.player.jpg                 optional player version, same pixel size
+     <same> (animated).mp4 + poster    from the existing Veo import
+     encounter.json                    the DM's own encounter content
+     config.json                       live state: V1 creatures/effects plus V2 walls_by_map/combat/combat_log
+```
+- No change is needed to ConfigManager or to V1.
+- One folder per encounter means each encounter keeps its own creatures.
+- The importer must register every map in campaigns/config.json `maps{}` straight away (`ConfigManager.set_map_entry`), otherwise V1 lists it as a token.
+- Library maps used as stand-ins are copied into the encounter folder, as V1's `_use_library_map` already does. Running a campaign encounter on a map inside map_library would mix its creatures with that folder's.
+- All files are written with `ConfigManager.write_json_atomic` (Python-style JSON), and `write_backup` runs before anything destructive.
+- Rejected alternatives:
+  - One flat map_library category per campaign: all encounters would share one creature list.
+  - Campaign folders nested inside map_library: an empty category in the launcher, and grid entries share the library's namespace.
+
+2. FILE FORMATS
+- campaign.json:
+```
+{"format":"v2-campaign/1","code":"WWR","title":"…","private":true,
+ "source":{"kind":"owned-pdf|owned-book|map-pack|homebrew","product":"…","pdf_sha256":"…","pdf_hint":"…"},
+ "advancement":"milestone|xp","party":"party.json",
+ "chapters":[{"id":"c1","title":"…","folder":"01 …","pdf_pages":[6,15],"encounters":["01 …","02 …"]}]}
+```
+- encounter.json:
+```
+{"format":"v2-encounter/1","title":"…","map":"…jpg","player_map":"…player.jpg","feet_per_square":5,
+ "rights":"third-party-private|own|cc-by|ai",
+ "map_source":{"kind":"pdf","page":7,"box_pt":[x,y,w,h],"dpi":300,"caption":"…"},
+ "creatures":[{"token":"Goblin.png","name":"Goblin","count":4,"hp":7,"ac":15,"srd":"Goblin Warrior","positions":[[12,3],…],"hidden":true}],
+ "read_aloud":[{"title":"…","text":"(DM's own words)"}],"notes":"…","pdf_page":7,"xp":200,"next":["02 …"],
+ "stand_in":{"prompt":"…","model":"…","size":"2K"}}
+```
+- progress.json:
+```
+{"current":"<chapter/encounter>",
+ "encounters":{"<id>":{"status":"unvisited|ready|in_progress|cleared|skipped","session":3,"rounds":4,"defeated":[…],"pcs_downed":[…],"xp":200,"summary":"…"}},
+ "sessions":[{"n":3,"date":"…","present":[…],"encounters":[…],"notes":"sessions/003 ….md","recap":"…"}],
+ "quests":[…],"npcs":[…],"flags":{},"calendar":{},"loot":[…]}
+```
+
+3. V2 PIECES
+- **CampaignStore / CampaignScanner** (src/campaign): finds campaigns recursively under BASE/campaigns.
+- **New Campaign tab in the launcher**:
+  - A tree of chapters and encounters, each with a status icon.
+  - A readiness checklist per encounter: map, saved grid, walls, creatures, read-aloud, player version.
+  - Calibration reuses the existing MapDetailPanel. Its save already goes through `ConfigManager.adventure_dir_for`, so it writes to campaigns/config.json.
+  - Prepare: writes the encounter's starting creatures into its config.json.
+  - Reset: makes a backup, then writes the starting creatures again.
+  - Run 2D/3D: `Session.start_encounter(map, dims, rows, party_rows, true)`.
+  - Buttons for the import paths, Stand-in…, and the existing Animate….
+- **Small RosterMerge extension**:
+  - Optional `positions` and `hidden` keys on encounter rows.
+  - PC rows that carry current hp, hp_max, hp_temp and conditions. This keeps the party continuous between encounters; agree the contract with the PC/leveling topic.
+- **Campaign panel on the table HUD**:
+  - Read-aloud cards, with an optional "Show to players" handout on the web view.
+  - Notes, saved automatically.
+  - "Open book page": V2 renders his own PDF page with pdftoppm into a user:// cache, so nothing is copied into the pack.
+  - XP and loot buttons.
+  - "End encounter": builds a summary from the in-memory log (up to 1000 entries, before the 200-entry save limit) into progress.json, and writes PC state back to the party.
+- **Session start/end**: appends a timeline to sessions/NNN.md. An optional AI recap with a cheap Gemini text model is shown as "Previously on…".
+- **Player view**: serves `<stem>.player.<ext>` at /map when it exists (same pixel size required; scanners skip it). Otherwise it serves the map as now.
+- **Rights gate**: maps marked `rights=third-party-private` block Veo/Gemini uploads (Animate, AI edits). Exporting a pack then includes metadata only, no images.
+
+4. PDF IMPORT WIZARD (poppler run through MediaProcess; my prototype validated this)
+- (0) Check with `pdfinfo`: refuse if a password is needed or the file shows copy:no. Never use `-nodrm`. Only the maps the DM ticks are imported.
+- (1) Read the layout: `pdftohtml -xml -q -zoom 1 <pdf> user://pdf_import/<sha>/l` (strip `<b>`/`<i>`/`<a>`, or parse line by line with RegEx), plus `pdfimages -list`.
+- (2) Find candidates:
+  - Group images whose boxes touch into one candidate. Keep a group if it covers at least 4% of the page and its object is not on 3 or more pages.
+  - Reject it as a text panel if there are more than 40 words, or any run longer than 30 characters, inside the box.
+  - Look for a caption within 60 pt below or 40 pt above, matching `^Maps?\s+[0-9A-Z]+(\.\d+)?…[:.]`.
+  - Look for a scale line matching `1 (square|hex) = N (feet|miles)`.
+  - Rank by caption and GridDetector confidence.
+  - "Maps X and Y" → suggest a split with the gutter cut (port xycut.py to GDScript: a downscaled background mask plus row and column counts).
+  - The same image on 2 consecutive pages → a two-page spread; stitch it.
+  - Every page is one full-page image → a scanned PDF; fall back to a page picker.
+  - A hex grid or a "miles" scale → a region map with no tactical grid.
+- (3) DM review: page thumbnails with editable rectangles. Chapters are assigned from the bookmark page ranges. The DM chooses DM and player versions.
+- (4) Render: `pdftoppm -r <native ppi, clamped 150–400> -f p -l p -x X -y Y -W W -H H -jpeg -jpegopt quality=92 -singlefile`, where X = round(left_pt·ppi/72), and the long side is capped at about 8192 px. Optionally run `gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=png16m -r<ppi> -dFILTERTEXT` on the same page and crop the same box for the player version.
+- (5) Register and calibrate:
+  - Write `maps[file]` immediately.
+  - Run GridDetector with a hint (the DM's cols×rows). "1 square = 10 ft" means use half cells, i.e. 2×2 V2 cells per printed square.
+  - Offer the existing "Other grids", half and double options.
+  - Save with `MapCalibration.save` once the DM confirms.
+- (6) Store where each map came from (sha, page, box, dpi) so V2 can re-render it from his PDF at another DPI later.
+- Also:
+  - Map-pack folder import: match file names to encounters, detect variants (gridded/gridless, day/night, DM/player), and read the existing "30x40" file-name rule.
+  - Scan or photo import: a flatbed scan is preferred; a phone photo gets a four-corner perspective fix (ImageMagick `-distort Perspective`, or a shader in a SubViewport).
+
+5. AI STAND-IN MAPS
+- A GeminiImageClient built like VeoClient: the key read from the environment, scrubbed errors, a mock server for tests, and the free model-list check.
+- Prompts are built from the DM's own description plus the size in squares, with "orthographic top-down battle map, no grid, no text, no labels".
+- V2 picks the nearest supported aspect ratio, sets rows = round(cols / aspect), and writes an exact grid over the whole image (source dm), so no detection is needed.
+- Workflow: 3 drafts with Nano Banana 2 Lite at 1K ($0.034 each) → final with Nano Banana 2 at 2K ($0.101) or 4K ($0.151), or Pro at 2K/4K ($0.134/$0.24). The Batch API halves the price for overnight preparation. Edits such as night/day or removing a trap cost the same per call.
+- Price confirmation works exactly like VeoPipeline's `confirmed_cost_usd`.
+- After that: the existing WallSuggester, and Veo Lite animation if wanted ($0.40 for an 8 s clip at 720p).
+- Reference images may only be the DM's own sketch photos or maps he has rights to.
+- Rough cost: $0.20–0.35 per map, about $4–7 for a 20-map campaign.
+- Check the request shape against the docs with the mock server before the first paid call; the docs now favour /interactions.
+
+########## constraints_and_risks
+LEGAL (not legal advice)
+- V2 must never download, bundle, ship or share official maps or text. That includes "campaign skeletons" containing WotC text.
+- V2 must not integrate with DDB, Roll20, Foundry or Fantasy Grounds to pull content: DDB's terms explicitly ban extraction tools, and VTT premium content is licensed to that VTT.
+- The importer must respect PDF permission flags: refuse copy:no and password-protected files, and never pass `pdftohtml -nodrm`. Bypassing them risks the anti-circumvention rule (ZASP Art. 166.a).
+- Import only the maps the DM selects. A whole-book conversion falls outside ZASP Art. 50(4).
+- Extracted maps are private copies:
+  - Keep them out of public places such as cloud shares, public git repos or published packs.
+  - Keep the player-view HTTP server on the LAN (no port forwarding). Serving official maps to the internet comes close to communicating them to the public.
+- V2 already has a cloud upload path: Veo "Animate…" sends the map frame to Google. Uploading an official map there violates Google's IP rule, so it must be gated by the map's `rights` field.
+- Sharing a pack is only reasonable as metadata without images, with the DM's own words (Fan Content Policy notice, free). For private use none of this is needed.
+- SRD stat blocks can be bundled only with the exact CC-BY attribution. Non-SRD monsters (Beholder, Mind Flayer, Nothic…) need stats the DM types in from his own book.
+- Saving images manually from DDB for home use is a grey area under its licence. V2 should not facilitate it.
+
+TECHNICAL
+- I did not test real WotC PDFs (there is no lawful copy on this machine). The thresholds (4% of page area, 40 words / 30 characters, caption distance) come from one synthetic PDF and the SRD, and will need tuning on the DM's files.
+- Book maps often have labels and secret doors baked into the image. A player version then needs another source, such as the DMs Guild pack or the DDB player version viewed in DDB, or manual cleanup.
+- Hard cases:
+  - Vector grids and labels: rendering the page region includes them; extracting the raw image does not.
+  - CMYK, JPX and JBIG2 images: the render path handles them.
+  - Two-page spreads, fold lines in scans, hex or overland maps.
+  - Older-edition maps with 10 ft squares. V2 hard-codes 5 ft per cell, so these need half cells.
+- GridDetector sometimes picks double the cell size; a cols×rows prior from the DM fixes it.
+- Dependencies: poppler (GPL) and the optional Ghostscript (AGPL) are run as separate command-line programs, never linked in. If they are missing, the import UI shows a hint and tests report SKIP.
+- pdftohtml's XML quirks need tolerant parsing.
+- Very large renders: cap the long side at about 8192 px (GPU textures max out around 16384 px) and save as JPEG, because the player view streams the file to every browser.
+
+V1 / V2 CONSTRAINTS
+- `maps{}` is keyed by file name, so names must be unique across campaigns/.
+- Unregistered images appear as tokens in V1. Handouts and player versions will clutter V1's token list (harmless).
+- V1's launcher rewrites campaigns/config.json and drops unknown top-level keys, so V2 must store nothing there except V1 keys.
+- Creatures are stored per folder, so party continuity across encounters needs the party store. This depends on the PC/leveling topics.
+- The combat log keeps only 200 entries on disk, so summarise when an encounter ends.
+
+AI
+- Paid only (EEA users must use the paid tier). Every generation must be confirmed at its price.
+- Quality risks: scale drift (doors two squares wide), perspective that is not truly top-down, and garbled text; prompt for no text and let the DM adjust cols.
+- The API is changing (the docs now use Interactions). Verify with the mock server first.
+
+PRIVACY
+- Campaign files can hold player names and notes. They stay local.
+- Keep the PDF's watermark details (buyer name or order number) out of exported metadata; store only the hash and file name.
+
+########## effort_estimate
+Estimates are focused developer-days on V2 (GDScript plus tests in the existing style).
+- P0, data model and hosting (CampaignStore/Scanner, the three JSON formats, atomic writes and backups, tests using base_dir_override): 2–3 days.
+- P1, Campaign tab (tree, readiness checklist, Prepare/Reset with backup, Run/End encounter through Session, MapDetailPanel reuse, RosterMerge `positions`/`hidden` keys): 4–5 days.
+- P2, PDF import wizard (poppler through MediaProcess, candidate rules, page preview with editable rectangles, gutter split in GDScript, region render, Ghostscript player version, bookmarks to chapters, calibration step, writes to `maps{}`, a synthetic-PDF test fixture, SKIP when a tool is missing): 6–8 days. The prototype logic already exists in the scratchpad.
+- P3, progress and sessions (session timeline and notes, quests/NPCs/flags/loot editors, Campaign panel on the HUD, handouts on the player view, optional AI recap): 4–6 days.
+- P4, AI stand-in generator (GeminiImageClient, mock server, prompt builder, aspect and cols logic, price confirmation, import plus exact-grid calibration, Veo/WallSuggester hand-off): 3–4 days.
+- Optional extras:
+  - map-pack folder import: 1–2 days
+  - scan/photo import with perspective fix: 2 days
+  - serving the player version to players: 1 day
+  - party continuity, shared with the PC topic: 2–3 days
+  - SRD monster data, shared with the leveling topic: 2–4 days
+- Total for P0–P4 is about 19–26 days; with every extra, about 30–38.
+- Main uncertainty: tuning the detection rules on real books. Budget 1–2 extra days once the DM provides one of his PDFs or scans.
+
+Scratch files, all under /tmp/claude-1000/-home-darkobas-Pictures-DND/cec55825-fa65-4753-86da-447c3f205ccb/scratchpad/research/official_campaigns/:
+- proto/pdf_maps.py: finds candidates and renders them.
+- proto/xycut.py: gutter split, written so it ports to GDScript.
+- proto/split_maps.py: an OpenCV version of the split.
+- proto/make_maps.py and proto/make_pdf.py: build the synthetic test fixtures; proto/test_adventure.pdf is the result.
+- proto/restricted.pdf: a copy:no test file.
+- gdproj/probe.gd: harness that runs GridDetector, copied unchanged.
+- models.json: the free model list; it contains no key.
+
+########## open_questions_for_dm
+1. Which official adventures do you want to run first, and in what form do you own each one: physical book, D&D Beyond, a DMs Guild PDF, or a Roll20/Foundry/Fantasy Grounds purchase? This decides the import route for each.
+2. Are you in Slovenia/the EU, and will campaign folders and V2 itself stay strictly private? Never shared, never on public cloud or git, never distributed.
+3. Is BASE/campaigns/<Campaign>/<Chapter>/<Encounter>/ OK as the home for campaigns, next to map_library, which stays your generic stand-in library? Do you still need V1 to be able to open campaign encounters?
+4. Do you want separate player maps in the web player view (no labels or secret doors) while you see the DM version? Is Ghostscript OK as an optional dependency for removing text labels?
+5. Read-aloud and notes: will you type your own text, or would you rather have V2 render the right page of your own PDF in a side panel on demand, so no book text is copied into the pack?
+6. Budget and quality for AI stand-in maps. Is about $0.20–0.35 per map OK (Lite drafts at $0.034, then a Nano Banana 2 final at 2K for $0.10 or 4K for $0.15, or Pro 4K at $0.24)? Should V2 accept a photo of your own hand-drawn sketch as the layout reference?
+7. Should PC HP, conditions, death saves and spell slots carry over automatically from one encounter folder to the next until a rest? This needs agreement with the character/leveling design.
+8. Do you use milestone or XP advancement? What do you want tracked per session: attendance, loot, quests, NPC attitudes, in-game calendar?
+9. Should read-aloud cards and handouts go to all players, or to individual players (depends on the per-player view design)?
+10. Is it acceptable that V2 refuses copy-restricted or password-protected PDFs, even ones you bought? Those pages would have to go through the scan/photo route.

@@ -1,0 +1,90 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "the-red-mesa-run",
+  "kind": "one-shot",
+  "title": "The Red Mesa Run",
+  "code": "RMR",
+  "pitch": "Once a year the desert town of Kesh races axe-beaks around the Red Mesa track, and the winner's purse is a key to the Sun Gate, an old tomb nobody has opened in a lifetime. This year gnoll raiders want that key too, and they will not wait for the finish line.",
+  "map_style": "a red-rock desert under a hard sun: ochre sand, red sandstone, sun-bleached timber and striped canvas, and old tomb halls of white plaster painted in gold, turquoise and red; hand-painted with bold, clear shapes and warm, bright colour; empty of any figure or animal",
+  "levels": [3, 3],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "hooks": [
+    "The race master of Kesh hires the party to ride as outriders and keep the racers safe.",
+    "A scholar wants an escort into the Sun Gate the moment the winner opens it."
+  ],
+  "quests": [
+    {"id": "q-race", "title": "Guard the Run", "text": "Keep the racers alive and the winner's key out of gnoll hands.", "reward": "100 gp from the race master"},
+    {"id": "q-gate", "title": "Through the Sun Gate", "text": "Open the Sun Gate with the winner's key and bring out the Sunstone that lights the tomb.", "reward": "a share of the tomb's treasure and the scholar's 150 gp"}
+  ],
+  "handouts": [
+    {"id": "h-key", "title": "The Winner's Key", "text": "A key of red bronze as long as a forearm, its bow shaped like a rising sun. Along its shaft runs a line of tiny glyphs: THE GATE OPENS FOR THE SWIFT, AND CLOSES ON THE GREEDY."}
+  ],
+  "chapters": [
+    {
+      "title": "Race Day",
+      "summary": "Gnoll raiders attack the axe-beak race; then the party opens the Sun Gate.",
+      "milestone": "The characters reach level 4 when the Sunstone is taken.",
+      "encounters": [
+        {
+          "title": "Raiders at the Far Turn",
+          "level": 3,
+          "difficulty": "moderate",
+          "map": {"category": "Desert", "file": "Desert Racetrack - 44x32.jpg"},
+          "grid": {"cell_px": 18.068, "origin": [0, 0], "cols": 44, "rows": 31, "image_px": [795, 555]},
+          "features": [{"kind": "rubble", "rects": [[3, 3, 8, 4], [3, 5, 6, 6], [3, 7, 5, 7], [3, 8, 4, 9], [3, 10, 3, 10], [3, 20, 3, 21], [3, 22, 4, 22], [3, 23, 5, 23], [3, 24, 6, 24], [3, 25, 7, 26], [3, 27, 8, 27]], "note": "the red rocks and boulders along the west edge"}, {"kind": "stairs", "rects": [[13, 9, 17, 22], [18, 8, 31, 11], [18, 20, 31, 23]], "note": "tiered wooden grandstands under striped awnings around the race master's flat-roofed buildings"}],
+          "own_map": {"file": "maps/1.1 Raiders at the Far Turn - 47x31.jpg", "cols": 47, "rows": 31, "walls": {"add_rects": [[0, 0, 46, 0], [0, 1, 19, 1], [22, 1, 23, 1], [28, 1, 46, 1], [0, 2, 14, 2], [33, 2, 46, 2], [0, 3, 2, 3], [9, 3, 12, 3], [35, 3, 46, 3], [0, 4, 2, 4], [9, 4, 9, 4], [37, 4, 46, 4], [0, 5, 2, 5], [39, 5, 46, 5], [0, 6, 2, 6], [40, 6, 46, 6], [0, 7, 2, 7], [41, 7, 46, 7], [0, 8, 2, 8], [43, 8, 46, 8], [0, 9, 2, 9], [43, 9, 46, 9], [0, 10, 2, 10], [43, 10, 46, 10], [0, 11, 2, 11], [44, 11, 46, 11], [0, 12, 2, 12], [44, 12, 46, 12], [0, 13, 2, 13], [44, 13, 46, 13], [0, 14, 2, 14], [44, 14, 46, 14], [0, 15, 2, 15], [45, 15, 46, 15], [0, 16, 2, 16], [44, 16, 46, 16], [0, 17, 2, 17], [44, 17, 46, 17], [0, 18, 2, 18], [44, 18, 46, 18], [0, 19, 2, 19], [44, 19, 46, 19], [0, 20, 2, 20], [43, 20, 46, 20], [0, 21, 2, 21], [43, 21, 46, 21], [0, 22, 2, 22], [43, 22, 46, 22], [0, 23, 2, 23], [41, 23, 46, 23], [0, 24, 2, 24], [41, 24, 46, 24], [0, 25, 2, 25], [39, 25, 46, 25], [0, 26, 2, 26], [37, 26, 46, 26], [0, 27, 2, 27], [35, 27, 46, 27], [0, 28, 13, 28], [33, 28, 46, 28], [0, 29, 16, 29], [30, 29, 46, 29], [0, 30, 46, 30]]}},
+          "party_cells": [[20, 5], [22, 5], [24, 5], [26, 5], [23, 5]],
+          "monsters": [
+            {"srd": "gnoll-warrior", "count": 4, "flex": [2, 6], "name": "Gnoll Raider", "token": "Gnoll.png", "positions": [[6, 10], [7, 14], [6, 18], [9, 21], [4, 18], [4, 16]], "by_ruleset": {"srd-5.1": {"srd": "gnoll", "count": 3, "flex": [2, 5]}}},
+            {"srd": "giant-hyena", "count": 2, "flex": [1, 3], "token": "tokens/giant-hyena.png", "positions": [[14, 24], [11, 6], [9, 6]]},
+            {"srd": "axe-beak", "count": 1, "name": "Tahra's Axe Beak", "token": "tokens/tahra-s-axe-beak.png", "ally": true, "positions": [[16, 25]]},
+            {"srd": "axe-beak", "count": 2, "name": "Racing Axe Beak", "token": "tokens/racing-axe-beak.png", "ally": true, "positions": [[5, 12], [21, 25]]}
+          ],
+          "read_aloud": [
+            {"title": "The far turn", "text": "Dust boils up behind a dozen racing axe-beaks as they thunder around the far turn, their riders bent low over the birds' necks. The crowd in the stands roars and stamps. Then a horn sounds from the red rocks to the west, and spotted shapes come loping down onto the track with bows and spears in their hands and giant hyenas at their heels."}
+          ],
+          "notes": {
+            "tactics": "The gnolls want the race leader, who carries the Sun Gate key in a pouch on her saddle. The giant hyenas, scarred, spotted brutes as big as ponies, run down the axe-beaks while the raiders shoot at the riders. A gnoll that grabs the key runs for the rocks; the rest fall back when half of them are down.",
+            "terrain": "The track is loose sand (no penalty), but every Dash across it raises a dust cloud that lightly obscures a 10-foot area until the next turn. Dust still hangs over the north-east turn where the racers have just passed: that area is lightly obscured. The rocks along the west edge are difficult terrain and give half cover. The central stands and buildings can be climbed (DC 12 Strength (Athletics)) for high ground.",
+            "secrets": "The race leader is Tahra, the race master's daughter. Tahra's axe beak carries her across the red sand: a young rider in a red headscarf, with the key's pouch on her saddle. Every racing axe beak on the red sand track carries its rider (a commoner), a jockey in the bright striped silks of a Kesh stable. The gnolls were told where the key would be by someone in the crowd: a ribbon of Kesh colours is tied to one raider's spear.",
+            "development": "Whoever finishes the race (Tahra, or a party member who takes her place) receives the red bronze key at sunset. The Sun Gate lies an hour's ride south."
+          },
+          "loot": {"coins": {"gp": 35, "sp": 140}, "items": ["Potion of Healing"], "other": "a spear tied with a Kesh-coloured ribbon"},
+          "handouts": ["h-key"],
+          "quests": ["q-race"]
+        },
+        {
+          "title": "The Sun Gate",
+          "level": 3,
+          "difficulty": "high",
+          "map": {"category": "Desert", "file": "Egyptian Entryway - 16x22.jpg"},
+          "grid": {"cell_px": 49.83, "origin": [-0.61, -1.15], "cols": 16, "rows": 11, "image_px": [795, 555]},
+          "walls": {"add_rects": [[0, 0, 2, 10], [13, 0, 15, 10], [3, 0, 5, 1], [10, 0, 12, 1]]},
+          "features": [{"kind": "water", "rects": [[6, 5, 10, 6]], "note": "the long pool of still water, 5 feet deep"}, {"kind": "stairs", "rects": [[11, 4, 12, 6]], "note": "the steep stair up to the landing of the Sunstone"}, {"kind": "fire", "cells": [[13, 3], [13, 6]], "note": "two braziers on either side of the top of the stair"}, {"kind": "pillar", "cells": [[6, 3], [7, 3], [9, 3], [11, 3], [6, 8], [7, 8], [9, 8], [11, 8]], "note": "pillars painted like papyrus bundles, hung with drapes"}, {"kind": "furniture", "cells": [[14, 3], [14, 7], [14, 8]], "note": "tall painted urns"}, {"kind": "furniture", "cells": [[14, 5]], "note": "the niche of the Sunstone, under golden wings"}, {"kind": "door", "cells": [[13, 2]], "note": "the sealed door of the burial chamber"}, {"kind": "door", "rects": [[4, 4, 5, 6]], "note": "the great door, swung open"}, {"kind": "rubble", "cells": [[0, 8], [1, 8], [2, 8], [3, 2]], "note": "old planks and a torn awning outside the gate"}],
+          "own_map": {"file": "maps/1.2 The Sun Gate - 17x11.jpg", "cols": 17, "rows": 11, "walls": {"add_rects": [[0, 0, 2, 0], [4, 0, 16, 0], [0, 1, 1, 1], [4, 1, 16, 1], [0, 2, 1, 2], [4, 2, 16, 2], [5, 3, 5, 3], [15, 3, 16, 3], [15, 4, 16, 4], [15, 5, 16, 5], [15, 6, 16, 6], [5, 7, 5, 7], [15, 7, 16, 7], [5, 8, 5, 8], [15, 8, 16, 8], [0, 9, 2, 9], [5, 9, 16, 9], [0, 10, 2, 10], [4, 10, 16, 10]]}},
+          "party_cells": [[3, 5], [4, 5], [3, 4], [3, 6], [3, 3]],
+          "monsters": [
+            {"srd": "mummy", "count": 1, "name": "The Gatekeeper", "token": "tokens/the-gatekeeper.png", "positions": [[12, 4]]},
+            {"srd": "giant-scorpion", "count": 1, "flex": [0, 1], "token": "tokens/giant-scorpion.png", "optional": true, "hidden": true, "positions": [[11, 5]]},
+            {"srd": "swarm-of-insects", "count": 0, "flex": [0, 1], "name": "Scarab Swarm", "token": "tokens/scarab-swarm.png", "optional": true, "positions": [[12, 7]]}
+          ],
+          "read_aloud": [
+            {"title": "The hall of the sun", "text": "The key turns, and the great door grinds aside onto a white hall that has not seen daylight in a hundred years. Pillars painted like papyrus bundles line a long pool of still water, and golden wings spread across the far wall above a stair. At the top of the stair two braziers flare into flame on their own, and the dry rustle of old linen drifts down to you."},
+            {"title": "Between the braziers", "text": "Between the braziers, a figure wrapped in yellowed linen slowly lifts its head. Its eyes catch the firelight like old gold."}
+          ],
+          "notes": {
+            "tactics": "The Gatekeeper, a mummy in yellowed linen with a faded gold collar on its chest, guards the Sunstone and uses its Dreadful Glare on whoever leads. The giant scorpion, when there is one, crouches on the stair as still as a statue and strikes the moment anyone wades in or starts to climb. The scarab swarm, when there is one, boils out of the urns when the fighting starts.",
+            "terrain": "The pool is 5 feet deep and its bottom is slick. The stair is steep: going up costs 1 extra foot for every foot moved. The drapes between the pillars can be pulled down (an action) to restrain a creature beneath them (DC 12 Strength check to escape).",
+            "secrets": "The Sunstone sits in a niche on the landing at the top of the stair, under the golden wings; taking it lights the tomb and robs the Gatekeeper of its Dreadful Glare. The glyphs on the key warn against greed: whoever takes more than one item from the burial chamber beyond is cursed with sand in their mouth until it is returned.",
+            "development": "With the Gatekeeper destroyed and the Sunstone taken, the sealed door in the north wall of the landing grinds open on the burial chamber. Kesh will pay well for the Sunstone, and so will the scholar."
+          },
+          "loot": {"coins": {"gp": 260, "pp": 10}, "items": ["Wand of Secrets", "Ring of Warmth"], "other": "the Sunstone (an amber gem the size of a fist, 400 gp)"},
+          "quests": ["q-gate"]
+        }
+      ]
+    }
+  ]
+}

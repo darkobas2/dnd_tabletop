@@ -1,0 +1,46 @@
+{
+  "aspect": "5:4",
+  "calls": [
+    {
+      "aspect": "5:4",
+      "at": "2026-10-04T01:28:22Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 164.571,
+  "cols": 14,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T01:28:23Z",
+  "encounter": "1.1",
+  "file": "maps/1.1 The Brawl - 14x11.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2304,
+    1810
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 14,
+    "file": "maps/1.1 The Brawl - 14x11.jpg",
+    "rows": 11
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; strictly overhead like a printed battle map or floor plan, the ceiling removed, walls seen only as their tops; empty of people; hand-inked with bold dark outlines, polished dark wood, deep green velvet, gleaming brass, warm amber lamplight, deep blue shadows.\nScene: The Brawl. A narrow stair leads down from the alley to a long room of polished wood and green velvet booths, lit by little brass lamps. A woman in a blue apron polishes glasses behind the bar while a jazz trio plays something slow and sad. At the corner table a knot of dockhands is arguing loudly over a game of cards, and one of them has just put his knife through the deck.\nTerrain: Booths and round tables are difficult terrain; a creature can vault the bar with a DC 10 Dexterity check. Bottles behind the bar make improvised weapons. Swinging on the brass lamps is possible but costs the owner dearly.\nPlaces the encounter uses (paint the places, never the creatures): The dockhands start with fists and bottles. On the second round the Quiet Man, a spy, slips out of the washroom and goes for Nella Marsh in the far booth. He fights only if cornered and flees up the stairs as soon as he is hurt. The dockhands were paid 5 gp each to start a fight 'when the clerk sits down'. Nella hides her copied ledger pages inside her hat.\nFeatures: stairs (the narrow stair up to the alley), door (the washroom door), furniture (the long polished bar with a brass foot rail, shelves of bottles behind it), furniture (green velvet booths with little tables along the wall), furniture (the far booth in the corner, green velvet with a little table), furniture (small round tables with chairs), furniture (a small raised bandstand with a piano).\nScale: the picture shows an area 70 feet wide and 55 feet tall, 14 by 11 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; parallel lines are stairs; a thick black bar across a square is a door; an outlined box is furniture (tables, beds, crates); white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "what": "the empty slot inside the stair partition at (11,3)-(11,6) filled with the picture's own floorboards, darkened"
+    }
+  ],
+  "rows": 11,
+  "size": "2K",
+  "sketch": true,
+  "template": "last-call-at-the-blue-lantern",
+  "title": "The Brawl",
+  "total_cost_usd": 0.1013
+}

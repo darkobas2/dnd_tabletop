@@ -1,0 +1,68 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "the-ashen-tourney",
+  "kind": "one-shot",
+  "title": "The Ashen Tourney",
+  "code": "ASH",
+  "pitch": "For seven years running, a knight in ash-grey armour has won the Midsummer tourney at Castle Varn and ridden away without lifting his visor. This year one of the party is drawn to joust against him in the final round, and the old castle steward begs them to find out who, or what, is inside that armour.",
+  "levels": [3, 3],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "map_style": "strictly overhead like a printed battle map or floor plan: roofs cut away, walls seen only as their tops; empty of people, horses and animals; hand-inked with bold dark outlines, painterly midsummer noon light, weathered grey stone, packed golden sand, faded crimson and gold banners",
+  "hooks": [
+    "A herald invites the party to compete: the purse is 200 gp and a warhorse.",
+    "Steward Aldo Mire pays them to unmask the Ashen Knight, whose every victory has been followed by a death in the castle."
+  ],
+  "quests": [
+    {"id": "q-unmask", "title": "Who Wears the Ash", "text": "Find out who rides in the ash-grey armour, and why every one of his victories ends with a funeral.", "reward": "the steward's thanks and the tourney purse of 200 gp"}
+  ],
+  "handouts": [
+    {"id": "h-roll", "title": "The Tourney Roll", "text": "Seven years, seven champions: the Ashen Knight. Seven years, seven deaths in Castle Varn: a groom, a cook, a squire, a chaplain, two guards and the old lord's taster. Beside each name someone has written in grey chalk: PAID."}
+  ],
+  "chapters": [
+    {
+      "title": "The Final Round",
+      "summary": "The joust turns into a fight against a dead knight, his skeletal horse and his empty squires.",
+      "milestone": "The characters reach level 4 when the knight falls.",
+      "encounters": [
+        {
+          "title": "The Ashen Knight",
+          "level": 3,
+          "difficulty": "high",
+          "map": {"category": "Castle", "file": "Tournament Ring.jpg"},
+          "grid": {"cell_px": 23.0, "origin": [122, 6], "image_px": [795, 555]},
+          "walls": {"add_rects": [[5, 0, 6, 23], [27, 0, 28, 23], [7, 0, 26, 0], [0, 0, 4, 23], [29, 0, 33, 23]]},
+          "own_map": {"file": "maps/1.1 The Ashen Knight - 36x24.jpg", "cols": 36, "rows": 24, "walls": {"add_rects": [[0, 0, 35, 0], [0, 1, 7, 4], [10, 1, 24, 1], [27, 1, 35, 4], [10, 2, 10, 3], [24, 2, 24, 3], [0, 5, 0, 23], [35, 5, 35, 23], [8, 1, 9, 2], [25, 1, 26, 2]]}},
+          "features": [
+            {"kind": "door", "rects": [[8, 3, 9, 3]], "note": "the west gatehouse's gate"},
+            {"kind": "door", "rects": [[25, 3, 26, 3]], "note": "the east gatehouse's gate"},
+            {"kind": "furniture", "rects": [[1, 5, 5, 21]], "note": "tiered wooden spectator stands along the west wall"},
+            {"kind": "furniture", "rects": [[6, 6, 8, 20]], "note": "rows of benches before the stands"},
+            {"kind": "furniture", "rects": [[30, 8, 34, 16]], "note": "the lord's raised high box under a striped canopy"}
+          ],
+          "party_cells": [[15, 21], [16, 21], [18, 21], [19, 21], [17, 21]],
+          "monsters": [
+            {"srd": "wight", "count": 1, "name": "The Ashen Knight", "token": "Death_Knight.png", "positions": [[17, 10]]},
+            {"srd": "warhorse-skeleton", "count": 1, "name": "Cinder", "token": "tokens/cinder.png", "positions": [[16, 12]]},
+            {"srd": "animated-armor", "count": 2, "flex": [0, 3], "name": "Empty Squire", "token": "Guard.png", "optional": true, "positions": [[9, 5], [25, 5], [8, 5]]}
+          ],
+          "read_aloud": [
+            {"title": "The final tilt", "text": "Trumpets blare as the Ashen Knight rides into the far end of the lists on a horse so thin its ribs show through its grey caparison. The crowd falls quiet; even the pennants stop moving. As he lowers his lance toward you, a cold wind blows down the length of the lists, and you smell old smoke and grave dirt."}
+          ],
+          "notes": {
+            "tactics": "The first pass is a real joust (contested Strength (Athletics) checks; the loser is knocked prone and takes 1d8 bludgeoning damage). When the Knight's visor is knocked open, everyone sees the grey dead face inside, and he drops the pretence: Cinder tramples, the Knight drains life and calls the Empty Squires, suits of animated armour, from the gatehouses.",
+            "terrain": "The fence along the west side of the lists, the short fence at their south-east end and the tilt barrier down their middle give half cover and cost 5 feet of movement to cross. The stone yard is solid footing; the stands and benches along the west wall are difficult terrain. Panicking spectators fill the yard on the first round of the fight (difficult terrain until the end of round 2).",
+            "secrets": "The Ashen Knight is Sir Corwin Varn, the old lord's elder son, who died in his first tourney and made a bargain to keep winning. Every victory has to be paid with a life taken in the castle, and his younger brother, the current lord, has been arranging the payments. Cinder is no living horse: under its tattered grey caparison it is bare bones. Burning the caparison ends the bargain; then the Knight loses his resistances.",
+            "npcs": "Steward Aldo Mire: old, frightened, the only one who kept count. Lord Edric Varn: watches from the high box and leaves the moment the visor opens.",
+            "development": "With the Knight destroyed, the steward produces the tourney roll. Lord Edric has fled the castle by nightfall, and the party may be the only ones who can tell the duke why."
+          },
+          "loot": {"coins": {"gp": 200}, "items": ["Shield, +1", "Potion of Heroism"], "other": "a warhorse from the castle stables, if the party asks for the prize"},
+          "handouts": ["h-roll"],
+          "quests": ["q-unmask"]
+        }
+      ]
+    }
+  ]
+}

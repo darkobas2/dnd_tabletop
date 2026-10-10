@@ -1,0 +1,53 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:52:01Z",
+      "billed": "yes",
+      "cost_usd": 0.1011,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:59:51Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 53.787,
+  "cols": 47,
+  "cost_usd": 0.1012,
+  "created": "2026-10-04T01:59:52Z",
+  "encounter": "1.1",
+  "file": "maps/1.1 Raiders at the Far Turn - 47x31.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1667
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 47,
+    "file": "maps/1.1 Raiders at the Far Turn - 47x31.jpg",
+    "rows": 31
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a red-rock desert under a hard sun: ochre sand, red sandstone, sun-bleached timber and striped canvas, and old tomb halls of white plaster painted in gold, turquoise and red; hand-painted with bold, clear shapes and warm, bright colour; empty of any figure or animal.\nScene: Raiders at the Far Turn. Dust boils up behind a dozen racing axe-beaks as they thunder around the far turn, their riders bent low over the birds' necks. The crowd in the stands roars and stamps. Then a horn sounds from the red rocks to the west, and spotted shapes come loping down onto the track with bows and spears in their hands and giant hyenas at their heels.\nTerrain: The track is loose sand, but every Dash across it raises a dust cloud that lightly obscures a 10-foot area until the next turn. The rocks along the west edge are difficult terrain and give half cover. The central stands and buildings can be climbed (DC 12 Strength) for high ground.\nPlaces the encounter uses (paint the places, never the creatures): The gnolls want the race leader, who carries the Sun Gate key in a pouch on her saddle. A gnoll that grabs the key runs for the rocks; the rest fall back when half of them are down. The race leader is Tahra, the race master's daughter.\nFeatures: rubble (red rocks and boulders around the track, steepest along the west edge), stairs (tiered wooden grandstands under striped awnings, around the race master's flat-roofed adobe buildings in the middle of the track).\nScale: the picture shows an area 235 feet wide and 155 feet tall, 47 by 31 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; scattered specks are rubble; parallel lines are stairs; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "rows": 31,
+  "size": "2K",
+  "sketch": true,
+  "template": "the-red-mesa-run",
+  "title": "Raiders at the Far Turn",
+  "total_cost_usd": 0.2023
+}

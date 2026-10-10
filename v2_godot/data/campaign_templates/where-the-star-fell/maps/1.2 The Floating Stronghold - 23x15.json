@@ -1,0 +1,59 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:46:28Z",
+      "billed": "yes",
+      "cost_usd": 0.101,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    },
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:48:32Z",
+      "billed": "yes",
+      "cost_usd": 0.1012,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 109.913,
+  "cols": 23,
+  "cost_usd": 0.1012,
+  "created": "2026-10-04T01:48:33Z",
+  "encounter": "1.2",
+  "file": "maps/1.2 The Floating Stronghold - 23x15.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1648
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 23,
+    "file": "maps/1.2 The Floating Stronghold - 23x15.jpg",
+    "rows": 15
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a mountain crater where a star fell: dark basalt and grey fortress stone, glowing red-orange cracks and embers, blades of luminous green crystal; crimson and violet shadows, vivid light on dark rock; every place empty of people, creatures, statues and bodies.\nScene: The Floating Stronghold. The stronghold hangs in pieces over a sea of red light: a gatehouse here, a tower floor there, a courtyard slowly turning on its own. Between them float rocks and blades of green crystal, humming like struck glass. From the central island comes a slow crunching, like a millstone grinding glass, and around the farthest tower the wind howls like a guard dog.\nTerrain: The islands are 5 to 15 feet apart; jumping between them needs a running start. A creature that falls drops 60 feet, then the star's pull drags it back up and leaves it prone on the nearest island, taking 3d6 bludgeoning damage. The green crystals deal 1d4 radiant damage to anyone who touches them bare-handed.\nPlaces the encounter uses (paint the places, never the creatures): The star's heart is the big crystal lodged between the central and western islands.\nFeatures: pit (the open drop into red light between the floating islands), rubble (fallen fortress stones).\nScale: the picture shows an area 115 feet wide and 75 feet tall, 23 by 15 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: cross-hatching is a pit or a drop; scattered specks are rubble; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "cells": "18-22 × 5-10",
+      "what": "a purple whirlwind painted over the east island's floor, taken off; the stone floor's light, colour and tiles restored from the rest of the island"
+    }
+  ],
+  "rows": 15,
+  "size": "2K",
+  "sketch": true,
+  "template": "where-the-star-fell",
+  "title": "The Floating Stronghold",
+  "total_cost_usd": 0.2022
+}

@@ -1,0 +1,47 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:38:54Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 97.231,
+  "cols": 26,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T01:38:54Z",
+  "encounter": "3.1",
+  "file": "maps/3.1 The Tide Gate - 26x17.jpg",
+  "grid_lines": "none",
+  "image_px": [
+    2528,
+    1652
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 26,
+    "file": "maps/3.1 The Tide Gate - 26x17.jpg",
+    "rows": 17
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a storm-lit sea coast: wet black rock, slate and pale sand, grey-green water with white foam, weathered timber, rusted iron, kelp and barnacles; muted blue-grey palette with small warm lantern glows; every place empty of people, bodies and animals.\nScene: The Tide Gate. The flooded passage opens into a palace hall that has no business being under the sea: white stone, tall windows full of green water, and a floor that stays dry by some stubborn magic. Above a great circle of silver runes the water hangs in a trembling wall. Before it a gaunt figure in a robe of fishing nets raises both arms, and the whole sea seems to lean in to listen.\nTerrain: The rune circle is the gate: a creature that ends its turn inside it takes 2d6 cold damage as the deep presses through. The side galleries are raised 5 feet above the hall floor. The windows can be broken, flooding a 10-foot area each.\nPlaces the encounter uses (paint the places, never the creatures): The Prophet, a mage, keeps his distance behind the rune circle and counters the party's spells. Tide Given Shape, a water elemental, fights in front of him and pulls heroes into the circle. The gate opens one step at the end of each round in which the Prophet or a Choir singer is still singing; a singer who takes damage falls silent until the end of its next turn. The bronze wave key turned in the circle's centre stone closes the gate at once. If the gate opens fully, the hall floods: everyone has 3 rounds to reach the passage before the water fills it.\nFeatures: stairs (wide steps up to the rune circle), water (the flooded passage into the hall).\nScale: the picture shows an area 130 feet wide and 85 feet tall, 26 by 17 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; parallel lines are stairs; diagonal hatching is water; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "retouched": [
+    {
+      "cells": "12-13 × 6",
+      "what": "the bronze key lying on the centre stone, painted over with plain stone and cut in as an empty key-shaped socket"
+    }
+  ],
+  "rows": 17,
+  "size": "2K",
+  "sketch": true,
+  "template": "salt-and-storm",
+  "title": "The Tide Gate",
+  "total_cost_usd": 0.1013
+}

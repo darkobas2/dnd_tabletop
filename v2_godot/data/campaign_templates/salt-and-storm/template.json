@@ -1,0 +1,208 @@
+{
+  "format": "v2-campaign-template/1",
+  "id": "salt-and-storm",
+  "kind": "campaign",
+  "title": "Salt and Storm",
+  "code": "SAS",
+  "pitch": "Three ships have broken on the Teeth this season, each one steering for what its pilot swore was the harbour light of Gullhaven. Someone on the cliffs is lighting false lights, the salvage is vanishing, and the drowned sailors are not staying drowned.",
+  "levels": [4, 6],
+  "party_size": [3, 5],
+  "balance_party": 4,
+  "rulesets": ["srd-5.2.1", "srd-5.1"],
+  "advancement": "milestone",
+  "map_style": "a storm-lit sea coast: wet black rock, slate and pale sand, grey-green water with white foam, weathered timber, rusted iron, kelp and barnacles; muted blue-grey palette with small warm lantern glows; every place empty of people, bodies and animals",
+  "hooks": [
+    "Harbourmaster Iona Penrose pays for the wreckers to be found before the autumn fleet sails.",
+    "House Vantreel lost a bronze key with the Merrow's Luck and pays to have it found and melted down before anyone can use it.",
+    "A drowned sailor walks out of the surf at dawn, points at Gull Rock, and falls apart into seaweed."
+  ],
+  "quests": [
+    {"id": "q-lights", "title": "The False Lights", "text": "Find who lights the green lantern on the cliffs above the Teeth, and put it out for good.", "reward": "200 gp from the harbourmaster"},
+    {"id": "q-key", "title": "The Bronze Key", "text": "The Merrow's Luck was carrying a bronze key stamped with a wave to House Vantreel's foundry, to be melted down. Find out who wants it, and see it destroyed.", "reward": "300 gp from House Vantreel once the key is melted"},
+    {"id": "q-gate", "title": "Close the Tide Gate", "text": "Under Gull Rock the Drowned Choir is opening an ancient gate to the deep. When it opens fully, the sea will take Gullhaven.", "reward": "Gullhaven's eternal thanks and the Choir's treasury"}
+  ],
+  "handouts": [
+    {"id": "h-ledger", "title": "The Wreckers' Ledger", "text": "Merrow's Luck: brandy 40 casks, to the cove. Bronze key: NOT FOUND, the Warden will search the crew herself. Crew: 11 living, delivered to Gull Rock. Paid by the Warden in Choir silver: 60 gp. Note — Mother Brine wants the next ship before the new moon."},
+    {"id": "h-warden-letter", "title": "Letter Found on the Warden", "text": "Warden Crane — the Choir thanks you for the eleven. The hull is ready to receive them. Find the bronze key among them and bring it to the Tide Gate on the night of the spring tide; it is the last thing we need. Salt and storm, salt and storm. — the Prophet"},
+    {"id": "h-gate-hymn", "title": "The Drowned Choir's Hymn", "text": "Salt in the lung and storm in the eye, the land was lent and the land will die. Open the gate and let the deep come home, every street a reef and every roof a stone."}
+  ],
+  "chapters": [
+    {
+      "title": "The Wreckers",
+      "summary": "On the beach under the Teeth the party catches the wreckers at work and follows them to their cove, where a sea hag lights the false lantern.",
+      "milestone": "The characters reach level 5 when this chapter ends.",
+      "encounters": [
+        {
+          "title": "Wreckers' Beach",
+          "level": 4,
+          "difficulty": "moderate",
+          "map": {"category": "Coast", "file": "Ship Graveyard.jpg"},
+          "grid": {"cell_px": 18.068, "origin": [0, 0], "cols": 44, "rows": 31, "image_px": [795, 555]},
+          "own_map": {"file": "maps/1.1 Wreckers' Beach - 47x31.jpg", "cols": 47, "rows": 31,
+            "walls": {"add_rects": [[0, 0, 36, 0], [39, 0, 46, 0], [0, 1, 35, 2], [38, 1, 46, 2], [0, 3, 34, 3], [37, 3, 46, 3], [0, 4, 32, 4], [36, 4, 46, 4], [0, 5, 28, 5], [34, 5, 46, 5], [0, 6, 26, 6], [30, 6, 46, 6], [0, 7, 23, 7], [29, 7, 46, 7], [0, 8, 18, 8], [25, 8, 46, 8], [0, 9, 6, 9], [22, 9, 35, 9], [39, 9, 46, 9], [0, 10, 4, 11], [22, 10, 28, 10], [31, 10, 35, 11], [40, 10, 46, 10], [41, 11, 46, 11], [0, 12, 3, 13], [31, 12, 34, 13], [42, 12, 46, 12], [43, 13, 46, 13], [0, 14, 2, 14], [27, 14, 33, 14], [45, 14, 46, 14], [0, 15, 0, 15], [27, 15, 30, 15], [27, 16, 29, 16], [27, 19, 29, 19], [27, 20, 31, 20], [27, 21, 32, 21], [27, 22, 31, 22], [11, 23, 16, 23], [27, 23, 30, 23], [12, 24, 13, 24], [15, 24, 16, 24], [29, 24, 30, 24], [15, 25, 15, 25], [17, 25, 18, 26], [27, 26, 27, 27]]}},
+          "party_cells": [[5, 14], [4, 15], [6, 15], [5, 13], [4, 14]],
+          "monsters": [
+            {"srd": "pirate", "count": 5, "flex": [3, 7], "name": "Wrecker", "token": "Bandit.png", "positions": [[11, 12], [16, 17], [24, 13], [35, 15], [38, 13], [20, 12], [29, 12]], "by_ruleset": {"srd-5.1": {"srd": "thug", "count": 5, "flex": [3, 7]}}},
+            {"srd": "giant-crab", "count": 4, "flex": [2, 5], "token": "Crab.png", "positions": [[9, 22], [21, 21], [25, 24], [34, 23], [43, 22]]}
+          ],
+          "read_aloud": [
+            {"title": "The graveyard of ships", "text": "Below the cliffs the beach is a graveyard of ships: broken hulls lie scattered along the tideline like the ribs of whales, and the surf boils white between them. Lanterns bob among the wrecks where figures with hooks and crowbars are hauling crates up the sand. One of them looks up, sees you, and whistles twice."}
+          ],
+          "notes": {
+            "tactics": "The wreckers fight from the wrecks, using broken hulls as cover, and try to drag a lone hero into the surf. The giant crabs in the shallows attack anything that wades in. Once half the wreckers fall the rest flee up the cliff path toward the cove.",
+            "terrain": "Wet sand is fine footing; the wreckage piles are difficult terrain and give half cover, and the black rocks in the surf give full cover. The cliffs are sheer: the only way up is the narrow path that climbs from the middle of the beach to the north-east. The surf is difficult terrain, and a creature that ends its turn in the deeper water must succeed on a DC 12 Strength (Athletics) check or be pulled 10 feet out to sea.",
+            "secrets": "A captured wrecker admits they light a green lantern on the cliff at Mother Brine's orders, and that 'the Warden' buys what they salvage. The crates hold brandy from the Merrow's Luck; the bronze key they were paid to bring was never found.",
+            "development": "The wreckers' trail climbs the cliff path and runs east along the clifftop to Driftwood Cove."
+          },
+          "loot": {"coins": {"gp": 45, "sp": 210}, "items": ["Potion of Healing", "Potion of Water Breathing"], "other": "twelve casks of fine brandy (10 gp each to the right buyer)"},
+          "quests": ["q-lights", "q-key"]
+        },
+        {
+          "title": "Driftwood Cove",
+          "level": 4,
+          "difficulty": "high",
+          "map": {"category": "Coast", "file": "Driftwood Cove - 44x32.jpg"},
+          "grid": {"cell_px": 18.068, "origin": [0, 0], "cols": 44, "rows": 31, "image_px": [795, 555]},
+          "own_map": {"file": "maps/1.2 Driftwood Cove - 47x31.jpg", "cols": 47, "rows": 31,
+            "walls": {"add_rects": [[0, 0, 42, 0], [45, 0, 46, 8], [0, 1, 41, 4], [0, 5, 19, 5], [24, 5, 27, 6], [34, 5, 41, 5], [0, 6, 4, 12], [10, 6, 19, 7], [36, 6, 37, 6], [13, 8, 19, 10], [44, 9, 46, 12], [14, 11, 19, 11], [14, 12, 18, 12], [0, 13, 2, 18], [15, 13, 18, 13], [43, 13, 46, 14], [42, 15, 46, 15], [41, 16, 46, 16], [39, 17, 46, 26], [20, 18, 20, 18], [0, 19, 3, 23], [24, 19, 31, 19], [24, 20, 34, 25], [18, 21, 19, 22], [0, 24, 9, 27], [11, 26, 12, 27], [21, 26, 21, 26], [24, 26, 33, 26], [35, 27, 36, 28], [0, 28, 8, 30], [26, 29, 27, 30]]}},
+          "walls": {"add_rects": [[0, 0, 43, 4], [0, 5, 19, 7], [24, 5, 27, 6], [34, 5, 41, 5], [36, 6, 37, 6], [0, 8, 6, 11], [9, 8, 19, 8], [12, 9, 19, 9], [13, 10, 19, 10], [14, 11, 18, 12], [0, 12, 5, 12], [0, 13, 3, 13], [5, 13, 5, 13], [15, 13, 18, 13], [0, 14, 2, 24], [39, 16, 42, 18], [20, 18, 20, 18], [24, 19, 43, 26], [18, 21, 19, 22], [9, 24, 9, 24], [0, 25, 9, 30], [21, 26, 21, 26], [35, 27, 36, 28], [26, 29, 27, 30]]},
+          "features": [
+            {"kind": "water", "rects": [[20, 10, 21, 10], [19, 11, 27, 13], [10, 13, 14, 13], [10, 14, 29, 14], [9, 15, 29, 16], [8, 17, 18, 17], [22, 17, 25, 17], [7, 18, 17, 22], [8, 23, 19, 23], [10, 24, 21, 25], [13, 26, 20, 26], [22, 26, 23, 26], [13, 27, 34, 28], [37, 27, 43, 28], [13, 29, 25, 30], [28, 29, 43, 30]], "note": "the still pool, open to the sea in the south"},
+            {"kind": "rubble", "rects": [[22, 7, 25, 10], [28, 9, 37, 13], [7, 14, 9, 14], [30, 14, 33, 14], [6, 15, 8, 15], [6, 16, 7, 17], [4, 19, 5, 22]], "note": "driftwood piled like bonfires"}
+          ],
+          "party_cells": [[40, 9], [41, 10], [40, 11], [41, 8], [40, 10]],
+          "monsters": [
+            {"srd": "sea-hag", "count": 1, "name": "Mother Brine", "token": "HalfOrc_Sorcerer.png", "positions": [[7, 11]]},
+            {"srd": "merrow", "count": 2, "flex": [1, 3], "token": "Ogre.png", "positions": [[22, 15], [16, 20], [11, 16]]},
+            {"srd": "pirate", "count": 2, "flex": [1, 3], "name": "Wrecker", "token": "Bandit.png", "positions": [[26, 8], [31, 10], [28, 8]], "by_ruleset": {"srd-5.1": {"srd": "thug", "count": 1, "flex": [1, 2]}}}
+          ],
+          "read_aloud": [
+            {"title": "The hidden cove", "text": "The cliff path drops into a sheltered cove where driftwood lies piled like bonfires waiting to be lit. Grey boulders ring a still pool of green water, and on the far side a dark cave mouth opens in the rock. A lantern of green glass hangs there, glimmering faintly, and beside it sits a bent old woman with seaweed in her hair, mending a net."}
+          ],
+          "notes": {
+            "tactics": "Mother Brine, a sea hag, first shows the party her true face, then lets the merrow do the killing. The merrow lurk in the pool and harpoon anyone on the sand, dragging victims into the water. Brine flees into the cave once Bloodied, threatening to curse the party's ships.",
+            "terrain": "The cove pool is 10 feet deep at its middle and shallow at the edges. Driftwood piles are difficult terrain and give half cover; a lit pile burns for 1 minute (5 fire damage to anyone who starts its turn in it). The boulders can be climbed for high ground. The cliff path comes down to the beach at its east end. The pool opens to the sea in the south, where the merrow come and go.",
+            "secrets": "The book lying under the lantern is the wreckers' ledger, and the cave holds the stolen salvage. The ledger shows the Merrow's Luck's crew went to Gull Rock alive, and that 'the Warden' is hunting for a key.",
+            "npcs": "Mother Brine: spiteful and vain; she can be bargained with if flattered, and she hates 'the Choir' for stealing her sea.",
+            "development": "With the lantern smashed, the next ship comes in safely. The ledger points to Gull Rock, the island prison across the bay."
+          },
+          "loot": {"coins": {"gp": 130, "sp": 300}, "items": ["Cloak of the Manta Ray", "Potion of Healing"], "other": "the green lantern and the salvage of three ships"},
+          "handouts": ["h-ledger"],
+          "quests": ["q-lights"]
+        }
+      ]
+    },
+    {
+      "title": "Gull Rock",
+      "summary": "The warden of the island prison serves the Drowned Choir; below the prison lies the rusting hull where the Choir keeps its drowned.",
+      "milestone": "The characters reach level 6 when this chapter ends.",
+      "encounters": [
+        {
+          "title": "The Gull Rock Prison",
+          "level": 5,
+          "difficulty": "moderate",
+          "map": {"category": "Coast", "file": "Island Prison - 44x32.jpg"},
+          "own_map": {"file": "maps/2.1 The Gull Rock Prison - 45x30.jpg", "cols": 45, "rows": 30,
+            "walls": {"add_rects": [[16, 1, 25, 1], [16, 2, 16, 2], [19, 2, 20, 3], [22, 2, 22, 3], [25, 2, 25, 2], [16, 3, 17, 3], [24, 3, 26, 3], [6, 4, 9, 4], [16, 4, 16, 5], [19, 4, 19, 4], [25, 4, 26, 4], [4, 5, 11, 5], [25, 5, 25, 5], [4, 6, 4, 6], [11, 6, 16, 6], [18, 6, 18, 6], [20, 6, 20, 6], [22, 6, 22, 6], [25, 6, 26, 6], [3, 7, 3, 7], [11, 7, 22, 7], [25, 7, 28, 7], [30, 7, 34, 7], [36, 7, 37, 7], [2, 8, 3, 13], [12, 8, 22, 8], [24, 8, 26, 8], [32, 8, 32, 13], [37, 8, 37, 12], [16, 9, 16, 9], [26, 9, 26, 11], [11, 11, 17, 11], [11, 12, 12, 12], [16, 12, 16, 14], [10, 13, 11, 13], [26, 13, 26, 13], [35, 13, 37, 15], [3, 14, 10, 14], [26, 14, 32, 14], [4, 15, 9, 15], [16, 16, 16, 18], [36, 16, 36, 17], [26, 17, 32, 17], [9, 18, 10, 18], [26, 18, 27, 18], [32, 18, 32, 20], [35, 18, 37, 18], [9, 19, 11, 19], [13, 19, 18, 19], [22, 19, 24, 19], [26, 19, 26, 19], [37, 19, 37, 20], [9, 20, 9, 24], [14, 20, 14, 24], [18, 20, 18, 21], [22, 20, 22, 23], [32, 21, 34, 21], [36, 21, 37, 21], [32, 22, 32, 24], [18, 23, 18, 23], [37, 23, 37, 24], [18, 24, 22, 24], [9, 25, 22, 25], [27, 25, 37, 25], [11, 26, 12, 26], [23, 26, 28, 26], [26, 27, 26, 27]]}},
+          "grid": {"cell_px": 18.07, "origin": [-0.15, 6.62], "cols": 44, "rows": 30, "image_px": [795, 555]},
+          "party_cells": [[34, 5], [33, 6], [35, 6], [34, 6], [33, 5]],
+          "monsters": [
+            {"srd": "priest", "count": 1, "name": "Warden Ysolde Crane", "token": "Elf_Cleric2.png", "positions": [[23, 14]]},
+            {"srd": "warrior-veteran", "count": 3, "flex": [2, 4], "name": "Gaoler", "token": "Human_Fighter3.png", "positions": [[25, 12], [25, 15], [33, 15], [17, 10]], "by_ruleset": {"srd-5.1": {"srd": "veteran", "count": 2, "flex": [1, 3]}}},
+            {"srd": "guard", "count": 4, "flex": [2, 6], "token": "Guard.png", "positions": [[20, 20], [34, 10], [12, 22], [35, 20], [24, 17], [29, 16]], "by_ruleset": {"srd-5.1": {"count": 2, "flex": [0, 4]}}}
+          ],
+          "read_aloud": [
+            {"title": "The prison on the rock", "text": "Gull Rock rises from the bay like a broken tooth, with a squat stone prison crowning it. Waves hammer the rocks on every side, and the gulls that gave the place its name are silent. Inside, the cells stand open and empty, and somewhere below your feet a great many voices are singing in time with the sea."}
+          ],
+          "notes": {
+            "tactics": "The gaolers hold the doorways while Warden Crane, a priest of the Drowned Choir, blesses them from the mess hall and calls the guards from their posts. Crane surrenders if she is alone and Bloodied, but lies about everything.",
+            "terrain": "The prison is tight and dark: only the mess hall and the corridors beside it are lit, by lanterns on the walls. The round tower to the west holds three warded pits under iron grates where prisoners are kept; a creature that falls through an open grate lands 20 feet down in salt water. In the south hall a broken stair spirals down through a hole in the floor, and a fourth grate just north of the stairwell opens on the same flooded shaft.",
+            "secrets": "The Merrow's Luck's crew is gone; the cells hold only their belongings. Crane's office has the Prophet's letter and the key's empty velvet case. The broken stair in the south hall is the sea stair: it leads down to the rusting hull below the rock.",
+            "npcs": "Warden Ysolde Crane: precise, devout, and certain the sea will take the land whatever anyone does; she would rather drown on her knees than fight.",
+            "development": "The sea stair in the south hall descends to the hull of an iron ship wedged in a sea cave beneath Gull Rock."
+          },
+          "loot": {"coins": {"gp": 220, "sp": 500}, "items": ["Spell Scroll (Water Breathing)", "Pearl of Power"], "other": "the warden's keys"},
+          "handouts": ["h-warden-letter"],
+          "quests": ["q-key", "q-gate"],
+          "features": [
+            {"kind": "pit", "rects": [[7, 6, 9, 8], [4, 8, 6, 10], [7, 11, 9, 13]], "note": "the three warded pits in the round tower"},
+            {"kind": "furniture", "rects": [[17, 13, 22, 13], [17, 15, 22, 15]], "note": "the long tables of the mess hall"}
+          ],
+          "walls": {"add_rects": [[16, 1, 25, 1], [16, 2, 16, 9], [19, 2, 20, 3], [22, 2, 22, 3], [25, 2, 25, 8], [26, 3, 26, 4], [8, 4, 8, 5], [4, 5, 7, 5], [9, 5, 11, 5], [4, 6, 4, 7], [11, 6, 12, 6], [18, 6, 18, 8], [20, 6, 20, 8], [22, 6, 22, 8], [26, 6, 26, 11], [3, 7, 3, 14], [12, 7, 12, 8], [17, 7, 17, 8], [19, 7, 19, 8], [21, 7, 21, 8], [27, 7, 32, 7], [37, 7, 37, 15], [13, 8, 15, 8], [32, 8, 32, 25], [2, 9, 2, 12], [11, 10, 11, 11], [4, 11, 4, 15], [12, 11, 17, 11], [12, 12, 13, 12], [16, 12, 16, 14], [11, 13, 12, 13], [26, 13, 26, 19], [35, 13, 36, 15], [5, 14, 11, 14], [5, 15, 9, 15], [16, 16, 16, 19], [36, 16, 36, 18], [27, 17, 31, 17], [9, 18, 10, 19], [37, 18, 37, 21], [11, 19, 15, 19], [17, 19, 18, 19], [22, 19, 24, 19], [9, 20, 9, 25], [18, 20, 18, 21], [22, 20, 22, 25], [18, 23, 18, 25], [37, 23, 37, 25], [19, 24, 21, 25], [10, 25, 17, 25], [27, 25, 31, 25], [33, 25, 36, 25], [11, 26, 12, 26], [23, 26, 28, 26]], "add": [[17, 3], [24, 3], [19, 4], [35, 7], [24, 8], [21, 11], [27, 18], [35, 18], [10, 23], [26, 27]]}
+        },
+        {
+          "title": "The Rusting Hull",
+          "level": 5,
+          "difficulty": "high",
+          "map": {"category": "Coast", "file": "Corroded Hull - 44x16.jpg"},
+          "grid": {"cell_px": 34.688, "origin": [0, 0], "cols": 23, "rows": 16, "image_px": [795, 555]},
+          "party_cells": [[8, 3], [7, 3], [9, 3], [8, 2], [7, 2]],
+          "monsters": [
+            {"srd": "chuul", "count": 2, "flex": [1, 3], "token": "tokens/chuul.png", "positions": [[10, 4], [14, 9], [16, 12]]},
+            {"srd": "merrow", "count": 2, "flex": [1, 3], "token": "Ogre.png", "positions": [[7, 7], [19, 4], [3, 12]], "by_ruleset": {"srd-5.1": {"count": 1, "flex": [1, 2]}}}
+          ],
+          "read_aloud": [
+            {"title": "The hull", "text": "The sea stair ends inside the hull of an enormous iron ship, rusted red and blue and torn open by the rock that pins it. Water sloshes through holes in the plating, and the girders overhead groan with every wave. Among the puddles kneel rows of drowned sailors in neat lines, all facing the same way, all perfectly still."}
+          ],
+          "notes": {
+            "tactics": "The chuuls, armoured horrors with dark red shells, great serrated pincers and a ring of writhing tentacles around their mouths, guard the Choir's drowned and grab anyone who touches them. The merrow come up through the holes in the plating and harpoon targets toward the chuuls. The chuuls do not leave the hull; the merrow flee into the sea when Bloodied.",
+            "terrain": "The holes in the hull plating drop into deep, churning water (DC 13 Strength (Athletics) to climb out). Rust patches crumble under heavy weight: a Medium or larger creature that ends its turn on one makes a DC 10 Dexterity save or falls through. The fallen girders are difficult terrain and give half cover. At the bow a plank gangway leads out over the water into the flooded passage.",
+            "secrets": "The kneeling drowned are the crew of the Merrow's Luck, alive but in a magical sleep; they wake when the Prophet dies or the gate is closed. They kneel in neat rows on the open plating between the great heap of girders and the bow, from (17, 6) to (20, 8), all facing the bow, and their mate kneels alone in front of them at (21, 7), by the lantern. The ship's mate still clutches the bronze key stamped with a wave, hidden in his fist since the wreck: the Choir has not found it.",
+            "development": "Beyond the gangway the flooded passage leads to a sunken palace hall: the Tide Gate."
+          },
+          "loot": {"coins": {"gp": 90, "pp": 12}, "items": ["Trident of Fish Command", "Potion of Healing"], "other": "the bronze wave key"},
+          "quests": ["q-gate"],
+          "features": [
+            {"kind": "stairs", "rects": [[7, 0, 9, 0]], "note": "the sea stair coming down from the prison"},
+            {"kind": "water", "rects": [[7, 7, 8, 8], [19, 4, 20, 5], [3, 12, 4, 13], [12, 12, 13, 13], [14, 1, 15, 2]], "note": "holes torn in the hull plating over deep, churning sea water"},
+            {"kind": "bridge", "rects": [[22, 7, 23, 8]], "note": "the plank gangway out of the bow over the water"},
+            {"kind": "rubble", "rects": [[4, 4, 5, 4], [12, 2, 13, 2], [17, 8, 18, 8], [6, 11, 7, 11], [20, 11, 20, 12]], "note": "fallen iron girders"}
+          ],
+          "own_map": {"file": "maps/2.2 The Rusting Hull - 24x16.jpg", "cols": 24, "rows": 16,
+            "walls": {"add_rects": [[0, 0, 6, 1], [10, 0, 23, 1], [0, 2, 1, 13], [21, 2, 23, 2], [22, 3, 23, 6], [22, 9, 23, 12], [21, 13, 23, 13], [0, 14, 23, 15]]}}
+        }
+      ]
+    },
+    {
+      "title": "The Tide Gate",
+      "summary": "In a sunken palace under the bay the Drowned Choir sings the Tide Gate open. The party must stop the Prophet before the spring tide peaks.",
+      "milestone": "The characters reach level 7 when the campaign ends.",
+      "encounters": [
+        {
+          "title": "The Tide Gate",
+          "level": 6,
+          "difficulty": "high",
+          "map": {"category": "Coast", "file": "Palatial Portal - 25x18.jpg"},
+          "grid": {"cell_px": 31.8, "origin": [15.36, 7.07], "cols": 25, "rows": 17, "image_px": [795, 555]},
+          "party_cells": [[12, 12], [11, 13], [13, 13], [11, 12], [13, 12]],
+          "monsters": [
+            {"srd": "mage", "count": 1, "name": "The Prophet", "token": "Firbolg_Sorcerer.png", "positions": [[15, 5]]},
+            {"srd": "water-elemental", "count": 1, "name": "Tide Given Shape", "token": "Water_Elemental.png", "positions": [[11, 8]]},
+            {"srd": "cultist", "count": 2, "name": "Choir Singer", "token": "Cultist.png", "optional": true, "positions": [[4, 8], [20, 8]], "by_ruleset": {"srd-5.1": {"flex": [0, 2]}}},
+            {"srd": "merrow", "count": 0, "flex": [0, 3], "token": "Ogre.png", "positions": [[7, 5], [16, 5], [7, 9]]}
+          ],
+          "read_aloud": [
+            {"title": "The singing hall", "text": "The flooded passage opens into a palace hall that has no business being under the sea: white stone, tall windows full of green water, and a floor that stays dry by some stubborn magic. Above a great circle of silver runes the water hangs in a trembling wall. Before it a gaunt figure in a robe of fishing nets raises both arms, and the whole sea seems to lean in to listen."}
+          ],
+          "notes": {
+            "tactics": "The Prophet, a mage, keeps his distance on the dais beside the rune circle, under the water wall, and counters the party's spells. Tide Given Shape, a water elemental, fights in front of him and pulls heroes into the circle. The gate opens one step at the end of each round in which the Prophet or a Choir singer is still singing; a singer who takes damage falls silent until the end of its next turn.",
+            "terrain": "The rune circle is the gate: a creature that ends its turn inside it takes 2d6 cold damage as the deep presses through. Wide steps climb from the hall to the circle's dais, and side stairs climb to the landings beside the water wall. The side galleries behind their curved parapets are raised 5 feet above the hall floor (difficult to climb, high ground). The windows can be broken (AC 13, 15 hit points), flooding a 10-foot area each.",
+            "secrets": "The bronze wave key turned in the key-shaped socket of the circle's centre stone closes the gate at once. If the gate opens fully (after six steps), the hall floods: everyone has 3 rounds to reach the passage before the water fills it.",
+            "npcs": "The Prophet: once a Gullhaven harbour pilot who lost his family to a storm; he truly believes the sea will make everyone equal.",
+            "development": "With the gate closed the sleeping crew wakes, the Choir scatters, and Gullhaven's fleet sails on time, and House Vantreel finally pays to see its key melted down."
+          },
+          "loot": {"coins": {"gp": 750, "pp": 40}, "items": ["Wand of the War Mage, +1", "Necklace of Adaptation", "Spell Scroll (Counterspell)"], "other": "the Choir's treasury of salvaged gold plate (900 gp)"},
+          "handouts": ["h-gate-hymn"],
+          "quests": ["q-gate"],
+          "walls": {"add_rects": [[0, 0, 24, 2], [0, 3, 5, 3], [18, 3, 24, 3], [0, 4, 2, 4], [21, 4, 24, 4], [0, 5, 1, 16], [22, 5, 24, 16], [2, 11, 2, 16], [21, 11, 21, 16], [3, 13, 4, 16], [19, 13, 20, 16], [5, 14, 10, 16], [13, 14, 18, 16], [11, 15, 12, 16]]},
+          "features": [
+            {"kind": "stairs", "rects": [[10, 10, 13, 10]], "note": "wide steps up to the rune circle"},
+            {"kind": "water", "rects": [[11, 14, 12, 14]], "note": "the flooded passage into the hall"}
+          ],
+          "own_map": {"file": "maps/3.1 The Tide Gate - 26x17.jpg", "cols": 26, "rows": 17,
+            "walls": {"add_rects": [[0, 0, 25, 4], [0, 5, 3, 11], [21, 5, 25, 11], [0, 12, 5, 13], [19, 12, 25, 13], [0, 14, 10, 16], [14, 14, 25, 16]]}}
+        }
+      ]
+    }
+  ]
+}

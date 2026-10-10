@@ -1,0 +1,356 @@
+########## topic
+Leveling, spells and spell slots by the rules: legally shippable SRD data, 2014 vs 2024 differences, and a V2 design (data format, level-up wizard, slots, rests, concentration, spells placed as map area effects)
+
+########## findings
+I left /home/darkobas/Pictures/DND unchanged: git status matches the start of the session, and importing V1 to compare tables wrote no new .pyc files. Downloads, extracted SRD text and the checking scripts are in /tmp/claude-1000/-home-darkobas-Pictures-DND/cec55825-fa65-4753-86da-447c3f205ccb/scratchpad/research/leveling_spells/: scripts/check_tables.py, check_tables_2014.py, check_resources_2024.py, foundry_spells.py; srd521.txt and srd51.txt; db2014/, db2024/, o5_2024/, foundry_dnd5e/.
+
+F1. Licensing (checked against the Legal Information page of each official PDF)
+- SRD 5.2.1 covers the 2024 rules and is the current version. 5.2.0 came out 2025-04-22 and 5.2.1 on 2025-05-01.
+  - Licence: CC-BY-4.0 only, no OGL.
+  - Required attribution, verbatim: "This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode."
+  - Wizards asks for no other attribution to Wizards. Saying "compatible with fifth edition" or "5E compatible" is allowed.
+  - Sources: https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf and https://www.dndbeyond.com/srd
+- SRD 5.1 covers the 2014 rules and is offered under either CC-BY-4.0 or OGL 1.0a. Use the CC licence.
+  - Required attribution: "This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+  - Source: https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf
+- CC-BY-4.0 section 3(a)(1)(B) also requires saying the material was changed (for example "reformatted into JSON").
+- The licence gives no trademark rights, so the app cannot use D&D names or logos as branding.
+- Precedent: the foundryvtt/dnd5e README carries both attribution statements, and its code is MIT.
+- The project repo github.com/darkobas2/dnd_tabletop is PUBLIC (confirmed via the GitHub API). Anything committed there is published.
+
+F2. What the SRDs contain
+- Both editions: 12 classes with exactly one subclass each.
+  - 2014: Berserker, Lore, Life, Land, Champion, Open Hand, Devotion, Hunter, Thief, Draconic, Fiend, Evocation.
+  - 2024: Path of the Berserker, College of Lore, Life Domain, Circle of the Land, Champion, Warrior of the Open Hand, Oath of Devotion, Hunter, Thief, Draconic Sorcery, Fiend Patron, Evoker.
+- 2014 also has: 9 races plus 4 subraces, 1 feat (Grappler), 1 background (Acolyte), 319 spells.
+- 2024 also has:
+  - 9 species with 24 lineage or ancestry options.
+  - 4 backgrounds: Acolyte, Criminal, Sage, Soldier.
+  - 17 feats: 4 origin, ASI, Grappler, 4 fighting style, 7 epic boons.
+  - 339 spells. I counted 339 spell headers in the 5.2.1 text.
+- Not in any SRD:
+  - Artificer and Aasimar. The DM's map_library/config.json party rows already include Artificer.png and Aasimar sprites.
+  - Tabaxi, Kenku, Firbolg and Tortle, which appear in V1's RACES list.
+  - Hunger of Hadar, Cloud of Daggers and Aura of Vitality, which are presets in V2's effects_catalog.gd.
+
+F3. Datasets (each checked against the official PDFs)
+
+(a) 5e-bits/5e-database
+- Licence: MIT for the code. Its README says the underlying material is OGL 1.0a (written with 5.1 in mind).
+- Contains src/2014/en and src/2024/en: classes, levels, spells, subclasses, features, feats, species, backgrounds, monsters.
+- The standalone repo was archived on 2026-09-23. It now lives in the monorepo 5e-bits/5e-srd-api under packages/5e-database (last commit 2026-09-30).
+- 2014 data:
+  - Spell slots for all 8 caster classes match the PHB 2014 tables in V1 (0 mismatches).
+  - Cantrips and spells known for 6 classes match SRD 5.1 (0 mismatches).
+  - Spells are well structured: area_of_effect on 88, save DC on 92, damage per slot level or character level on 66, healing on 10.
+  - Small errors: Flame Strike's cylinder size is recorded as 40 (that is its height), and Spirit Guardians has no area, save or damage.
+- 2024 data:
+  - 9 table errors: Druid cantrips at levels 7 and 16 are 4 and 5 (SRD says 3 and 4); Wizard prepared spells at levels 14–20 are 17–22 (SRD says 18–25).
+  - Class resource columns (rages, sneak attack, focus, sorcery points, channel divinity, wild shape, invocations, weapon mastery) are correct.
+  - Spells have no area, save or healing fields, and damage only at the base slot level.
+
+(b) open5e/open5e-api
+- Location: data/v2/wizards-of-the-coast/srd-2024 and srd-2014. Its Document.json lists the licence as cc-by-40.
+- Repo licence is a "Modified MIT" that excludes SRD content and artwork. The artwork is CC-BY-NC, so it must never be shipped.
+- srd-2024 has exactly the 339 SRD spells.
+- Class tables (cantrips, prepared spells, slots, pact slots and pact slot level, proficiency bonus) match the 5.2.1 PDF for all 8 casters at all 20 levels: 0 mismatches. Resource columns also match.
+- Spell geometry is sparse and noisy: only 52 of 339 spells have a shape, there are no emanations or cylinders, Lightning Bolt's size is stored as 5 (its width), and Bless is flagged as an attack roll.
+- Live API: https://api.open5e.com/v2/spells/?document__key=srd-2024
+
+(c) foundryvtt/dnd5e (MIT, actively maintained)
+- packs/_source/spells24 and classes24; each item carries source.license CC-BY-4.0 and rules '2024'.
+- This is the best structured 2024 spell data:
+  - 81 area templates: sphere, radius, cylinder, cube, cone, line, square, wall.
+  - Line widths (Lightning Bolt 100×5 ft, Gust of Wind 60×10 ft) and cylinder heights (Flame Strike radius 10, height 40).
+  - stationary=false marks areas that move with the caster (Spirit Guardians).
+  - 124 spells with save abilities.
+  - Damage and healing as dice plus damage types plus per-slot scaling, a concentration flag, and durations with units.
+- classes24 has a per-level "advancement" model:
+  - HitPoints.
+  - Feature grants per level.
+  - Scale values, for example Wizard max-prepared 4…25, which matches the SRD.
+  - ASI at 4/8/12/16 and the Epic Boon at 19.
+  - Subclass at level 3.
+  - Proficiency and other choices.
+- Caveats:
+  - Contains Foundry-specific markup and IDs.
+  - Includes one spell that is not in the SRD (Arcane Vigor).
+  - Its icons are under other licences.
+
+(d) Not usable
+- justin-carver/srd52: about 2 weeks old and has no licence.
+- 5etools: not licensed.
+
+Pin these commits for an importer: 5e-srd-api e6edf9a51fad, open5e-api 91971c14227b, dnd5e 7bfb3f1c03e1.
+
+F4. Rule numbers (checked in the SRD text)
+- XP to reach each level: 0, 300, 900, 2,700, 6,500, 14,000, 23,000, 34,000, 48,000, 64,000, 85,000, 100,000, 120,000, 140,000, 165,000, 195,000, 225,000, 265,000, 305,000, 355,000. Same in 2014 and 2024.
+- Proficiency bonus = 2 + floor((level − 1) / 4).
+- HP per level after 1st: roll the hit die or take the fixed value (d6 = 4, d8 = 5, d10 = 6, d12 = 7), add the CON modifier, minimum 1.
+- Level-1 HP is the maximum die + CON, and only for the very first class. Hit dice are pooled by die type.
+- Multiclassing requires 13 in the primary abilities of both the current and the new class. Experience and proficiency bonus are based on total level.
+- Spell save DC = 8 + proficiency bonus + ability modifier. Spell attack = proficiency bonus + ability modifier.
+- Cantrips scale at character levels 5, 11 and 17.
+- The full-caster slot table, the multiclass slot table and the Warlock pact table are identical in both editions.
+- Pact slots are a separate pool, but either kind of slot can cast either class's spells.
+- 2024 extras: an XP budget per character (Low / Moderate / High), and an optional bonus feat per 30,000 XP above 355,000.
+- Neither SRD defines milestone leveling; that is the DM's call.
+- Damage is rolled once for all targets (Fireball is the SRD's example).
+
+F5. 2014 vs 2024 differences that change code
+- Half-casters (Paladin, Ranger):
+  - 2014: no slots at level 1; the single-class table works out to ceil(level / 2) from level 2; multiclassing uses floor(level / 2).
+  - 2024: slots from level 1; ceil(level / 2) for both single class and multiclass.
+- Preparing spells:
+  - 2014: Bard, Sorcerer, Warlock and Ranger use a "spells known" table. Cleric, Druid and Wizard prepare ability modifier + level; Paladin prepares modifier + floor(level / 2), minimum 1.
+  - 2024: every class has a fixed "Prepared Spells" column. Swap rules: Bard, Sorcerer and Warlock swap one spell per level-up; Paladin and Ranger swap one per long rest; Cleric, Druid and Wizard can change the whole list after a long rest (Wizard from the spellbook).
+  - Both editions: the Wizard spellbook starts with 6 spells and gains 2 per level.
+- Subclass level:
+  - 2014: Cleric, Sorcerer and Warlock at 1; Druid and Wizard at 2; everyone else at 3.
+  - 2024: every class at 3.
+- Ability score improvements:
+  - 2014: levels 4, 8, 12, 16 and 19 (Fighter also 6 and 14, Rogue also 10); feats are an optional rule.
+  - 2024: the ASI is a general feat at 4, 8, 12 and 16 (same Fighter and Rogue extras), plus an Epic Boon feat at 19.
+- Ability bonuses at creation:
+  - 2014: from race.
+  - 2024: from background (+2/+1 or +1/+1/+1); species give none.
+- Long rest:
+  - 2014: regain half your total hit dice (minimum 1).
+  - 2024: regain all spent hit dice.
+- Concentration save DC: max(10, half the damage) in both editions; 2024 caps it at 30.
+- Exhaustion:
+  - 2014: a 6-level table of effects.
+  - 2024: −2 to D20 tests and −5 ft speed per level.
+- Areas of effect: 2024 adds the Emanation, which moves with its origin creature and excludes it.
+- Casting limits:
+  - 2014: the bonus-action spell rule.
+  - 2024: only one spell slot spent per turn.
+- Spell content:
+  - Most spells were revised (for example Cure Wounds 1d8 → 2d8, Healing Word 1d4 → 2d4).
+  - Two were renamed: Feeblemind → Befuddlement, Branding Smite → Shining Smite.
+  - Divine Smite is now a spell.
+  - Source: Wizards' conversion guide, https://media.dndbeyond.com/compendium-images/srd/guide/converting-to-srd-5.2.1.pdf
+- Per-level HP bonuses in 2024:
+  - Dwarven Toughness: +1 HP per level.
+  - Draconic Resilience: +3 HP, then +1 per Sorcerer level.
+  - Aura of Protection is a 10-ft Emanation, 30 ft from level 18.
+
+F6. How Foundry computes multiclass slots
+- File: module/data/spellcasting/spellcasting-model.mjs, function computeProgression.
+- Each class adds round(levels / divisor) to the caster level:
+  - divisor 1 for full casters, 2 for half casters, 3 for third casters;
+  - half casters round up under 2024 rules;
+  - settings.mjs applyLegacyRules switches them to round down for 2014.
+- A single-classed non-full caster uses ceil(levels / divisor). This reproduces the 2014 single-class Paladin/Ranger table exactly.
+- Slot recovery is set per rest type: a short rest recovers pact slots; a long rest recovers both kinds plus hit dice.
+
+F7. V1 review
+- core/character.py:
+  - Proficiency bonus formula is correct.
+  - Full, half and pact slot tables are correct for 2014. The half table is the 2014 single-class table, so it is wrong for 2024 level 1 and for multiclassing.
+  - Single class only. No HP-per-level history, XP, ASIs, feature lists or spell lists.
+  - RACES mixes SRD and non-SRD races, using 2014-style racial ability bonuses.
+- ui/widgets/character_sheet.py:
+  - Short Rest "recovers hit dice", which is wrong in both editions (a short rest spends hit dice).
+  - Short Rest never restores Warlock pact slots.
+  - Long Rest recovers max(1, level // 2) hit dice, which is 2014-only.
+  - Saving the dialog rebuilds character_sheet with only V1 keys, so any extra keys are dropped.
+
+F8. V2 review
+- CreatureState.character_sheet is just carried through unchanged; only tests use it. Every real config has character_sheet: null.
+- apply_damage:
+  - Concentration DC is max(10, floor(damage / 2)) with no 30 cap.
+  - Concentrating ends only at 0 HP or death, not when Incapacitated, Stunned, Paralyzed or Petrified are added.
+- Exhaustion is a simple on/off toggle with no levels.
+- Map effects:
+  - MapEffect supports circle, cone, line and cube, with an integer radius in squares.
+  - Lines are always 1 cell wide.
+  - Effects have no owner or anchor creature.
+  - Unknown shapes are kept and drawn as circles.
+  - V1 drops V2's extra effect keys.
+- Area damage:
+  - The effect menu already has "Damage/Heal creatures in area".
+  - It opens HpDialog, which applies one amount (dice allowed) to every target.
+  - creatures_in_effect() already exists.
+- AreaEffectsCatalog has 30 fixed V1 presets, and their sizes match 5e.
+- Player characters are stored per map folder (RosterMerge reuses them by token_path), so a level-up saved in one encounter would not carry over to other maps.
+- Party rows in map_library/config.json already carry a "level" key.
+- The player-view server accepts only anonymous "token_move" messages.
+- V1 and V2 scanners both skip folders whose names start with "_".
+
+########## recommended_design
+1. Edition
+- Build one rules engine. Each campaign and each character records a ruleset: "srd-5.2.1" (2024) or "srd-5.1" (2014).
+- Edition differences are a short list of switches stored in data (see F5): half-caster rounding and level-1 slots, prepared-spell model, subclass level, ASI vs ASI-feat, origin bonuses, long-rest hit dice, concentration DC cap, exhaustion.
+- Ship both rulesets as data; once the importer exists, the second one costs about a day.
+- Build and verify the screens against the edition the DM actually plays. If the DM doesn't say, default to 2024: it is the current SRD, its uniform prepared-spell model is simpler, its class tables checked out exactly, and it has the best spell geometry.
+
+2. Data inside V2
+- A Python importer under tools/rules_import/ runs at development time only, never at runtime, against pinned commits.
+- It writes res://data/rules/<ruleset>/ containing:
+  - ruleset.json: XP table, proficiency table, slot tables and the edition switches;
+  - classes.json, subclasses.json, features.json, spells.json, feats.json, species.json (2014: races.json), backgrounds.json;
+  - ATTRIBUTION.md: both CC statements plus "adapted and reformatted";
+  - THIRD_PARTY_NOTICES: the MIT notices of the sources used.
+- Sources:
+  - 2024: Open5e srd-2024 for the scope, text and class tables. Add map fields from Foundry spells24 (area template, save, damage parts and scaling), keeping only the 339 SRD spell names and stripping Foundry markup. Cross-check by regex against the SRD text (for example "20-foot-radius Sphere", "Dexterity saving throw", "8d6 Fire") and flag disagreements for manual review.
+  - 2014: 5e-database 2014, filling missing area templates from Foundry's 2014 spells pack.
+  - Hand-curated: a small table of choice steps per class level, recharge rules for class resources, and the subclass always-prepared spell lists.
+- Tests: port my scratch checking scripts into importer tests that compare the generated tables with the PDFs.
+- Spell record, normalized, for example:
+  {id: "fireball", name, level: 3, school, classes: [...], cast: "action", range_ft: 150, components, material, duration: {text, rounds}, concentration, ritual, text, higher, table: {area: {shape: "sphere", size_ft: 20, width_ft, height_ft, moves_with_caster}, save: {ability: "DEX", success: "half"}, attack: null|"melee"|"ranged", rolls: [{kind: "damage"|"heal", dice: "8d6", type: "fire", add_mod, per_slot: "1d6", cantrip_scaling}]}}
+- Class record, for example:
+  {id, hit_die, primary_abilities, saves, multiclass: {min, proficiencies}, casting: {ability, progression: full|half|third|pact|none, prepare: known|long_rest_all|long_rest_one|spellbook}, subclass_level, levels: [{level, features: [ids], cantrips, prepared|known, slots: [...], pact: [count, level], resources: {...}, choices: [{type: subclass|asi_or_feat|fighting_style|expertise|invocations|metamagic|weapon_mastery, count}]}]}
+- Custom content: the DM can put entries in <adventure_dir>/_rules_custom/*.json using the same schema. Examples: Artificer (half caster, rounding up, slots from level 1), Aasimar, PHB spells. This folder must be git-ignored. Every picker also offers "Custom…" with manual numbers.
+- Load the data with JsonCodec and Coerce; Godot parses all JSON numbers as floats.
+
+3. Character store and linking
+- The source of truth is <adventure_dir>/_characters/<id>.json. The underscore keeps both V1 and V2 scanners away. Coordinate this file with the portrait and per-player topics.
+- Stored in the file: schema version, id, ruleset, name, player, token_path, species or race, background, base abilities plus a list of increases, XP and advancement mode (xp or milestone), the class list, and a per-level log (class taken, HP method and roll, choices made).
+- Also stored: an HP bonus field, spells per class (cantrips, known or prepared, spellbook), feats, proficiencies, notes, and the live state:
+  - current HP and temp HP, hit dice used per die type;
+  - slots used (9 levels), pact slots used, Mystic Arcanum uses;
+  - resources used, exhaustion level, current concentration.
+- Everything else is derived at runtime: max HP from the level log, proficiency bonus, slots, max prepared spells, DC, attack bonus, resource maximums.
+- The level log lets the DM undo the last level-up.
+- An encounter creature links to its character through character_sheet.character_id. It also keeps a V1 mirror of the main fields so V1 still shows a basic sheet: race, character_class (primary class), level (total), ability_scores, skill and save proficiencies, spell_slots_used, hit_dice_used, features text.
+- If V1's dialog strips the id, re-link by token_path.
+- When a map opens or the sheet changes, push hp_max, ac, speed, initiative_modifier and the HP state into the creature through EncounterState.update_creature (never by assigning fields directly).
+- Write live state back to the character file, so HP, slots and resources carry over from map to map.
+
+4. Level-up flow
+- Run it as a wizard on the DM screen first. Later, players can run it on their phones and the DM approves.
+- Triggers:
+  - "Award XP" after combat ends: the sum of defeated monsters' XP (manual entry until creatures carry a challenge rating), split among the participating PCs. A badge appears when a PC crosses a threshold.
+  - Or milestone: "Level up PC / party".
+- Steps:
+  1. Choose the class: the current one or a new one, with the multiclass prerequisite check.
+  2. HP: Roll (DiceRoller 1dX, logged to the combat log) or Fixed; add CON and per-level bonuses; minimum 1; the hit dice pool grows by 1.
+  3. New features (shown as text), plus the required choices the data defines: subclass, fighting style, expertise, weapon mastery, invocations, metamagic.
+  4. At ASI levels: 2014 offers +2, +1/+1 or a feat; 2024 offers the ASI feat or another general feat, and an Epic Boon at 19. Scores cap at 20. A CON increase raises max HP retroactively.
+  5. Spells: show the new slots; pick cantrips and known or prepared spells up to the table counts, filtered by class list and the highest slot level that class can use; a Wizard adds 2 spellbook spells; apply the edition's swap rule.
+  6. Review the before/after (HP, proficiency bonus, DC and attack, slots, resources), then commit. Save a snapshot for undo and write a log entry.
+- Validation is soft: rule limits warn, and the DM can override.
+- Starting a character at a higher level replays these level-ups and sets XP to that level's minimum.
+
+5. Slots, resources and rests
+- Party Short Rest:
+  - a dialog to spend hit dice (each die rolled + CON);
+  - restores pact slots and short-rest resources;
+  - Arcane Recovery: combined slot levels up to ceil(Wizard level / 2), none of level 6 or higher, once per long rest;
+  - Magical Cunning (2024 Warlock): recover pact slots up to half the maximum, rounded up, once per long rest.
+- Party Long Rest:
+  - full HP and all slots;
+  - hit dice: half (minimum 1) in 2014, all in 2024;
+  - exhaustion −1 and long-rest resources reset;
+  - unlocks edits to the prepared-spell list.
+- Resource counts come from the class tables; recharge rules come from the curated table.
+- This fixes V1's two rest bugs (short rest recovering hit dice, pact slots never restored).
+
+6. Concentration
+- Store on the character: {spell, slot, effect_ids, started_round, ends_round}.
+- Casting another concentration spell ends the current one and offers to remove its map effects.
+- On damage, use V2's existing concentration_dc (capped at 30 under 2024 rules) and roll a CON save with the PC's real save bonus, which the sheet now knows.
+- Concentration ends on a failed save, at 0 HP, or when any incapacitating condition is added: Incapacitated, Paralyzed, Petrified, Stunned, Unconscious. This needs a hook in CreatureState or EncounterState.
+- When it ends, the linked map effects are removed after the DM confirms.
+- Spells end automatically after their duration, counted in initiative rounds via InitiativeTracker.round_number.
+
+7. Spells as map area effects
+- "Cast spell…" on a PC, from the token menu or the sheet:
+  1. Choose the spell and the slot level (upcasting allowed). The slot is spent and the cast is logged.
+  2. If the spell has an area, start V2's existing placement preview with a template built from the data. Size in squares = feet / 5.
+- Shape conversions:
+  - sphere, cylinder or radius → circle;
+  - cube or square → cube;
+  - cone → cone;
+  - line → line with a new width field;
+  - emanation, or a radius centred on the caster → a new V2-only "emanation" shape anchored to the caster (anchor_id) that follows the token when it moves (V1 draws it as a circle).
+- Colour and animation follow the damage type.
+- Store in MapEffect.extra.spell: {id, ruleset, caster_id, slot, save, dc, dice at that slot, half_on_success, concentration}.
+- The effect menu gains "Resolve <spell>…":
+  - roll damage once for every target;
+  - list creatures_in_effect with a Save checkbox per creature, plus a Roll button where the target's save bonus is known;
+  - apply full or half damage through EncounterState.damage; healing works the same way.
+- AreaEffectsCatalog keeps the 30 presets and adds "From spell…", giving roughly 80–90 SRD area spells per edition.
+- A Paladin's aura can be auto-placed as an anchored 10-ft emanation (30 ft from level 18).
+
+8. Code layout
+- Pure logic with no UI, RefCounted like the rest of core: src/core/rules/ with rules_db.gd, character_model.gd, spellcasting.gd (single class, multiclass and pact; the Foundry algorithm, rounding per class), level_up_plan.gd, rest_rules.gd.
+- Storage: src/io/character_store.gd, using atomic writes and backups the same way ConfigManager does.
+- UI: dialogs in src/ui/dialogs/ (sheet, level-up wizard, cast spell, resolve spell, rest).
+- Tests: tests/test_rules.gd with known-good values, including:
+  - the 2024 SRD example: Ranger 4 / Sorcerer 3 → caster level 5 → slots 4/3/2;
+  - a case where the editions differ: Paladin 3 / Sorcerer 1 → 2014 caster level 2 [3 slots], 2024 caster level 3 [4/2 slots].
+- Player view hooks, once player identity exists: serve the static spells.json and each player's own character JSON; accept slot, concentration, hit dice and level-up messages, checked on the server for ownership and limits.
+
+########## constraints_and_risks
+Legal
+- Shipping SRD text in this public repo requires the exact CC-BY-4.0 attribution statements, plus a note that the material was modified. They belong in an About screen, in res://data/rules/ATTRIBUTION.md, and on the player web page wherever SRD text is shown.
+- No D&D trademarks or branding.
+- Include MIT notices for:
+  - 5e-database (Adrian Padua, Christopher Ward);
+  - Open5e (Ean Moody; its artwork is CC-BY-NC and must never be shipped);
+  - Foundry dnd5e (Andrew Clayton; do not ship its icons).
+- Non-SRD material must never be committed: PHB subclasses, species and spells, Artificer, Aasimar, official adventure text or maps. The DM enters it locally in git-ignored folders.
+- V2's preset "Hunger of Hadar" uses a setting proper name that the SRD excludes. It is harmless in personal use; rename it if the project is ever published.
+
+Privacy
+- _characters/ will hold player names and webcam-derived portraits. It must be in .gitignore because the repo is public.
+
+Data quality
+- No single dataset is both correct and complete:
+  - 5e-database 2024 has 9 class-table errors and no spell geometry;
+  - Open5e's spell geometry is sparse and partly wrong;
+  - Foundry includes one non-SRD spell (Arcane Vigor) and Foundry-specific markup;
+  - 5e-database 2014 has a few geometry slips (Flame Strike, Spirit Guardians).
+- The standalone 5e-database repo is archived and moved into a monorepo. Pin commit SHAs and keep the PDF-based validation as tests.
+
+V1 compatibility
+- V1's sheet dialog drops any non-V1 keys on save.
+- V1 drops MapEffect extra keys and treats unknown shapes as circles.
+- V1's half-caster table is 2014-only.
+- V2 must therefore treat the sheet inside config.json as a mirror, never as the source of truth.
+
+Rules gaps and ambiguity
+- V2 today:
+  - has no 30 cap on the concentration DC;
+  - does not end concentration on incapacitating conditions;
+  - treats Exhaustion as a toggle with no levels;
+  - has no per-target saves in area damage.
+- The multiclass rule "half your Paladin and Ranger levels" could be rounded per class or on the combined total. Use per class, as Foundry and D&D Beyond do, and tell the DM.
+
+Scope
+- Fully automating every class feature (Wild Shape, Metamagic, Channel Divinity effects, Smite riders, Invocations) has no natural end.
+- Automate the numbers and resources only (HP, proficiency bonus, slots, prepared counts, DC and attack, resource counts and recharge). Show features as text.
+
+Networking
+- Per-player sheets and slot taps need player identity and claiming of characters, plus server-side checks. The current server accepts only anonymous token_move, so this depends on the networking topic.
+
+Performance
+- Rules JSON is about 1–2 MB per ruleset. Load it lazily and cache it; that is fine for Godot.
+
+########## effort_estimate
+Estimated in developer-days (one developer working with Claude in this codebase):
+
+| Phase | Work | Days |
+|---|---|---|
+| A | Importer for both rulesets (pinned sources, normalization, curated choice/recharge/always-prepared tables), PDF-based validation tests, attribution and notices | 2–3 |
+| B | Rules engine in src/core/rules (single class, multiclass and pact slots, HP from the level log, derived stats, rests, resources); CharacterStore with V1 mirror and re-linking; tests/test_rules.gd | 3–4 |
+| C | V2 character sheet dialog and level-up wizard (HP roll or fixed, features and choices, ASI or feat, spell picking, review and undo); Award XP and milestone level-up | 4–5 |
+| D | Cast-spell flow (slots, upcasting, concentration); spell-to-MapEffect templates including anchored emanation and line width; Resolve dialog with per-target saves and half damage; concentration break and incapacitation hooks; round-based expiry; party short and long rest | 4–5 |
+| E | Player-view hooks for the player's own sheet, slot and concentration taps, notifications (after player identity exists from the networking topic) | 2–3 |
+
+- Full scope: about 15–20 days.
+- A useful MVP takes about 7–9 days. It covers one ruleset, phases A and B, slot and rest tracking, a basic single-class level-up wizard, and "From spell…" templates without the Resolve dialog.
+
+########## open_questions_for_dm
+1. Which rules does your table play: the 2014 PHB, the 2024 PHB, or a mix? (This sets the default ruleset per campaign; the app can support both.)
+2. Do you level by XP or by milestone? Should the app award XP from defeated monsters after combat?
+3. Level-up HP: roll the hit die (shown in the log) or take the fixed average? Should each player choose?
+4. Who runs the level-up: you on the main screen, or each player on their phone with your approval?
+5. Your party uses non-SRD options (Artificer, Aasimar, and possibly PHB subclasses or spells). Is it OK to enter these as local custom content that stays out of the public GitHub repo?
+6. How strict should the app be: block illegal choices (spell counts, casting without a slot, multiclass prerequisites), or just warn and let you override?
+7. Should a PC's HP, spell slots, resources and exhaustion carry over automatically from one map or encounter to the next (one central character file)?
+8. Area spells: should the app roll damage once and apply half to each creature you mark as saved? Should it also roll monster saves automatically once monster save bonuses are known?
+9. Are multiclassing and feats allowed at your table? (Both are optional rules in 2014.)
+10. Is it OK to keep the player character files (with player names and webcam portraits) in a git-ignored _characters/ folder?

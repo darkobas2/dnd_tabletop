@@ -1,0 +1,41 @@
+{
+  "aspect": "3:2",
+  "calls": [
+    {
+      "aspect": "3:2",
+      "at": "2026-10-04T01:36:57Z",
+      "billed": "yes",
+      "cost_usd": 0.1013,
+      "error": "",
+      "estimate_usd": 0.1,
+      "finish_reason": "STOP",
+      "model": "gemini-3.1-flash-image",
+      "ok": true,
+      "size": "2K"
+    }
+  ],
+  "cell_px": 105.333,
+  "cols": 24,
+  "cost_usd": 0.1013,
+  "created": "2026-10-04T01:36:57Z",
+  "encounter": "2.2",
+  "file": "maps/2.2 The Rusting Hull - 24x16.jpg",
+  "grid_lines": "matches",
+  "image_px": [
+    2528,
+    1685
+  ],
+  "model": "gemini-3.1-flash-image",
+  "own_map": {
+    "cols": 24,
+    "file": "maps/2.2 The Rusting Hull - 24x16.jpg",
+    "rows": 16
+  },
+  "prompt": "Create a battle map for a tabletop role-playing game.\nStyle: top-down orthographic painted battle map, no grid lines, no text or labels, no creatures; a storm-lit sea coast: wet black rock, slate and pale sand, grey-green water with white foam, weathered timber, rusted iron, kelp and barnacles; muted blue-grey palette with small warm lantern glows; every place empty of people, bodies and animals.\nScene: The Rusting Hull. The sea stair ends inside the hull of an enormous iron ship, rusted red and blue and torn open by the rock that pins it. Water sloshes through holes in the plating, and the girders overhead groan with every wave. Among the puddles kneel rows of drowned sailors in neat lines, all facing the same way, all perfectly still.\nTerrain: The holes in the hull plating drop into deep, churning water (DC 13 Strength to climb out). Rust patches crumble under heavy weight: a Medium or larger creature that ends its turn on one makes a DC 10 Dexterity save or falls through. The fallen girders are difficult terrain and give half cover.\nPlaces the encounter uses (paint the places, never the creatures): The merrow come up through the holes in the plating and harpoon targets toward the chuuls. The chuuls do not leave the hull; the merrow flee into the sea when Bloodied. The kneeling drowned are the crew of the Merrow's Luck, alive but in a magical sleep; they wake when the Prophet dies or the gate is closed. The ship's mate still clutches the bronze key stamped with a wave, hidden in his fist since the wreck: the Choir has not found it.\nFeatures: stairs (the sea stair coming down from the prison), water (holes torn in the hull plating over deep, churning sea water), water (the flooded passage out through the bow), rubble (fallen iron girders).\nScale: the picture shows an area 120 feet wide and 80 feet tall, 24 by 16 squares of 5 feet. Keep this scale everywhere: a door is about 5 feet wide, a corridor 5 to 10 feet, a person takes up about 5 by 5 feet.\nView: orthographic, looking straight down from directly above; no perspective, no horizon, no tilted walls.\nThe map fills the whole picture edge to edge: no border, frame, margin, title, legend, compass or scale bar.\nDo not draw grid lines or squares, and no text, letters, numbers, labels, signatures or watermarks. No people, creatures or tokens: an empty scene ready for miniatures.\nLayout: the attached black-and-white diagram is the exact plan of this map, drawn to the same frame. Put every wall, opening and feature where the diagram has it, at its size: solid black squares are walls and solid rock; parallel lines are stairs; diagonal hatching is water; scattered specks are rubble; white is open ground or floor. Paint it as a finished map: do not copy the diagram's black shapes, lines, hatching or white paper.",
+  "rows": 16,
+  "size": "2K",
+  "sketch": true,
+  "template": "salt-and-storm",
+  "title": "The Rusting Hull",
+  "total_cost_usd": 0.1013
+}
