@@ -23,35 +23,60 @@ const NOTE_KEYS: PackedStringArray = ["tactics", "terrain", "secrets", "npcs", "
 const NOTE_LABELS := {"tactics": "Tactics", "terrain": "Terrain", "secrets": "Secrets", "npcs": "People",
 	"development": "Afterwards"}
 
-## Tests point it at a folder of their own templates.
+## The DM's own templates (adventures from their books): BASE/_campaign_templates/<id>/, never in the app's repo.
+const PRIVATE_FOLDER := "_campaign_templates"
+
+## Tests point it at a folder of their own templates (the private folder is then not read).
 static var dir_override := ""
 
 
-## The folder of the templates (res:// or the tests' folder).
+## The folder of the shipped templates (res:// or the tests' folder).
 static func templates_dir() -> String:
 	return dir_override if dir_override != "" else DIR
 
 
+## BASE/_campaign_templates ("" while the tests use their own folder).
+static func private_dir() -> String:
+	return "" if dir_override != "" else ConfigManager.get_base_dir().path_join(PRIVATE_FOLDER)
+
+
+## The folder holding template [param id]: the DM's own first, then the shipped ones.
+static func _folder_of(id: String) -> String:
+	var own := private_dir()
+	if own != "" and FileAccess.file_exists(own.path_join(id).path_join(FILE)):
+		return own
+	return templates_dir()
+
+
 ## The template's folder as an absolute path.
 static func template_dir(id: String) -> String:
-	return ConfigManager.absolute_path(templates_dir().path_join(id))
+	return ConfigManager.absolute_path(_folder_of(id).path_join(id))
+
+
+## True for a template from BASE/_campaign_templates (private: its campaigns are the DM's).
+static func is_private(id: String) -> bool:
+	return _folder_of(id) != templates_dir()
 
 
 static func ids() -> PackedStringArray:
 	var out := PackedStringArray()
-	var dir := DirAccess.open(templates_dir())
-	if dir == null:
-		return out
-	for d in dir.get_directories():
-		if not d.begins_with(".") and not d.begins_with("_") and FileAccess.file_exists(templates_dir().path_join(d).path_join(FILE)):
-			out.append(d)
+	for root in [templates_dir(), private_dir()]:
+		if root == "":
+			continue
+		var dir := DirAccess.open(root)
+		if dir == null:
+			continue
+		for d in dir.get_directories():
+			if not d.begins_with(".") and not d.begins_with("_") and FileAccess.file_exists(root.path_join(d).path_join(FILE)) \
+					and not d in out:
+				out.append(d)
 	out.sort()
 	return out
 
 
 ## {ok, data, error}.
 static func load_template(id: String) -> Dictionary:
-	var path := templates_dir().path_join(id).path_join(FILE)
+	var path := _folder_of(id).path_join(id).path_join(FILE)
 	if not FileAccess.file_exists(path):
 		return {"ok": false, "data": {}, "error": "No template %s" % id}
 	var parsed := JsonCodec.parse(FileAccess.get_file_as_string(path))

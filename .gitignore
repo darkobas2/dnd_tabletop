@@ -18,6 +18,10 @@ v2_godot/debug_*.png*
 
 # Generated locally: 3D figures, pre-strip token originals, figure preview, config backups
 _figures/
+_figures_rejected/
 _token_originals/
 _mini3d_preview/
 *.bak-*
+
+# The DM's own campaign templates (adventures from their books)
+_campaign_templates/
