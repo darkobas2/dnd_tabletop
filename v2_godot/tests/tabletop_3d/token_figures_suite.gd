@@ -32,6 +32,11 @@ func _test_paths() -> void:
 	_write_box(base.path_join("Cave/Bat.glb"), Vector3(0.6, 0.3, 0.6), Vector3.ZERO)
 	_write_box(base.path_join("_figures/Cave/Bat.glb"), Vector3(1.0, 1.0, 1.0), Vector3.ZERO)
 	t.check_eq(TokenFigures.figure_path(bat), base.path_join("Cave/Bat.glb"), "a .glb beside the token wins")
+	var troll := base.path_join("monster_tokens/Troll.png")
+	_write_box(base.path_join("_figures/monster_tokens/Troll.glb"), Vector3(1, 2, 1), Vector3.ZERO)
+	_write_box(base.path_join("_figures_rigged/monster_tokens/Troll.glb"), Vector3(1, 2, 1), Vector3.ZERO)
+	t.check_eq(TokenFigures.figure_path(troll), base.path_join("_figures_rigged/monster_tokens/Troll.glb"),
+		"a rigged copy in BASE/_figures_rigged wins over the still figure")
 	t.check(TokenFigures.figure_path(base.path_join("monster_tokens/Goblin.png")) == "", "other tokens keep their art")
 	t.check(TokenFigures.figure_path("") == "", "no token: none")
 

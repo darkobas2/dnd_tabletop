@@ -18,6 +18,8 @@ var cell_count := 0
 var suggestion_count := 0
 ## Off: the blocks are hidden while playing (the walls tool shows them).
 var blocks_visible := true
+## The kit's panels stand on the wall sides (KitDressing3D): only the caps, at the kit's height.
+var kit_mode := false
 var _editing := false
 
 var _blocks: MeshInstance3D
@@ -105,7 +107,7 @@ func rebuild(walls: Dictionary, geo: GridGeometry) -> void:
 	var caps := SurfaceTool.new()
 	caps.begin(Mesh.PRIMITIVE_TRIANGLES)
 	caps.set_material(_cap_material)
-	var h := WALL_HEIGHT
+	var h := height()
 	for c in cells:
 		var x0 := float(c.x)
 		var z0 := float(c.y)
@@ -115,8 +117,8 @@ func rebuild(walls: Dictionary, geo: GridGeometry) -> void:
 		_quad(caps, Vector3(x0, h, z0), Vector3(x0 + 1, h, z0), Vector3(x0 + 1, h, z0 + 1), Vector3(x0, h, z0 + 1),
 			Vector3.UP, [uv.position, Vector2(uv.end.x, uv.position.y), uv.end, Vector2(uv.position.x, uv.end.y)])
 		for d in _SIDES:
-			if walls.has(c + d):
-				continue # shared face with another wall cell
+			if kit_mode or walls.has(c + d):
+				continue # shared face with another wall cell, or a kit panel
 			var a: Vector3
 			var b: Vector3
 			match d:
@@ -137,8 +139,15 @@ func rebuild(walls: Dictionary, geo: GridGeometry) -> void:
 			var u1 := u0 + 1.0 if (b.x + b.z) > u0 else u0 - 1.0
 			_quad(sides, a, b, b + Vector3(0, h, 0), a + Vector3(0, h, 0), n,
 				[Vector2(u0, h), Vector2(u1, h), Vector2(u1, 0), Vector2(u0, 0)])
-	var mesh := sides.commit()
-	_blocks.mesh = caps.commit(mesh)
+	_blocks.mesh = caps.commit() if kit_mode else caps.commit(sides.commit())
+
+
+func set_kit_mode(on: bool) -> void:
+	kit_mode = on
+
+
+func height() -> float:
+	return KitLayout.WALL_HEIGHT if kit_mode else WALL_HEIGHT
 
 
 func set_blocks_visible(on: bool) -> void:
@@ -210,7 +219,7 @@ func show_stroke(cells: Array, erasing: bool, walls: Dictionary) -> void:
 	mm.instance_count = cells.size()
 	for i in cells.size():
 		var c: Vector2i = cells[i]
-		var y := WALL_HEIGHT + 0.03 if walls.has(c) else 0.03
+		var y := height() + 0.03 if walls.has(c) else 0.03
 		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(c.x + 0.5, y, c.y + 0.5)))
 
 

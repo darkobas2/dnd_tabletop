@@ -225,12 +225,21 @@ func _build_header(column: Control) -> void:
 		rescan()
 		show_status("Library rescanned: %d maps, %d tokens" % [scanner.maps.size(), scanner.tokens.size()], &"info"))
 	bar.add_child(rescan_btn)
+	var gen_btn := Button.new()
+	gen_btn.text = "🏰 New random dungeon"
+	gen_btn.tooltip_text = "Make a random dungeon level (rooms, corridors, doors, furniture, braziers) in map_library/Generated:\na map for the 2D table that the 3D table builds with real walls, floors and props"
+	gen_btn.focus_mode = Control.FOCUS_NONE
+	gen_btn.pressed.connect(generate_dungeon)
+	bar.add_child(gen_btn)
 	var v1_btn := Button.new()
 	v1_btn.text = "🗂 Open Classic V1"
 	v1_btn.tooltip_text = "Start the PySide6 app (python3 main.py) in the project folder"
 	v1_btn.focus_mode = Control.FOCUS_NONE
 	v1_btn.pressed.connect(_launch_classic_v1)
 	bar.add_child(v1_btn)
+
+
+const GENERATED_CATEGORY := "Generated"
 
 
 func _build_bottom_bar(column: Control) -> void:
@@ -377,6 +386,21 @@ func select_map_path(path: String) -> bool:
 		return false
 	select_map(m)
 	return true
+
+
+## A new random dungeon level in map_library/Generated, selected; [param seed_value] < 0 picks one.
+func generate_dungeon(seed_value: int = -1, size: Vector2i = Vector2i(30, 22)) -> String:
+	if seed_value < 0:
+		seed_value = randi() % 100000
+	var dir := scanner.library_dir().path_join(GENERATED_CATEGORY)
+	var made := LevelMap.create(dir, "Dungeon %d" % seed_value, DungeonGen.generate(size.x, size.y, seed_value))
+	if not made["ok"]:
+		show_status("The dungeon could not be made: " + str(made["error"]), &"error")
+		return ""
+	rescan()
+	select_map_file(GENERATED_CATEGORY, str(made["path"]).get_file())
+	show_status("Made %s — add monsters and the party, then 🎲 Launch 3D." % str(made["path"]).get_file().get_basename(), &"info")
+	return made["path"]
 
 
 func select_map_file(category: String, file: String) -> bool:

@@ -15,6 +15,8 @@ const SETTING_OUTLINE := "token_outline"
 const SETTING_MINI_SIZE := "mini_size_3d"
 ## 3D: a token with a TokenFigures file shows it instead of the flat standee art.
 const SETTING_FIGURES := "figures_3d"
+## 3D: minis hop, lunge, topple and breathe.
+const SETTING_ANIMATED := "minis_animated"
 const MINI_SIZE_MIN := 70
 const MINI_SIZE_MAX := 130
 
@@ -87,6 +89,20 @@ static func set_figures_enabled(on: bool) -> void:
 	if s != null:
 		s.call("set_setting", SETTING_FIGURES, on)
 	events.changed.emit(&"figures")
+
+
+static func animated() -> bool:
+	var s := _session()
+	return bool(s.call("get_setting", SETTING_ANIMATED, true)) if s != null else true
+
+
+static func set_animated(on: bool) -> void:
+	if on == animated():
+		return
+	var s := _session()
+	if s != null:
+		s.call("set_setting", SETTING_ANIMATED, on)
+	events.changed.emit(&"animated")
 
 
 ## Radio rows [text, checked, action] for the ⋯ menu's "Token outline" submenu.

@@ -560,6 +560,15 @@ func _test_pending_edits() -> void:
 		"a pending row edit survives a rescan and is in the file")
 	t.check(l.selected_map != null and l.selected_map.filename == MAP_FILE and (l.map_tab.cards[l.selected_map.path] as LibraryCard).button_pressed,
 		"the selection survives the rescan")
+	# a random dungeon: written to map_library/Generated, rescanned and selected, its grid saved
+	l = _open()
+	var made := l.generate_dungeon(42, Vector2i(24, 18))
+	t.check(made.ends_with("Generated/Dungeon 42 - 24x18.png") and FileAccess.file_exists(made), "🏰 New random dungeon writes a level")
+	t.check(l.selected_map != null and l.selected_map.filename == "Dungeon 42 - 24x18.png" and l.selected_map.category == "Generated",
+		"...and selects it")
+	t.check(not LevelMap.layout_of(_adv()["maps"].get("Dungeon 42 - 24x18.png", {})).is_empty(), "...with its 3D layout")
+	DirAccess.remove_absolute(made)
+	t.copy_file(t.fixture_file("map_library/config.json"), adv_cfg)
 	t.copy_file(t.fixture_file("map_library/config.json"), adv_cfg)
 	# familiars are launched, so they count as new
 	l = _open()

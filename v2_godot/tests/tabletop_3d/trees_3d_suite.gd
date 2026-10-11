@@ -57,6 +57,13 @@ func _setup_fixture() -> void:
 	S.load_settings(base.path_join("settings.cfg"))
 
 
+## Until the animated mini has walked onto its cell (at most 3 s).
+func _arrived(st: StandeeMiniature) -> void:
+	var t0 := Time.get_ticks_msec()
+	while not st.position.is_equal_approx(st.cell_center()) and Time.get_ticks_msec() - t0 < 3000:
+		await t.process_frame
+
+
 func _frames(n: int) -> void:
 	for i in n:
 		await t.process_frame
@@ -117,6 +124,7 @@ func _test_fade_and_drag() -> void:
 	var tree_pos: Vector2 = trees.trees[target]["pos"]
 	var count := trees.tree_count()
 	enc.move_creature(c.id, Vector2i(tree_pos.floor()))
+	await _arrived(t3.standees[c.id])
 	await _settle(trees)
 	t.check(trees.fade[target] == 1.0, "the crown over a creature fades (%d faded)" % trees.faded_count())
 	t.check(trees.tree_count() == count, "moving creatures does not move trees")

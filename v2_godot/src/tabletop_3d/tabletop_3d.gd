@@ -5,6 +5,8 @@ extends Node3D
 ## standees; view nodes keyed by id, all changes through the EncounterState API. 1 unit = 1 cell.
 
 const NO_CELL := Vector2i(-1, -1)
+## Adventure maps[file] key: the kit's walls and props on (true) or off (false); unset = on with layout features.
+const KIT_SETTING := "kit_3d"
 ## "Measure from here" starts at the map menu's cell only this soon after it opened (and before
 ## any other click or key).
 const MENU_CELL_MS := 5000
@@ -20,6 +22,11 @@ var rig: CameraRig3D
 var board: Board3D
 var walls: Walls3D
 var trees: Trees3D
+var kit: KitDressing3D
+## The map's layout features (its campaign template's), for the kit's props.
+var kit_features: Array[Dictionary] = []
+## A generated level's floors (LevelMap), built for real in 3D; {} on a painted map.
+var kit_floors: Dictionary = {}
 var overlay: MovementOverlay3D
 var placer: EffectPlacer3D
 var pointer: PointerTools3D
@@ -58,6 +65,9 @@ func _ready() -> void:
 		Session.goto_launcher.call_deferred()
 		return
 	map_path = encounter.map_path
+	var level := LevelMap.layout_of(Session.get_map_settings())
+	kit_features = level["features"] if not level.is_empty() else CampaignTemplate.map_features(map_path)
+	kit_floors = level.get("floors", {})
 	names_visible = bool(Session.get_setting("names_visible"))
 	smart_names = bool(Session.get_setting("names_3d_smart"))
 	pointer = PointerTools3D.new(self)
@@ -70,6 +80,7 @@ func _ready() -> void:
 		_add_effect_item(e)
 	_refresh_turn()
 	_refresh_walls()
+	apply_mood()
 	hud.set_toggle_state(&"grid", board.grid_visible)
 	hud.set_toggle_state(&"fog", false)
 	hud.set_toggle_state(&"names", names_visible)
@@ -119,6 +130,8 @@ func _build_scene() -> void:
 	add_child(board)
 	walls = Walls3D.new()
 	add_child(walls)
+	kit = KitDressing3D.new()
+	add_child(kit)
 	fire_lights = FireLights3D.new()
 	fire_lights.name = "FireLights"
 	add_child(fire_lights)
@@ -143,6 +156,16 @@ func _build_scene() -> void:
 	add_child(placer)
 	drop_indicator = _flat_quad("DropIndicator", Color(1.0, 0.85, 0.2, 0.45), 0.036)
 	hover_cell = _flat_quad("HoverCell", Color(1.0, 1.0, 1.0, 0.25), 0.034)
+
+
+## The torchlit look on or off (environment, lights, the board's relief, the kit's torches and stone).
+func apply_mood() -> void:
+	var on := TableLook3D.mood_enabled()
+	TableLook3D.apply_mood(world_env.environment, get_node_or_null(^"Sun") as DirectionalLight3D,
+		get_node_or_null(^"Fill") as DirectionalLight3D, on, TableLook3D.rich_enabled())
+	board.set_relief(on)
+	kit.set_mood(on, walls.wall_tint())
+	hud.set_toggle_state(&"mood", on)
 
 
 func _flat_quad(node_name: String, color: Color, y: float) -> MeshInstance3D:
@@ -193,6 +216,24 @@ func _bind_encounter() -> void:
 	_link(encounter.effect_changed, _on_effect_changed)
 	_link(encounter.walls_changed, _refresh_walls)
 	_link(encounter.combat_changed, _refresh_turn)
+	_link(encounter.log_added, _on_log_added)
+
+
+## An attack: the attacker turns to its target and lunges, the target is rocked a moment later.
+func _on_log_added(entry: Dictionary) -> void:
+	if str(entry.get("type", "")) != "attack" or typeof(entry.get("data")) != TYPE_DICTIONARY:
+		return
+	var data: Dictionary = entry["data"]
+	var a: StandeeMiniature = standees.get(str(data.get("id", "")))
+	var b: StandeeMiniature = standees.get(str(data.get("target", "")))
+	if a == null or b == null or a == b:
+		return
+	var d := b.cell_center() - a.cell_center()
+	encounter.set_facing(a.creature.id, CreatureState.facing_toward(Vector2(d.x, d.z)))
+	a.play_attack(b.cell_center())
+	get_tree().create_timer(0.18).timeout.connect(func() -> void:
+		if is_instance_valid(b) and is_instance_valid(a):
+			b.play_struck(a.cell_center()))
 
 
 func _link(sig: Signal, cb: Callable) -> void:
@@ -561,8 +602,23 @@ func _highlight_affected() -> void:
 
 
 func _refresh_walls() -> void:
+	var on := kit_enabled()
+	walls.set_kit_mode(on)
 	walls.rebuild(encounter.walls, encounter.geometry)
 	trees.set_walls(encounter.walls)
+	hud.set_toggle_state(&"kit", on)
+	kit.set_mood(TableLook3D.mood_enabled(), walls.wall_tint())
+	kit.set_floors(kit_floors)
+	if on:
+		kit.build(KitLayout.plan(encounter.walls, kit_features, encounter.dims))
+	else:
+		kit.clear()
+
+
+## The DM's choice for this map (maps[file].kit_3d), else on for a map with template layout features.
+func kit_enabled() -> bool:
+	var saved: Variant = Session.get_map_settings().get(KIT_SETTING)
+	return bool(saved) if typeof(saved) == TYPE_BOOL else not kit_features.is_empty() or not kit_floors.is_empty()
 
 
 ## Remembered for both tables; the walls tool shows them regardless.
@@ -651,10 +707,18 @@ func _on_toggle_requested(what: StringName) -> void:
 			_set_walls_visible(not walls.blocks_visible)
 		&"trees":
 			_set_trees_enabled(not trees.enabled)
+		&"kit":
+			if Session.set_map_setting(KIT_SETTING, not kit_enabled()) != OK:
+				hud.show_toast("The 3D walls setting could not be saved: " + Session.last_error, &"warning")
+			_refresh_walls()
+		&"mood":
+			Session.set_setting(TableLook3D.SETTING_MOOD, not TableLook3D.mood_enabled())
+			apply_mood()
 		&"look":
 			var rich := not TableLook3D.rich_enabled()
 			Session.set_setting(TableLook3D.SETTING_RICH, rich)
 			TableLook3D.apply_rich(world_env.environment, rich)
+			apply_mood()
 			var sun := get_node_or_null(^"Sun") as DirectionalLight3D
 			if sun != null:
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if rich \

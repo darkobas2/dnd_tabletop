@@ -1,0 +1,2 @@
+Textures from Poly Haven (https://polyhaven.com), CC0 1.0 public domain:
+castle_brick_07, stone_tiles_02, old_planks_02, dirt_floor (1k jpg: diffuse, OpenGL normal, roughness).

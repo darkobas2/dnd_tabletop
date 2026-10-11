@@ -19,6 +19,7 @@ v2_godot/debug_*.png*
 # Generated locally: 3D figures, pre-strip token originals, figure preview, config backups
 _figures/
 _figures_rejected/
+_figures_rigged/
 _token_originals/
 _mini3d_preview/
 *.bak-*

@@ -25,6 +25,11 @@ const NAME_TIER_STEP := 0.42
 const TILT_FACTOR := 0.6
 ## Conditions drawn lying flat on the base.
 const LYING_CONDITIONS: PackedStringArray = ["Dead", "Unconscious", "Prone"]
+## Animated minis: seconds per cell walked (capped), hop height, lunge reach.
+const STEP_TIME := 0.13
+const MAX_WALK_TIME := 1.4
+const HOP_HEIGHT := 0.14
+const LUNGE := 0.32
 
 static var _disc_mesh: ArrayMesh = null
 static var _badge_materials: Dictionary = {}
@@ -76,11 +81,19 @@ var _cam_pitch := -50.0
 var _anim_t := 0.0
 var _move_tween: Tween = null
 var _hit_tween: Tween = null
+## Everything that hops, leans and falls (base, art, figure); the rings and the plate stay on the ground.
+var _motion: Node3D
+var _motion_tween: Tween = null
+var _phase := 0.0
+var _was_lying := false
+## A rigged figure's player (its glb carries idle / walk / attack / hit / death); null for still figures.
+var _anim: AnimationPlayer = null
 
 
 func setup(c: CreatureState) -> void:
 	creature = c
 	name = "Standee_" + c.id.left(8)
+	_phase = float(hash(c.id) % 1000) / 1000.0 * TAU
 	_prev_hp = c.hp
 	_rebuild()
 
@@ -130,7 +143,17 @@ func place_on(anchor: Vector2i, animate: bool = false) -> void:
 	_update_rings()
 	var target := Vector3(anchor.x + footprint * 0.5, 0.0, anchor.y + footprint * 0.5)
 	_stop_move()
-	if animate and is_inside_tree():
+	var flat := Vector2(target.x - position.x, target.z - position.z)
+	if animate and is_inside_tree() and TokenDisplay.animated() and flat.length() > 0.5:
+		var dur := clampf(flat.length() * STEP_TIME, 0.22, MAX_WALK_TIME)
+		_move_tween = create_tween()
+		_move_tween.tween_property(self, "position", target, dur)
+		if _play_anim("walk"):
+			_move_tween.tween_callback(_settle_animation)
+			_play_motion(_hop.bind(0, Vector3(flat.x, 0.0, flat.y).normalized()), dur) # the legs walk; only lean
+		else:
+			_play_motion(_hop.bind(maxi(1, roundi(flat.length())), Vector3(flat.x, 0.0, flat.y).normalized()), dur)
+	elif animate and is_inside_tree():
 		_move_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_move_tween.tween_property(self, "position", target, 0.2)
 	else:
@@ -168,8 +191,10 @@ func set_active_turn(on: bool) -> void:
 	is_active_turn = on
 	_update_rings()
 	_update_name_visibility()
-	set_process(on)
 	_turn_ring.scale = Vector3.ONE
+	_update_processing()
+	if on and is_inside_tree() and TokenDisplay.animated() and not _is_lying():
+		_play_motion(_hop.bind(2, Vector3.ZERO), 0.45) # "my turn"
 
 
 ## Marks the creature as inside an effect being placed.
@@ -288,7 +313,134 @@ func show_floating_text(text: String, color: Color) -> void:
 
 func _process(delta: float) -> void:
 	_anim_t += delta
-	_turn_ring.scale = Vector3.ONE * (1.0 + 0.05 * sin(_anim_t * 4.0))
+	if is_active_turn:
+		_turn_ring.scale = Vector3.ONE * (1.0 + 0.05 * sin(_anim_t * 4.0))
+	if _motion == null or not TokenDisplay.animated():
+		return
+	var t := _anim_t + _phase
+	var breathe := 1.0 if _is_lying() or creature.is_dead() or _anim != null else 1.0 + 0.018 * sin(t * 2.1)
+	_art_pivot.scale = Vector3(1.0, breathe, 1.0)
+	_fig_pivot.scale = Vector3(1.0, breathe, 1.0)
+	if is_dragging:
+		_motion.rotation = Vector3(deg_to_rad(5.0) * sin(t * 7.0), 0.0, deg_to_rad(6.0) * sin(t * 5.3))
+	elif _motion_tween == null or not _motion_tween.is_valid():
+		_motion.rotation = Vector3.ZERO
+
+
+## A rigged figure: idle and walk loop; it starts idling (or lying dead) at its own phase.
+func _bind_animations() -> void:
+	var found := _figure.find_children("*", "AnimationPlayer", true, false)
+	if found.is_empty():
+		return
+	var p := found[0] as AnimationPlayer
+	if not p.has_animation("idle"):
+		return
+	_anim = p
+	for loop_name in ["idle", "walk"]:
+		if p.has_animation(loop_name):
+			p.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+	p.animation_finished.connect(func(_n: StringName) -> void: _settle_animation())
+	_settle_animation()
+	if p.current_animation == "idle":
+		p.seek(fmod(_phase, p.current_animation_length), true)
+
+
+## Plays [param anim_name] when the figure has it (then back to idle / lying); false otherwise.
+func _play_anim(anim_name: String) -> bool:
+	if _anim == null or not _anim.has_animation(anim_name) or not TokenDisplay.animated():
+		return false
+	_anim.play(anim_name, 0.12)
+	return true
+
+
+## Idle, or the death pose held while the creature is down.
+func _settle_animation() -> void:
+	if _anim == null:
+		return
+	if _is_lying() and _anim.has_animation("death"):
+		if _anim.current_animation != "death":
+			_anim.play("death", 0.1)
+			_anim.seek(_anim.get_animation("death").length, true)
+		return
+	if not TokenDisplay.animated():
+		_anim.play("idle")
+		_anim.pause()
+		return
+	if _anim.current_animation not in ["idle", "attack", "hit"]:
+		_anim.play("idle", 0.2)
+
+
+## Rigged figures fall with their own death animation instead of being laid down.
+func _animated_death() -> bool:
+	return _anim != null and _anim.has_animation("death")
+
+
+## Hop, lunge and topple run on the motion node; idle breathing and the drag wobble in _process.
+func _update_processing() -> void:
+	set_process(is_active_turn or TokenDisplay.animated())
+
+
+## Runs [param pose] (progress 0..1 -> pose of the motion node) over [param dur] seconds, then rests.
+func _play_motion(pose: Callable, dur: float) -> void:
+	if _motion == null:
+		return
+	if _motion_tween != null and _motion_tween.is_valid():
+		_motion_tween.kill()
+	_motion_tween = create_tween()
+	_motion_tween.tween_method(pose, 0.0, 1.0, dur)
+	_motion_tween.tween_callback(_rest)
+
+
+func _rest() -> void:
+	if _motion != null:
+		_motion.transform = Transform3D.IDENTITY
+
+
+## [param hops] bounces, leaning toward [param dir] (zero: straight up).
+func _hop(p: float, hops: int, dir: Vector3) -> void:
+	var y := absf(sin(PI * hops * p)) * HOP_HEIGHT
+	var lean := Basis()
+	if dir != Vector3.ZERO:
+		lean = Basis(Vector3.UP.cross(dir).normalized(), deg_to_rad(7.0) * sin(PI * p))
+	_motion.transform = Transform3D(lean, Vector3(0.0, y, 0.0))
+
+
+## A quick lunge toward [param dir] and back.
+func _lunge(p: float, dir: Vector3) -> void:
+	var k := sin(PI * minf(p * 1.6, 1.0)) if p < 0.625 else 0.0
+	var axis := Vector3.UP.cross(dir).normalized()
+	_motion.transform = Transform3D(Basis(axis, deg_to_rad(16.0) * k), dir * LUNGE * k + Vector3(0.0, 0.06 * k, 0.0))
+
+
+## Knocked back from [param dir], wobbling to a stop.
+func _knock(p: float, dir: Vector3) -> void:
+	var k := sin(PI * p) * (1.0 - p)
+	var axis := Vector3.UP.cross(dir).normalized()
+	_motion.transform = Transform3D(Basis(axis, deg_to_rad(-14.0) * k), -dir * 0.12 * k)
+
+
+## Falls from a little height and bounces on the table.
+func _thud(p: float) -> void:
+	var y := 0.35 * (1.0 - p) * absf(cos(PI * 2.5 * p))
+	_motion.transform = Transform3D(Basis(), Vector3(0.0, y, 0.0))
+
+
+## Swings at the creature at [param target] (world position).
+func play_attack(target: Vector3) -> void:
+	if not is_inside_tree() or not TokenDisplay.animated() or _is_lying():
+		return
+	var d := Vector3(target.x - position.x, 0.0, target.z - position.z)
+	_play_anim("attack")
+	_play_motion(_lunge.bind(d.normalized() if d.length() > 0.01 else Vector3(0, 0, 1)), 0.5)
+
+
+## Rocked by a blow from [param from] (world position; the centre itself: straight back).
+func play_struck(from: Vector3) -> void:
+	if not is_inside_tree() or not TokenDisplay.animated() or _is_lying():
+		return
+	var d := Vector3(from.x - position.x, 0.0, from.z - position.z)
+	_play_anim("hit")
+	_play_motion(_knock.bind(d.normalized() if d.length() > 0.01 else Vector3(0, 0, -1)), 0.55)
 
 
 func _rebuild() -> void:
@@ -297,6 +449,10 @@ func _rebuild() -> void:
 		child.queue_free()
 	footprint = creature.get_footprint()
 	base_radius = TokenDisplay.base_radius(creature)
+	_motion = Node3D.new()
+	_motion.name = "Motion"
+	add_child(_motion)
+	_motion_tween = null
 	_base = MeshInstance3D.new()
 	_base.name = "Base"
 	var cyl := CylinderMesh.new()
@@ -310,8 +466,9 @@ func _rebuild() -> void:
 	_base_mat.roughness = 0.4
 	_base_mat.metallic = 0.2
 	_base.material_override = _base_mat
-	add_child(_base)
+	_motion.add_child(_base)
 	_rim = _ring(Color.WHITE, base_radius * 0.86, base_radius * 0.95, BASE_HEIGHT)
+	_rim.reparent(_motion, false)
 	_rim.material_override = (_rim.material_override as StandardMaterial3D).duplicate() # coloured per side
 	_rim.visible = true
 	_select_ring = _ring(SELECT_COLOR, base_radius + 0.03, base_radius + 0.1, 0.03)
@@ -319,7 +476,7 @@ func _rebuild() -> void:
 	_art_pivot = Node3D.new()
 	_art_pivot.name = "Art"
 	_art_pivot.position.y = BASE_HEIGHT
-	add_child(_art_pivot)
+	_motion.add_child(_art_pivot)
 	_sprite = Sprite3D.new()
 	_sprite.name = "Sprite"
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -330,7 +487,7 @@ func _rebuild() -> void:
 	_fig_pivot = Node3D.new()
 	_fig_pivot.name = "FigurePivot"
 	_fig_pivot.position.y = BASE_HEIGHT
-	add_child(_fig_pivot)
+	_motion.add_child(_fig_pivot)
 	_figure = null
 	_fig = null
 	_dead_mark = Label3D.new()
@@ -381,8 +538,9 @@ func _rebuild() -> void:
 	_update_hp_bar()
 	_update_state()
 	_update_rings()
+	_was_lying = _is_lying()
 	_orient()
-	set_process(is_active_turn)
+	_update_processing()
 
 
 func _ring(color: Color, inner: float, outer: float, y: float) -> MeshInstance3D:
@@ -458,6 +616,20 @@ func _update_state() -> void:
 	_name_label.modulate = Color(0.75, 0.75, 0.8) if c.is_dead() else Color.WHITE
 	_rebuild_badges()
 	_orient()
+	var lying := _is_lying()
+	if lying != _was_lying and is_inside_tree() and TokenDisplay.animated():
+		if _animated_death():
+			if lying:
+				_anim.play("death", 0.1)
+			else:
+				_anim.play("idle", 0.25)
+		elif lying:
+			_play_motion(_thud, 0.6)
+		else:
+			_play_motion(_hop.bind(1, Vector3.ZERO), 0.35)
+	elif lying != _was_lying:
+		_settle_animation()
+	_was_lying = lying
 
 
 ## Tint and transparency of the art: grey when dead, stone when petrified, translucent when
@@ -559,6 +731,8 @@ func _orient() -> void:
 func _orient_figure(lying: bool) -> void:
 	var h := _fig.height() * _fig_scale
 	var yaw := creature.facing()
+	if lying and _animated_death():
+		lying = false
 	if lying:
 		var depth := _fig.size.z * _fig_scale
 		_fig_pivot.rotation_degrees = Vector3(-90.0, yaw, 0.0)
@@ -645,9 +819,11 @@ func _set_figure(fig: TokenFigures.Figure) -> void:
 		_figure.queue_free()
 		_figure = null
 	_fig = fig
+	_anim = null
 	if fig != null:
 		_figure = fig.instance()
 		_fig_pivot.add_child(_figure)
+		_bind_animations()
 	_layout_art()
 	_apply_art_look()
 
@@ -661,6 +837,12 @@ func _on_art_setting(what: StringName) -> void:
 		_load_art() # the current art stays until the new one is ready
 	elif what == &"mini_size":
 		_layout_art()
+	elif what == &"animated":
+		_rest()
+		_settle_animation()
+		_art_pivot.scale = Vector3.ONE
+		_fig_pivot.scale = Vector3.ONE
+		_update_processing()
 
 
 ## Sizes the figure (TokenDisplay.mini_box: size class, token_scale, "Mini size") from the drawn part of its art.

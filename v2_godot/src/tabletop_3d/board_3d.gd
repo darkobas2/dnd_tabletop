@@ -48,7 +48,9 @@ func _init() -> void:
 	_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_plane = MeshInstance3D.new()
 	_plane.name = "Map"
-	_plane.mesh = PlaneMesh.new()
+	var plane_mesh := PlaneMesh.new()
+	plane_mesh.add_uv2 = true # the stone relief's tiling (set_relief)
+	_plane.mesh = plane_mesh
 	_plane.material_override = _material
 	_plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_plane)
@@ -63,6 +65,31 @@ func _init() -> void:
 	_grid.material_override = _grid_material
 	_grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_grid)
+
+
+## The torchlit look: a stone relief under the painting (its normals only, so torchlight rakes across the floor).
+func set_relief(on: bool) -> void:
+	_material.detail_enabled = on
+	if on:
+		_material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		_material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		_material.detail_albedo = _white()
+		_material.detail_normal = TableLook3D.pbr_texture("stone_tiles_02", "nor_gl")
+		_material.roughness = 0.75
+		_update_relief_scale()
+	else:
+		_material.roughness = 0.85
+
+
+func _update_relief_scale() -> void:
+	var sz := (_plane.mesh as PlaneMesh).size
+	_material.uv2_scale = Vector3(sz.x * 0.5, sz.y * 0.5, 1.0) # one stone tile per 2 cells
+
+
+static func _white() -> Texture2D:
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(Color.WHITE)
+	return ImageTexture.create_from_image(img)
 
 
 ## Lays out the placeholder board from the encounter's geometry and starts loading the map.
@@ -195,6 +222,8 @@ func _layout(geo: GridGeometry) -> void:
 	board_size = Vector2(geo.cols, geo.rows)
 	map_rect_cells = Rect2(-geo.origin / geo.cell_px, geo.map_px / geo.cell_px)
 	(_plane.mesh as PlaneMesh).size = map_rect_cells.size
+	if _material.detail_enabled:
+		_update_relief_scale()
 	var c := map_rect_cells.get_center()
 	_plane.position = Vector3(c.x, 0.0, c.y)
 	_build_table(Rect2(Vector2.ZERO, board_size).merge(map_rect_cells))

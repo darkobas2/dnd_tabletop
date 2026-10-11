@@ -2,10 +2,12 @@ class_name TokenFigures
 extends RefCounted
 
 ## 3D figures (glTF binary) for token art on the 3D table: "<token stem>.glb" next to the token file, else
+## BASE/_figures_rigged/ (the same figure with a skeleton and idle / walk / attack / hit / death), else
 ## BASE/_figures/<token folder name>/<token stem>.glb (V1 skips folders starting with "_"). A figure stands on y = 0,
 ## centered on its footprint, facing +Z. Loaded on a worker, kept in memory per file stamp.
 
 const FIGURES_DIR := "_figures"
+const RIGGED_DIR := "_figures_rigged"
 const EXT := "glb"
 const MAX_CACHED := 48
 
@@ -41,9 +43,12 @@ static func figure_path(token_path: String) -> String:
 	var beside := token_path.get_base_dir().path_join(stem + "." + EXT)
 	if FileAccess.file_exists(beside):
 		return beside
-	var shared := ConfigManager.get_base_dir().path_join(FIGURES_DIR).path_join(
-		token_path.get_base_dir().get_file()).path_join(stem + "." + EXT)
-	return shared if FileAccess.file_exists(shared) else ""
+	for dir in [RIGGED_DIR, FIGURES_DIR]:
+		var shared := ConfigManager.get_base_dir().path_join(dir).path_join(
+			token_path.get_base_dir().get_file()).path_join(stem + "." + EXT)
+		if FileAccess.file_exists(shared):
+			return shared
+	return ""
 
 
 static func has_figure(token_path: String) -> bool:

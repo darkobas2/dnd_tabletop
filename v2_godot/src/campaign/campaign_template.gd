@@ -484,6 +484,48 @@ static func features(enc: Dictionary) -> Array[Dictionary]:
 	return out
 
 
+## The layout features of the template encounter whose own map an installed campaign encounter opened at
+## [param map_path] (its folder's encounter.json names the template and the map's source); [] for any other map.
+static func map_features(map_path: String) -> Array[Dictionary]:
+	var none: Array[Dictionary] = []
+	var enc_file := map_path.get_base_dir().path_join("encounter.json")
+	if not FileAccess.file_exists(enc_file):
+		return none
+	var parsed := JsonCodec.parse(FileAccess.get_file_as_string(enc_file))
+	if not parsed["ok"] or typeof(parsed["data"]) != TYPE_DICTIONARY:
+		return none
+	var installed: Dictionary = parsed["data"]
+	var block: Variant = installed.get("template")
+	var source: Variant = installed.get("map_source")
+	if typeof(block) != TYPE_DICTIONARY or typeof(source) != TYPE_DICTIONARY \
+			or Coerce.to_str(installed.get("map"), "") != map_path.get_file():
+		return none
+	var id := Coerce.to_str((block as Dictionary).get("id"), "")
+	var file := Coerce.to_str((source as Dictionary).get("file"), "")
+	var r := load_template(id)
+	if id == "" or file == "" or not r["ok"]:
+		return none
+	var title := Coerce.to_str(installed.get("title"), "")
+	var langs := languages(id)
+	var found: Dictionary = {}
+	var all := encounters(r["data"])
+	for i in all.size():
+		var e: Dictionary = all[i]["data"]
+		if Coerce.to_str(own_map(r["data"], e).get("file"), "") != file:
+			continue
+		if found.is_empty():
+			found = e
+		var titles := [Coerce.to_str(e.get("title"), "")]
+		for lang in langs:
+			var tr := load_template(id, lang)
+			if tr["ok"] and i < encounters(tr["data"]).size():
+				titles.append(Coerce.to_str((encounters(tr["data"])[i]["data"] as Dictionary).get("title"), ""))
+		if titles.has(title):
+			found = e
+			break
+	return features(found) if not found.is_empty() else none
+
+
 ## The party's suggested start cells.
 static func party_cells(enc: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []

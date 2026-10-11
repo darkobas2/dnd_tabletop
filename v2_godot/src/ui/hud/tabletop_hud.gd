@@ -106,6 +106,10 @@ var fullscreen: bool = false
 var walls_visible: bool = true
 ## 3D: trees on the map's canopies (⋯ menu).
 var trees_3d: bool = false
+## 3D: the kit's walls and props (⋯ menu).
+var kit_3d: bool = false
+## 3D: the torchlit look (⋯ menu).
+var mood_3d: bool = false
 
 var _theme: Theme
 var _toast_box: VBoxContainer
@@ -250,6 +254,10 @@ func set_toggle_state(what: StringName, on: bool) -> void:
 			walls_visible = on
 		&"trees":
 			trees_3d = on
+		&"kit":
+			kit_3d = on
+		&"mood":
+			mood_3d = on
 		_:
 			if toggle_buttons.has(what):
 				(toggle_buttons[what] as Button).set_pressed_no_signal(on)
@@ -269,11 +277,16 @@ func set_view_mode(mode: StringName) -> void:
 		top_bar.add_more_item("🏷 Crowded names only when selected or hovered", func() -> void: toggle_requested.emit(&"smart_names"),
 			true, func() -> bool: return smart_names)
 		top_bar.add_more_item("🌲 3D trees", func() -> void: toggle_requested.emit(&"trees"), true, func() -> bool: return trees_3d)
+		top_bar.add_more_item("🏰 3D walls and props", func() -> void: toggle_requested.emit(&"kit"), true, func() -> bool: return kit_3d)
+		top_bar.add_more_item("🕯 Torchlit dungeon look (test)", func() -> void: toggle_requested.emit(&"mood"), true,
+			func() -> bool: return mood_3d)
 		top_bar.add_more_submenu("🧍 Mini size", TokenDisplay.mini_size_menu)
 		top_bar.add_more_item("✨ Rich 3D look (shading, glow; off on a slow computer)", func() -> void:
 			toggle_requested.emit(&"look"), true, TableLook3D.rich_enabled)
 		top_bar.add_more_item("🗿 3D figures (where a token has one)", func() -> void:
 			TokenDisplay.set_figures_enabled(not TokenDisplay.figures_enabled()), true, TokenDisplay.figures_enabled)
+		top_bar.add_more_item("🎭 Animated minis (hop, lunge, topple)", func() -> void:
+			TokenDisplay.set_animated(not TokenDisplay.animated()), true, TokenDisplay.animated)
 
 
 ## Fills the living-map popover with the map's effective settings (MapLayer.get_living_settings()).
