@@ -5,7 +5,7 @@ extends ConfirmationDialog
 ## characters join the party; the Campaign tab installs it (TemplateInstaller), the encounters counted for that party.
 ## Install all… asks the Campaign tab to install every template not installed yet the same way.
 
-signal install_requested(template_id: String, ruleset: String, party_size: int, with_characters: bool)
+signal install_requested(template_id: String, ruleset: String, party_size: int, with_characters: bool, language: String)
 signal install_all_requested(ruleset: String, party_size: int, with_characters: bool)
 
 const MAX_SIZE := Vector2i(1100, 760)
@@ -20,6 +20,8 @@ var meta_label: Label
 var pitch_label: Label
 var chapters_label: RichTextLabel
 var ruleset_option: OptionButton
+var language_label: Label
+var language_option: OptionButton
 var party_spin: SpinBox
 var party_note: Label
 var characters_check: CheckBox
@@ -83,6 +85,13 @@ func _init() -> void:
 	party_note.theme_type_variation = &"LauncherFaint"
 	rules_row.add_child(party_note)
 	ruleset_option.item_selected.connect(func(_i: int) -> void: _note_characters())
+	language_label = Label.new()
+	language_label.text = "   Language"
+	language_label.theme_type_variation = &"LauncherDim"
+	rules_row.add_child(language_label)
+	language_option = OptionButton.new()
+	language_option.tooltip_text = "The language of the read-aloud texts, notes, quests and handouts"
+	rules_row.add_child(language_option)
 	characters_check = CheckBox.new()
 	characters_check.text = "Add the ready-made characters"
 	characters_check.tooltip_text = "The campaign's party: as many of its ready-made characters as play, each with its sprite"
@@ -148,6 +157,11 @@ func selected_id() -> String:
 	return str(templates[sel[0]]["id"]) if not sel.is_empty() else ""
 
 
+## "en" or a translation of the selected template.
+func selected_language() -> String:
+	return str(language_option.get_selected_metadata()) if language_option.item_count > 0 else "en"
+
+
 func _show(index: int) -> void:
 	if index < 0 or index >= templates.size():
 		return
@@ -186,6 +200,12 @@ func _show(index: int) -> void:
 	party_spin.set_value_no_signal(clampi(CampaignTemplate.balance_party(t), sizes.x, sizes.y))
 	party_spin.set_meta("written", CampaignTemplate.balance_party(t))
 	_note_party()
+	language_option.clear()
+	for lang in CampaignTemplate.languages(str(info["id"])):
+		language_option.add_item(CampaignTemplate.language_name(lang))
+		language_option.set_item_metadata(language_option.item_count - 1, lang)
+	language_label.visible = language_option.item_count > 1
+	language_option.visible = language_option.item_count > 1
 	ruleset_option.clear()
 	for rid in CampaignTemplate.rulesets(t):
 		ruleset_option.add_item(CharactersTab.ruleset_label(rid))
@@ -242,7 +262,7 @@ func _on_install() -> void:
 	var id := selected_id()
 	if id != "":
 		install_requested.emit(id, str(ruleset_option.get_selected_metadata()), int(party_spin.value),
-			characters_check.visible and characters_check.button_pressed)
+			characters_check.visible and characters_check.button_pressed, selected_language())
 
 
 func _on_install_all() -> void:

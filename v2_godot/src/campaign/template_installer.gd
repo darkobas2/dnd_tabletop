@@ -20,7 +20,8 @@ const LIBRARY_LABEL := "Library map"
 
 
 ## [param options]: ruleset, title, party (character ids), party_size (else the party's, else the written one),
-## characters (true: the template's ready-made characters fill the party up to its size), library. {ok, error, dir,
+## characters (true: the template's ready-made characters fill the party up to its size), library, language (its
+## texts from that translation, CampaignTemplate.languages()). {ok, error, dir,
 ## encounters, warnings, linked, own_maps, generic_tokens, party_size, characters (the ready-made ones created)}.
 static func install(template: Variant, options: Dictionary = {}) -> Dictionary:
 	var out := {"ok": false, "error": "", "dir": "", "encounters": [], "warnings": PackedStringArray(), "linked": 0,
@@ -29,7 +30,7 @@ static func install(template: Variant, options: Dictionary = {}) -> Dictionary:
 	if typeof(template) == TYPE_DICTIONARY:
 		t = template
 	else:
-		var r := CampaignTemplate.load_template(str(template))
+		var r := CampaignTemplate.load_template(str(template), str(options.get("language", "")))
 		if not r["ok"]:
 			out["error"] = r["error"]
 			return out

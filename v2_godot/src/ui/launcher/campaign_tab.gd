@@ -403,9 +403,10 @@ func open_ready_made() -> void:
 
 
 ## [param with_characters]: the template's ready-made characters become the party (as many as [param party_size]).
-func install_ready_made(template_id: String, ruleset: String, party_size: int = 0, with_characters: bool = false) -> void:
+func install_ready_made(template_id: String, ruleset: String, party_size: int = 0, with_characters: bool = false,
+		language: String = "") -> void:
 	var res := TemplateInstaller.install(template_id, {"ruleset": ruleset, "party_size": party_size,
-		"characters": with_characters})
+		"characters": with_characters, "language": language})
 	if not res["ok"]:
 		message.emit("Not installed: " + str(res["error"]), &"error")
 		if str(res["dir"]) == "":

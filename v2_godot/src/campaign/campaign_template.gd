@@ -6,6 +6,10 @@ extends RefCounted
 
 const DIR := "res://data/campaign_templates"
 const FILE := "template.json"
+## A translation beside template.json: template.<language>.json holds the texts in that language, shaped like the
+## template (lists match by place, quests and handouts by id); everything else stays the template's.
+const LANGUAGE_NAMES := {"en": "English", "sl": "Slovenščina", "de": "Deutsch", "hr": "Hrvatski", "fr": "Français",
+	"es": "Español", "it": "Italiano"}
 const MAPS_FOLDER := "maps"
 const TOKENS_FOLDER := "tokens"
 ## Godot imports nothing in a folder holding this file.
@@ -74,8 +78,8 @@ static func ids() -> PackedStringArray:
 	return out
 
 
-## {ok, data, error}.
-static func load_template(id: String) -> Dictionary:
+## {ok, data, error}; [param language]: its texts from template.<language>.json when there is one.
+static func load_template(id: String, language: String = "") -> Dictionary:
 	var path := _folder_of(id).path_join(id).path_join(FILE)
 	if not FileAccess.file_exists(path):
 		return {"ok": false, "data": {}, "error": "No template %s" % id}
@@ -85,7 +89,62 @@ static func load_template(id: String) -> Dictionary:
 	var data: Dictionary = parsed["data"]
 	if not Coerce.to_str(data.get("format"), "").begins_with(FORMAT_PREFIX):
 		return {"ok": false, "data": data, "error": "%s is not a campaign template" % path}
+	if language != "" and FileAccess.file_exists(_language_path(id, language)):
+		var tr := JsonCodec.parse(FileAccess.get_file_as_string(_language_path(id, language)))
+		if not tr["ok"] or typeof(tr["data"]) != TYPE_DICTIONARY:
+			return {"ok": false, "data": data, "error": "%s: %s" % [_language_path(id, language),
+				str(tr.get("error", "not a JSON object"))]}
+		data = translated(data, tr["data"])
+		data["language"] = language
 	return {"ok": true, "data": data, "error": ""}
+
+
+static func _language_path(id: String, language: String) -> String:
+	return _folder_of(id).path_join(id).path_join("template.%s.json" % language)
+
+
+## The template's languages: "en" first, then those with a template.<language>.json.
+static func languages(id: String) -> PackedStringArray:
+	var out := PackedStringArray(["en"])
+	for f in DirAccess.get_files_at(_folder_of(id).path_join(id)):
+		var parts := f.split(".")
+		if parts.size() == 3 and parts[0] == "template" and parts[2] == "json" and not parts[1] in out:
+			out.append(parts[1])
+	return out
+
+
+static func language_name(language: String) -> String:
+	return str(LANGUAGE_NAMES.get(language, language))
+
+
+## [param base] with the texts of [param over]: dictionaries merge, lists of dictionaries match by id (else by place),
+## any other value replaces the template's.
+static func translated(base: Variant, over: Variant) -> Variant:
+	if typeof(base) == TYPE_DICTIONARY and typeof(over) == TYPE_DICTIONARY:
+		var out: Dictionary = (base as Dictionary).duplicate(true)
+		for k: Variant in over:
+			out[k] = translated(out.get(k), over[k]) if out.has(k) else Coerce.deep_copy(over[k])
+		return out
+	if typeof(base) == TYPE_ARRAY and typeof(over) == TYPE_ARRAY:
+		var b: Array = base
+		var o: Array = over
+		if b.is_empty() or b.any(func(x: Variant) -> bool: return typeof(x) != TYPE_DICTIONARY):
+			return Coerce.deep_copy(o)
+		var out: Array = b.duplicate(true)
+		var by_id := {}
+		for i in out.size():
+			var bid := str((out[i] as Dictionary).get("id", ""))
+			if bid != "":
+				by_id[bid] = i
+		for i in o.size():
+			if typeof(o[i]) != TYPE_DICTIONARY:
+				continue
+			var oid := str((o[i] as Dictionary).get("id", ""))
+			var at: int = by_id.get(oid, -1) if oid != "" else (i if i < out.size() else -1)
+			if at >= 0:
+				out[at] = translated(out[at], o[i])
+		return out
+	return Coerce.deep_copy(over)
 
 
 ## Campaigns first, then one-shots, by title: [{id, title, kind, pitch, levels, party_size, rulesets, chapters,
