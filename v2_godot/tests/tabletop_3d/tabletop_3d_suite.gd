@@ -234,28 +234,29 @@ func _test_drag_rules() -> void:
 	t.check(t3.hud.selected_creature_id == aasimar.id, "the HUD/dock learns the selection")
 	var target := start + Vector2i(2, 1)
 	_drag(here, _cell_screen(target))
-	await t.create_timer(0.35).timeout
+	var dirty_at_drop: bool = S.is_dirty()
+	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
 	t.check(aasimar.position == target and st.position.is_equal_approx(Vector3(target.x + 0.5, 0.0, target.y + 0.5)),
 		"a drop in range moves the creature and the standee lands on the cell (%s)" % aasimar.position)
 	t.check(not t3.overlay.is_active and not t3.drop_indicator.visible, "range overlay and drop indicator hidden after the drop")
-	t.check(S.is_dirty(), "the move is pending for autosave")
+	t.check(dirty_at_drop, "the move is pending for autosave")
 	var far := target + Vector2i(10, 0)
 	var pf: TabletopPathfinder = S.make_pathfinder(aasimar.id)
 	pf.compute(target, aasimar.speed)
 	_drag(_base_screen(st), _cell_screen(far))
-	await t.create_timer(0.35).timeout
+	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
 	t.check(aasimar.position != far and aasimar.position == pf.nearest_reachable(far),
 		"a drop out of range lands on the nearest reachable cell (%s)" % aasimar.position)
 	var pos := aasimar.position
 	var wall_cell := pos + Vector2i(1, 0)
 	enc.paint_walls([wall_cell], true)
 	_drag(_base_screen(st), _cell_screen(wall_cell))
-	await t.create_timer(0.35).timeout
+	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
 	t.check(aasimar.position != wall_cell and not enc.has_wall(aasimar.position), "a drop onto a wall is refused (nearest reachable cell)")
 	enc.paint_walls([wall_cell], false)
 	var free_target := Vector2i(1, 12)
 	_drag(_base_screen(st), _cell_screen(free_target), true)
-	await t.create_timer(0.35).timeout
+	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
 	t.check(aasimar.position == free_target, "Shift = DM free move anywhere on the grid")
 	# the ray misses the ground: the standee stays where it last was and lands on its cell
 	t3.rig.pitch = -20.0
@@ -660,7 +661,7 @@ func _test_offset_grid() -> void:
 	enc.clear_walls()
 	var target := Vector2i(4, 6)
 	_drag(_base_screen(st), _cell_screen(target), true)
-	await t.create_timer(0.35).timeout
+	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
 	t.check(aasimar.position == target and st.position.is_equal_approx(Vector3(4.5, 0.0, 6.5)), "a drop on a board cell lands there (%s)" % aasimar.position)
 	t.check(t3.hud.title_label.text.contains("26×18"), "the HUD title shows the grid: " + t3.hud.title_label.text)
 	t3.board.layout_changed.disconnect(cb)

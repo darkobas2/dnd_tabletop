@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_cantrips()
 	_test_distance_and_range()
 	_test_situation()
+	_test_areas_and_cover()
 	_test_rolls()
 	_test_defenses()
 	_test_saves()
@@ -188,6 +189,35 @@ func _test_situation() -> void:
 	a.add_condition("Stunned")
 	check(AttackMath.situation(a, g, sword)["blocked"] != "", "a Stunned attacker cannot attack")
 	check(AttackMath.same_side(a, far) and not AttackMath.same_side(a, g), "sides: the party against the rest")
+
+
+func _test_areas_and_cover() -> void:
+	section("spell areas and cover")
+	var a := _creature("Thorin", Vector2i(0, 0), true)
+	var g := _creature("Goblin", Vector2i(6, 0))
+	var bow := {"kind": "ranged", "range": [80, 320]}
+	var ff := MapEffect.create("Faerie Fire", "cube", Vector2(6.5, 0.5), 2)
+	var s := AttackMath.situation(a, g, bow, [], {}, [ff])
+	check(s["mode"] == "adv" and str(s["adv"][0]).contains("Faerie Fire"), "a target in Faerie Fire: Advantage")
+	var dark := MapEffect.create("Darkness", "circle", Vector2(6.5, 0.5), 2)
+	s = AttackMath.situation(a, g, bow, [], {}, [dark])
+	check(s["mode"] == "" and s["adv"].size() == 1 and s["dis"].size() == 1, "a target in Darkness: unseen both ways, they cancel")
+	s = AttackMath.situation(a, g, bow, [], {}, [dark, ff])
+	check(s["mode"] == "", "...Faerie Fire on top still cancels (Advantage does not stack)")
+	var named := MapEffect.create("Gloom", "circle", Vector2(6.5, 0.5), 2)
+	named.extra[MapEffect.SPELL_KEY] = {"name": "Fog Cloud"}
+	check(AttackMath.effect_kind(named) == "fog cloud", "an area's spell name counts")
+	var hidden := MapEffect.create("Darkness", "circle", Vector2(6.5, 0.5), 2)
+	hidden.visible = false
+	check(AttackMath.situation(a, g, bow, [], {}, [hidden])["mode"] == "", "a hidden area does nothing")
+	check(AttackMath.cover_between(a, g, {}, []) == "", "open ground: no cover")
+	check(AttackMath.cover_between(a, g, {Vector2i(3, 0): true}, []) == "half", "a wall square in the way: half cover")
+	var wall := {}
+	for y in range(-2, 3):
+		wall[Vector2i(3, y)] = true
+	check(AttackMath.cover_between(a, g, wall, []) == "total", "a whole wall: total cover")
+	var ogre := _creature("Ogre", Vector2i(3, 0))
+	check(AttackMath.cover_between(a, g, {}, [ogre]) == "half", "a creature in the way: half cover")
 
 
 func _test_rolls() -> void:

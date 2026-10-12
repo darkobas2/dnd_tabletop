@@ -139,6 +139,7 @@ func _test_fade_and_drag() -> void:
 	t.check(st.is_dragging and trees.fade[target] == 1.0, "picking it up under the tree works; the crown stays faded")
 	t3.pointer.moved(to_screen, to_screen - from_screen, true)
 	t3.pointer.released(to_screen, true)
+	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
 	await _settle(trees)
 	t.check(c.position == away, "dragged out from under the tree (%s -> %s)" % [str(Vector2i(tree_pos.floor())), str(c.position)])
 	t.check(trees.fade[target] == 0.0, "the crown is solid again")

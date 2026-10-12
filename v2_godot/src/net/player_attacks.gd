@@ -56,13 +56,16 @@ static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 	if str(o["kind"]) == "save":
 		return _save_attack(a, o, target, rng, real_dmg)
 	var exh := model.exhaustion_effects()
-	var sit := AttackMath.situation(c, target, o, AttackMath.foes_of(enc, c), exh)
+	var sit := AttackMath.situation(c, target, o, AttackMath.foes_of(enc, c), exh, enc.effects)
+	var cover := AttackMath.cover_between(c, target, enc.walls, enc.creatures)
+	if cover != "":
+		warnings.append("%s has %s cover" % [target.name, cover])
 	if str(sit["blocked"]) != "":
 		return PlayerActions.refuse("cannot_attack")
 	var asked := PlayerActions.text_of(msg.get("adv"))
 	var mode := AttackMath.combine(asked == "adv" or not (sit["adv"] as Array).is_empty(),
 		asked == "dis" or not (sit["dis"] as Array).is_empty())
-	var roll := AttackMath.roll_attack(o, target.ac, mode, rng, 0, int(exh.get("d20_penalty", 0)),
+	var roll := AttackMath.roll_attack(o, target.ac, mode, rng, int(AttackMath.COVER.get(cover, 5)), int(exh.get("d20_penalty", 0)),
 		int(real_d20) if real_d20 != null else 0, bool(sit["auto_crit"]), AttackMath.crit_range(model))
 	var dmg := {"parts": [], "total": 0}
 	var after := {"total": 0, "notes": []}

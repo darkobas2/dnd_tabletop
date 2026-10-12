@@ -18,6 +18,11 @@ const TARGET_ADV: PackedStringArray = ["Blinded", "Paralyzed", "Petrified", "Res
 const AUTO_CRIT: PackedStringArray = ["Paralyzed", "Unconscious"]
 const INCAPACITATED: PackedStringArray = ["Incapacitated", "Paralyzed", "Petrified", "Stunned", "Unconscious"]
 const COVER := {"": 0, "half": 2, "three-quarters": 5}
+## Spell areas that change attack rolls (by the effect's or its spell's name): heavily obscured areas make everyone
+## inside unseen and unseeing; Faerie Fire outlines the creatures in it.
+const OBSCURING: PackedStringArray = ["darkness", "fog cloud", "sleet storm", "hunger of hadar", "cloudkill",
+	"stinking cloud", "cloud of daggers"]
+const OUTLINING: PackedStringArray = ["faerie fire"]
 ## 2014 classes proficient with single weapons beyond their categories (2024 lists them by property instead).
 const PROF_2014 := {
 	"bard": ["hand-crossbow", "longsword", "rapier", "shortsword"],
@@ -427,7 +432,7 @@ static func in_range(o: Dictionary, dist: int) -> Dictionary:
 ## blocked (the attacker cannot act)}. [param foes] are the creatures hostile to the attacker (a ranged attack with one
 ## of them within 5 feet has Disadvantage); [param exhaustion] the attacker's character Exhaustion effects.
 static func situation(attacker: CreatureState, target: CreatureState, o: Dictionary, foes: Array = [],
-		exhaustion: Dictionary = {}) -> Dictionary:
+		exhaustion: Dictionary = {}, effects: Array = []) -> Dictionary:
 	var adv: Array = []
 	var dis: Array = []
 	var out := {"mode": "", "adv": adv, "dis": dis, "auto_crit": false, "blocked": ""}
@@ -466,10 +471,107 @@ static func situation(attacker: CreatureState, target: CreatureState, o: Diction
 				break
 	if exhaustion.has("effects") and int(exhaustion.get("level", 0)) >= 3:
 		dis.append("Exhaustion %d" % int(exhaustion["level"]))
+	_areas(attacker, target, effects, adv, dis)
 	for cnd in AUTO_CRIT:
 		if target.has_condition(cnd) and dist <= FEET:
 			out["auto_crit"] = true
 	out["mode"] = combine(not adv.is_empty(), not dis.is_empty())
+	return out
+
+
+## [param effects] (MapEffect) that touch the attack: an attacker or target inside a heavily obscured area cannot see
+## or be seen (Disadvantage and Advantage, which cancel); a target in Faerie Fire gives Advantage.
+static func _areas(attacker: CreatureState, target: CreatureState, effects: Array, adv: Array, dis: Array) -> void:
+	for e: Variant in effects:
+		var fx := e as MapEffect
+		if fx == null or not fx.visible:
+			continue
+		var kind := effect_kind(fx)
+		var a_in := _inside(fx, attacker)
+		var t_in := _inside(fx, target)
+		if kind in OBSCURING and (a_in or t_in):
+			var who := attacker.name if a_in else target.name
+			dis.append("%s cannot see %s (%s is in %s)" % [attacker.name, target.name, who, fx.name])
+			adv.append("%s cannot see %s (%s is in %s)" % [target.name, attacker.name, who, fx.name])
+		elif kind in OUTLINING and t_in:
+			adv.append("%s is outlined by %s" % [target.name, fx.name])
+
+
+## The rule an area follows: its spell's name, else its own, lower case.
+static func effect_kind(fx: MapEffect) -> String:
+	var spell_name := str(fx.spell().get("name", "")).to_lower()
+	for n in [spell_name, fx.name.to_lower()]:
+		for k in OBSCURING + OUTLINING:
+			if (n as String).contains(k):
+				return k
+	return ""
+
+
+static func _inside(fx: MapEffect, c: CreatureState) -> bool:
+	for cell in c.footprint_cells():
+		if fx.contains_cell(cell):
+			return true
+	return false
+
+
+## Cover from walls and creatures between them (the DMG's corner rule): from the attacker's best corner, lines to
+## the four corners of a target square; 1-2 blocked = half, 3 = three-quarters, 4 = total ("" = none). A creature in
+## the way gives at least half cover.
+static func cover_between(attacker: CreatureState, target: CreatureState, walls: Dictionary, others: Array = []) -> String:
+	if attacker == null or target == null:
+		return ""
+	var occupied := {}
+	for o: Variant in others:
+		var oc := o as CreatureState
+		if oc != null and oc != attacker and oc != target and not oc.is_down():
+			for cell in oc.footprint_cells():
+				occupied[cell] = true
+	var best := 5
+	var best_creature := true
+	for a_cell in attacker.footprint_cells():
+		for ca in _corners(a_cell):
+			for t_cell in target.footprint_cells():
+				var blocked := 0
+				var by_creature := false
+				for ct in _corners(t_cell):
+					var hit := _line_hits(ca, ct, walls, occupied)
+					blocked += 1 if hit == 2 else 0
+					by_creature = by_creature or hit == 1
+				if blocked < best or (blocked == best and best_creature and not by_creature):
+					best = blocked
+					best_creature = by_creature
+	if best >= 4:
+		return "total"
+	if best == 3:
+		return "three-quarters"
+	if best >= 1 or best_creature:
+		return "half"
+	return ""
+
+
+static func _corners(c: Vector2i) -> Array[Vector2]:
+	return [Vector2(c), Vector2(c.x + 1, c.y), Vector2(c.x, c.y + 1), Vector2(c.x + 1, c.y + 1)]
+
+
+## 2 = the line passes through a wall square (or along an edge between two), 1 = through a creature's, 0 = clear.
+static func _line_hits(a: Vector2, b: Vector2, walls: Dictionary, occupied: Dictionary) -> int:
+	var n := maxi(2, ceili(a.distance_to(b) * 16.0))
+	var out := 0
+	for i in range(1, n):
+		var p := a.lerp(b, float(i) / n)
+		# the squares the point touches: one inside a square, two on an edge, four on a corner
+		var xs := [floori(p.x)] if absf(p.x - roundf(p.x)) > 0.04 else [roundi(p.x) - 1, roundi(p.x)]
+		var ys := [floori(p.y)] if absf(p.y - roundf(p.y)) > 0.04 else [roundi(p.y) - 1, roundi(p.y)]
+		var all_wall := true
+		var all_taken := true
+		for x: int in xs:
+			for y: int in ys:
+				all_wall = all_wall and walls.has(Vector2i(x, y))
+				all_taken = all_taken and (walls.has(Vector2i(x, y)) or occupied.has(Vector2i(x, y)))
+		if all_wall:
+			return 2
+		if all_taken:
+			out = 1
 	return out
 
 

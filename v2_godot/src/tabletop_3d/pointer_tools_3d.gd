@@ -225,6 +225,10 @@ func _drop_standee(st: StandeeMiniature, shift: bool) -> void:
 	_c.drop_indicator.visible = false
 	st.is_dragging = false
 	var from := c.position
+	if cell != from and TokenDisplay.animated():
+		# it walks there from where it stood, rather than appearing under the cursor
+		var start := Vector2(from) + Vector2(half, half)
+		st.position = Vector3(start.x, StandeeMiniature.ground_y(start.x, start.y), start.y)
 	if _c.encounter.move_creature(c.id, cell) and cell != from:
 		_c.encounter.set_facing(c.id, CreatureState.facing_toward(Vector2(cell - from)))
 	st.place_on(c.position, true)

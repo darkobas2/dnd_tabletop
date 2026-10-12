@@ -375,7 +375,10 @@ func _on_target_changed() -> void:
 	var foes := AttackMath.foes_of(encounter, attacker) if encounter != null else []
 	var rec := _record(attacker)
 	var exh: Dictionary = CharacterModel.new(rec).exhaustion_effects() if not rec.is_empty() else {}
-	_situation = AttackMath.situation(attacker, t, o, foes, exh) if t != null else {}
+	_situation = AttackMath.situation(attacker, t, o, foes, exh, encounter.effects if encounter != null else []) \
+		if t != null else {}
+	var cover := AttackMath.cover_between(attacker, t, encounter.walls, encounter.creatures) \
+		if t != null and encounter != null and str(o.get("kind")) != "save" else ""
 	var notes := PackedStringArray()
 	if str(_situation.get("blocked", "")) != "":
 		notes.append("⚠ " + str(_situation["blocked"]))
@@ -389,8 +392,13 @@ func _on_target_changed() -> void:
 		notes.append("▼ " + str(d))
 	if bool(_situation.get("auto_crit", false)):
 		notes.append("✶ a hit is a critical hit")
+	if cover == "total":
+		notes.append("⚠ total cover: %s cannot be targeted directly" % t.name)
+	elif cover != "":
+		notes.append("🛡 %s cover" % cover)
 	reasons_label.text = "   ".join(notes)
 	mode_option.select(MODES.find(str(_situation.get("mode", ""))))
+	cover_option.select(maxi(0, COVERS.find(cover if cover != "total" else "three-quarters")))
 	_clear_results()
 
 
