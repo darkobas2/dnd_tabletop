@@ -31,8 +31,9 @@ func run(p_tree: SceneTree, opts: Dictionary) -> bool:
 	session.load_settings(fixture.path_join("settings.cfg"))
 	session.set_setting(TableLook3D.SETTING_MOOD, bool(opts["mood"]))
 	var size: Vector2i = opts["size"]
-	var level := DungeonGen.generate(size.x, size.y, int(opts["seed"]))
-	var made := LevelMap.create(fixture.path_join("map_library/Generated"), "Dungeon %d" % int(opts["seed"]), level)
+	var cave := bool(opts.get("cave", false))
+	var level := DungeonGen.generate_cave(size.x, size.y, int(opts["seed"])) if cave else DungeonGen.generate(size.x, size.y, int(opts["seed"]))
+	var made := LevelMap.create(fixture.path_join("map_library/Generated"), ("Cave %d" if cave else "Dungeon %d") % int(opts["seed"]), level)
 	if not made["ok"]:
 		push_error("level_shots: " + str(made["error"]))
 		return false
@@ -53,10 +54,10 @@ func run(p_tree: SceneTree, opts: Dictionary) -> bool:
 	await _frames(60)
 	var out := ConfigManager.absolute_path(str(opts["out"]))
 	DirAccess.make_dir_recursive_absolute(out)
-	var tag := "level_%d%s" % [int(opts["seed"]), "_mood" if opts["mood"] else ""]
+	var tag := "%s_%d%s" % ["cave" if cave else "level", int(opts["seed"]), "_mood" if opts["mood"] else ""]
 	var ok := await _save(out, tag)
-	var lair: Rect2i = level["rooms"][-1]["rect"]
-	var start: Rect2i = level["rooms"][0]["rect"]
+	var lair := _around(level["monster_cells"]) if cave else level["rooms"][-1]["rect"] as Rect2i
+	var start := _around(level["party_cells"]) if cave else level["rooms"][0]["rect"] as Rect2i
 	for shot in [[lair, -40.0, 12.0, "_lair"], [start, -26.0, 8.0, "_party"]]:
 		var r: Rect2i = shot[0]
 		var c := Vector2(r.get_center())
@@ -98,3 +99,10 @@ func _save(out: String, name: String) -> bool:
 	var err := img.save_png(out.path_join(name + ".png"))
 	print("level_shots: %s (%s)" % [name, error_string(err)])
 	return err == OK
+
+
+static func _around(cells: Array) -> Rect2i:
+	var r := Rect2i(cells[0], Vector2i.ONE)
+	for c: Vector2i in cells:
+		r = r.expand(c).expand(c + Vector2i.ONE)
+	return r

@@ -231,6 +231,12 @@ func _build_header(column: Control) -> void:
 	gen_btn.focus_mode = Control.FOCUS_NONE
 	gen_btn.pressed.connect(generate_dungeon)
 	bar.add_child(gen_btn)
+	var cave_btn := Button.new()
+	cave_btn.text = "🪨 New random cave"
+	cave_btn.tooltip_text = "Make a random cave (winding passages, chambers, pools, rubble, a campfire) in map_library/Generated"
+	cave_btn.focus_mode = Control.FOCUS_NONE
+	cave_btn.pressed.connect(generate_dungeon.bind(-1, Vector2i(30, 22), true))
+	bar.add_child(cave_btn)
 	var v1_btn := Button.new()
 	v1_btn.text = "🗂 Open Classic V1"
 	v1_btn.tooltip_text = "Start the PySide6 app (python3 main.py) in the project folder"
@@ -388,14 +394,15 @@ func select_map_path(path: String) -> bool:
 	return true
 
 
-## A new random dungeon level in map_library/Generated, selected; [param seed_value] < 0 picks one.
-func generate_dungeon(seed_value: int = -1, size: Vector2i = Vector2i(30, 22)) -> String:
+## A new random dungeon level (or [param cave]) in map_library/Generated, selected; [param seed_value] < 0 picks one.
+func generate_dungeon(seed_value: int = -1, size: Vector2i = Vector2i(30, 22), cave := false) -> String:
 	if seed_value < 0:
 		seed_value = randi() % 100000
 	var dir := scanner.library_dir().path_join(GENERATED_CATEGORY)
-	var made := LevelMap.create(dir, "Dungeon %d" % seed_value, DungeonGen.generate(size.x, size.y, seed_value))
+	var level := DungeonGen.generate_cave(size.x, size.y, seed_value) if cave else DungeonGen.generate(size.x, size.y, seed_value)
+	var made := LevelMap.create(dir, ("Cave %d" if cave else "Dungeon %d") % seed_value, level)
 	if not made["ok"]:
-		show_status("The dungeon could not be made: " + str(made["error"]), &"error")
+		show_status("The level could not be made: " + str(made["error"]), &"error")
 		return ""
 	rescan()
 	select_map_file(GENERATED_CATEGORY, str(made["path"]).get_file())

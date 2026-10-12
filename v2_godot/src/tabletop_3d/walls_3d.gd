@@ -22,6 +22,7 @@ var blocks_visible := true
 var kit_mode := false
 ## A cave (kit on): whole blocks of rough rock, no panels.
 var rock_mode := false
+var outdoor := false
 var _editing := false
 
 var _blocks: MeshInstance3D
@@ -184,13 +185,20 @@ func height() -> float:
 
 func set_blocks_visible(on: bool) -> void:
 	blocks_visible = on
-	_blocks.visible = on or _editing
+	_blocks.visible = (on and not outdoor) or _editing
+
+
+## Outdoors the wall cells are cliffs, thickets and the map's edge: they block movement but stand up only while
+## the walls are edited, never as masonry across the painting.
+func set_outdoor(on: bool) -> void:
+	outdoor = on
+	set_blocks_visible(blocks_visible)
 
 
 ## The walls tool is active: the blocks show even when hidden.
 func set_editing(on: bool) -> void:
 	_editing = on
-	_blocks.visible = blocks_visible or on
+	_blocks.visible = (blocks_visible and not outdoor) or on
 
 
 func set_map_texture(tex: Texture2D) -> void:

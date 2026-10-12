@@ -7,6 +7,8 @@ extends Node3D
 const NO_CELL := Vector2i(-1, -1)
 ## Adventure maps[file] key: the kit's walls and props on (true) or off (false); unset = on with layout features.
 const KIT_SETTING := "kit_3d"
+## Per map (maps[file]): the depth relief on / off (on by default where a depth estimate exists).
+const RELIEF_SETTING := "relief_3d"
 ## "Measure from here" starts at the map menu's cell only this soon after it opened (and before
 ## any other click or key).
 const MENU_CELL_MS := 5000
@@ -81,6 +83,8 @@ func _ready() -> void:
 	if level.is_empty():
 		kit_setting = CampaignTemplate.map_setting(map_path)
 		kit_setting = "dungeon" if kit_setting == "" else kit_setting
+	else:
+		kit_setting = level["setting"]
 	names_visible = bool(Session.get_setting("names_visible"))
 	smart_names = bool(Session.get_setting("names_3d_smart"))
 	pointer = PointerTools3D.new(self)
@@ -259,6 +263,7 @@ func _link(sig: Signal, cb: Callable) -> void:
 
 ## The map (or its fallback) is on the board: everything is laid out on the final grid.
 func _on_board_ready(_size: Vector2) -> void:
+	_apply_relief()
 	for st: StandeeMiniature in standees.values():
 		if not st.is_dragging:
 			st.place_on(st.creature.position)
@@ -304,6 +309,29 @@ func _plant_trees() -> void:
 	trees.plant(MapCalibration.analysis_image(map_path), encounter.geometry, encounter.walls, CanopyFinder.seed_for(map_path))
 
 
+## The painting raised by its depth estimate (Board3D.depth_path); the walls, kit, trees and grass, which stand
+## on a flat board, give way to it.
+func _apply_relief() -> void:
+	var path := Board3D.depth_path(map_path)
+	var saved: Variant = Session.get_map_settings().get(RELIEF_SETTING)
+	var on := path != "" and (bool(saved) if typeof(saved) == TYPE_BOOL else true)
+	var img := Image.load_from_file(path) if on else null
+	board.set_depth(img if img != null and not img.is_empty() else null)
+	hud.set_toggle_state(&"relief", board.has_relief())
+	_relief_visibility()
+	for st: StandeeMiniature in standees.values():
+		if not st.is_dragging:
+			st.place_on(st.creature.position)
+
+
+func _relief_visibility() -> void:
+	var flat := not board.has_relief()
+	walls.visible = flat
+	kit.visible = flat
+	trees.visible = flat and trees.enabled
+	grass.visible = flat and grass.enabled
+
+
 ## Off walls and the template's water, pits and props.
 func _plant_grass() -> void:
 	var skip := _kit_keep()
@@ -319,6 +347,7 @@ func _on_grass_planted(count: int) -> void:
 	var grassy := count > cells * Grass3D.SAMPLES * Grass3D.SAMPLES * Grass3D.KEEP * 0.08
 	grass.set_enabled(bool(saved) if typeof(saved) == TYPE_BOOL else grassy and setting in ["", "outdoor"])
 	hud.set_toggle_state(&"grass", grass.enabled)
+	_relief_visibility()
 
 
 ## On where canopies were found, unless the DM chose for this map.
@@ -326,6 +355,7 @@ func _on_trees_planted(count: int) -> void:
 	var choice := trees.choice if trees.choice >= 0 else Trees3D.saved_choice(Session.get_map_settings())
 	trees.set_enabled(count > 0 if choice < 0 else choice == 1)
 	hud.set_toggle_state(&"trees", trees.enabled)
+	_relief_visibility()
 
 
 ## Remembered per map (adventure maps[file].scan_data.v2_3d, which V1 keeps).
@@ -678,6 +708,7 @@ func _refresh_walls() -> void:
 			solid.merge(kit_void)
 	walls.set_kit_mode(on and kit_setting != "outdoor", kit_setting == "cave")
 	walls.rock_cells = kit_void
+	walls.set_outdoor(on and kit_setting == "outdoor")
 	walls.rebuild(solid, encounter.geometry)
 	trees.set_walls(encounter.walls)
 	hud.set_toggle_state(&"kit", on)
@@ -810,6 +841,14 @@ func _on_toggle_requested(what: StringName) -> void:
 			_set_walls_visible(not walls.blocks_visible)
 		&"trees":
 			_set_trees_enabled(not trees.enabled)
+		&"relief":
+			if Board3D.depth_path(map_path) == "":
+				hud.show_toast("This map has no depth estimate yet (BASE/_depth).", &"warning")
+				hud.set_toggle_state(&"relief", false)
+			else:
+				if Session.set_map_setting(RELIEF_SETTING, not board.has_relief()) != OK:
+					hud.show_toast("The relief setting could not be saved: " + Session.last_error, &"warning")
+				_apply_relief()
 		&"grass":
 			grass.set_enabled(not grass.enabled)
 			hud.set_toggle_state(&"grass", grass.enabled)

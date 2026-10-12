@@ -11,6 +11,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_generate()
+	_test_cave()
 	_test_level_map()
 	reset_sandbox()
 	finish()
@@ -54,6 +55,41 @@ func _test_generate() -> void:
 		for x in 36:
 			edge_open = edge_open or not walls.has(Vector2i(x, 0)) or not walls.has(Vector2i(x, 25))
 		check(not edge_open, "seed %d: closed at the map's edge" % seed_value)
+
+
+func _test_cave() -> void:
+	section("caves")
+	var a := DungeonGen.generate_cave(32, 24, 5)
+	check(LevelMap.to_json(a) == LevelMap.to_json(DungeonGen.generate_cave(32, 24, 5)), "the same seed makes the same cave")
+	for seed_value in [1, 2, 3, 4, 5, 6]:
+		var lv := DungeonGen.generate_cave(32, 24, seed_value)
+		var walls := {}
+		for c: Vector2i in lv["walls"]:
+			walls[c] = true
+		var open: int = lv["floors"].size()
+		check(lv["setting"] == "cave" and open >= 32 * 24 * 0.25 and open + walls.size() == 32 * 24,
+			"seed %d: a cave of %d open cells" % [seed_value, open])
+		var start: Vector2i = lv["party_cells"][0]
+		var seen := {start: true}
+		var todo := [start]
+		while not todo.is_empty():
+			var c: Vector2i = todo.pop_back()
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n := c + d
+				if not walls.has(n) and lv["floors"].has(n) and not seen.has(n):
+					seen[n] = true
+					todo.append(n)
+		check(seen.size() == open, "seed %d: all of it connected" % seed_value)
+		var bad := 0
+		for f: Dictionary in lv["features"]:
+			for c: Vector2i in f["cells"]:
+				bad += 1 if walls.has(c) else 0
+		for c: Vector2i in lv["party_cells"] + lv["monster_cells"]:
+			bad += 1 if walls.has(c) else 0
+		check(bad == 0 and lv["party_cells"].size() == 5 and lv["monster_cells"].size() == 4, "seed %d: party, lair, nothing on rock" % seed_value)
+	var json := LevelMap.to_json(a)
+	check(LevelMap.layout_of({"layout_3d": json})["setting"] == "cave", "the cave setting is saved with the layout")
+	check(LevelMap.layout_of({"layout_3d": LevelMap.to_json(DungeonGen.generate(24, 18, 1))})["setting"] == "dungeon", "...a dungeon's too")
 
 
 func _test_level_map() -> void:

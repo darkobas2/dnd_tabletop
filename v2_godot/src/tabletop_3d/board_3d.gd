@@ -18,6 +18,8 @@ const MAX_VIEWPORT_PX := 2048
 const GRID_Y := 0.008
 const TABLE_PAD := 4.0
 const BOARD_COLOR := Color("#1b1f2a")
+## Map relief (MapRelief): BASE/_depth/<map file stem>.png raises the map plane into a height field.
+const DEPTH_DIR := "_depth"
 
 var map_layer: MapLayer
 var map_path := ""
@@ -37,6 +39,10 @@ var _grid_material: StandardMaterial3D
 var _table: Node3D
 var _living := false
 var _fallback_tex: Texture2D = null
+## Relief heights per vertex ((nx + 1) x (nz + 1) over map_rect_cells); empty = a flat map.
+var _heights := PackedFloat32Array()
+var _hn := Vector2i.ZERO
+var _depth: Image = null
 
 
 func _init() -> void:
@@ -82,7 +88,7 @@ func set_relief(on: bool) -> void:
 
 
 func _update_relief_scale() -> void:
-	var sz := (_plane.mesh as PlaneMesh).size
+	var sz := map_rect_cells.size
 	_material.uv2_scale = Vector3(sz.x * 0.5, sz.y * 0.5, 1.0) # one stone tile per 2 cells
 
 
@@ -117,6 +123,8 @@ func setup(p_map_path: String) -> void:
 
 
 func _exit_tree() -> void:
+	if StandeeMiniature.ground == height_at:
+		StandeeMiniature.ground = Callable()
 	var enc := Session.encounter
 	if enc != null and enc.geometry_changed.is_connected(_on_geometry_changed):
 		enc.geometry_changed.disconnect(_on_geometry_changed)
@@ -221,11 +229,11 @@ func _on_geometry_changed(geo: GridGeometry) -> void:
 func _layout(geo: GridGeometry) -> void:
 	board_size = Vector2(geo.cols, geo.rows)
 	map_rect_cells = Rect2(-geo.origin / geo.cell_px, geo.map_px / geo.cell_px)
-	(_plane.mesh as PlaneMesh).size = map_rect_cells.size
-	if _material.detail_enabled:
-		_update_relief_scale()
 	var c := map_rect_cells.get_center()
 	_plane.position = Vector3(c.x, 0.0, c.y)
+	_build_plane()
+	if _material.detail_enabled:
+		_update_relief_scale()
 	_build_table(Rect2(Vector2.ZERO, board_size).merge(map_rect_cells))
 	_build_grid(board_size)
 
@@ -234,16 +242,102 @@ func _build_grid(size: Vector2) -> void:
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
 	for x in range(int(size.x) + 1):
-		im.surface_add_vertex(Vector3(x, GRID_Y, 0.0))
-		im.surface_add_vertex(Vector3(x, GRID_Y, size.y))
+		_grid_line(im, Vector2(x, 0.0), Vector2(x, size.y))
 	var j := 0
 	while j <= size.y + 0.001: # V1: horizontal lines while they fit on the map
-		im.surface_add_vertex(Vector3(0.0, GRID_Y, j))
-		im.surface_add_vertex(Vector3(size.x, GRID_Y, j))
+		_grid_line(im, Vector2(0.0, j), Vector2(size.x, j))
 		j += 1
 	im.surface_end()
 	_grid.mesh = im
 	_grid.visible = grid_visible
+
+
+## A grid line; over relief it follows the ground in short steps.
+func _grid_line(im: ImmediateMesh, a: Vector2, b: Vector2) -> void:
+	var steps := 1 if _heights.is_empty() else maxi(1, ceili(a.distance_to(b) * MapRelief.PER_CELL))
+	for i in steps:
+		for t in [float(i) / steps, float(i + 1) / steps]:
+			var p := a.lerp(b, t)
+			im.surface_add_vertex(Vector3(p.x, height_at(p.x, p.y) + GRID_Y * (1.0 if _heights.is_empty() else 3.0), p.y))
+
+
+## The map's depth estimate ([param img], null = flat): the map plane, grid and minis follow it.
+func set_depth(img: Image) -> void:
+	_depth = img
+	_build_plane()
+	_build_grid(board_size)
+	StandeeMiniature.ground = height_at if not _heights.is_empty() else Callable()
+
+
+func has_relief() -> bool:
+	return not _heights.is_empty()
+
+
+## The ground's height at (x, z) in cells: 0 on a flat map.
+func height_at(x: float, z: float) -> float:
+	if _heights.is_empty():
+		return 0.0
+	var r := map_rect_cells
+	var fx := clampf((x - r.position.x) / r.size.x, 0.0, 1.0) * _hn.x
+	var fz := clampf((z - r.position.y) / r.size.y, 0.0, 1.0) * _hn.y
+	var ix := mini(int(fx), _hn.x - 1)
+	var iz := mini(int(fz), _hn.y - 1)
+	var tx := fx - ix
+	var tz := fz - iz
+	var w := _hn.x + 1
+	var top := lerpf(_heights[iz * w + ix], _heights[iz * w + ix + 1], tx)
+	var bottom := lerpf(_heights[(iz + 1) * w + ix], _heights[(iz + 1) * w + ix + 1], tx)
+	return lerpf(top, bottom, tz)
+
+
+## The map plane: flat, or a height field over map_rect_cells while there is a depth image.
+func _build_plane() -> void:
+	var size := map_rect_cells.size
+	_heights = PackedFloat32Array()
+	if _depth == null or size.x <= 0.0 or size.y <= 0.0:
+		var pm := _plane.mesh as PlaneMesh
+		if pm == null:
+			pm = PlaneMesh.new()
+			pm.add_uv2 = true
+			_plane.mesh = pm
+		pm.size = size
+		return
+	_hn = Vector2i(maxi(2, ceili(size.x * MapRelief.PER_CELL)), maxi(2, ceili(size.y * MapRelief.PER_CELL)))
+	_heights = MapRelief.heights(_depth, _hn)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := _hn.x + 1
+	for z in _hn.y + 1:
+		for x in w:
+			var uv := Vector2(float(x) / _hn.x, float(z) / _hn.y)
+			st.set_uv(uv)
+			st.set_uv2(uv)
+			st.add_vertex(Vector3((uv.x - 0.5) * size.x, _heights[z * w + x], (uv.y - 0.5) * size.y))
+	for z in _hn.y:
+		for x in _hn.x:
+			var i := z * w + x
+			st.add_index(i)
+			st.add_index(i + 1)
+			st.add_index(i + w)
+			st.add_index(i + 1)
+			st.add_index(i + w + 1)
+			st.add_index(i + w)
+	st.generate_normals()
+	_plane.mesh = st.commit()
+	_plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## BASE/_depth/<stem>.png for the map (its image, or a video's poster; symlinks followed), "" without one.
+static func depth_path(p_map_path: String) -> String:
+	var img := MapCalibration.analysis_image(p_map_path)
+	if img == "":
+		return ""
+	var abs_img := ConfigManager.absolute_path(img)
+	for f in [abs_img, ConfigManager.resolve_link(abs_img)]:
+		var p := ConfigManager.get_base_dir().path_join(DEPTH_DIR).path_join((f as String).get_file().get_basename() + ".png")
+		if FileAccess.file_exists(p):
+			return p
+	return ""
 
 
 ## The table under [param area] (board and map together, in cells).

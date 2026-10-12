@@ -137,11 +137,20 @@ func refresh(what: StringName) -> void:
 			_update_state()
 
 
+## The ground's height under (x, z) while the map has relief (Board3D.height_at); unset = a flat board.
+static var ground := Callable()
+
+
+static func ground_y(x: float, z: float) -> float:
+	return float(ground.call(x, z)) if ground.is_valid() else 0.0
+
+
 ## Lands the standee on the footprint whose top-left cell is [param anchor] (visual only).
 func place_on(anchor: Vector2i, animate: bool = false) -> void:
 	is_dragging = false
 	_update_rings()
 	var target := Vector3(anchor.x + footprint * 0.5, 0.0, anchor.y + footprint * 0.5)
+	target.y = ground_y(target.x, target.z)
 	_stop_move()
 	var flat := Vector2(target.x - position.x, target.z - position.z)
 	if animate and is_inside_tree() and TokenDisplay.animated() and flat.length() > 0.5:
@@ -162,7 +171,9 @@ func place_on(anchor: Vector2i, animate: bool = false) -> void:
 
 ## World position of the footprint center for the creature's saved cell.
 func cell_center() -> Vector3:
-	return Vector3(creature.position.x + footprint * 0.5, 0.0, creature.position.y + footprint * 0.5)
+	var x := creature.position.x + footprint * 0.5
+	var z := creature.position.y + footprint * 0.5
+	return Vector3(x, ground_y(x, z), z)
 
 
 func play_pickup() -> void:
@@ -170,13 +181,15 @@ func play_pickup() -> void:
 	_update_rings()
 	_stop_move()
 	_move_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_move_tween.tween_property(self, "position:y", LIFT_Y, 0.12)
+	_move_tween.tween_property(self, "position:y", LIFT_Y + ground_y(position.x, position.z), 0.12)
 
 
 ## Follows the cursor while dragging: [param center] is the footprint center on the ground.
 func set_drag_position(center: Vector2) -> void:
 	position.x = center.x
 	position.z = center.y
+	if ground.is_valid() and (_move_tween == null or not _move_tween.is_running()):
+		position.y = LIFT_Y + ground_y(center.x, center.y)
 
 
 func set_selected(on: bool) -> void:

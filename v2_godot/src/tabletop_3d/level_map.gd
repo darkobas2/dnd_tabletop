@@ -51,11 +51,12 @@ static func to_json(level: Dictionary) -> Dictionary:
 	var feats := []
 	for f: Dictionary in level["features"]:
 		feats.append({"kind": f["kind"], "note": f.get("note", ""), "cells": _cells_json(f["cells"])})
-	return {"version": VERSION, "floors": floors, "features": feats, "party_cells": _cells_json(level.get("party_cells", [])),
+	return {"version": VERSION, "setting": str(level.get("setting", "dungeon")), "floors": floors, "features": feats, "party_cells": _cells_json(level.get("party_cells", [])),
 		"monster_cells": _cells_json(level.get("monster_cells", []))}
 
 
-## A map entry's layout: {floors: {Vector2i: kind}, features: [{kind, cells: Array[Vector2i], note}]}; {} without one.
+## A map entry's layout: {floors: {Vector2i: kind}, features: [{kind, cells: Array[Vector2i], note}], setting}; {}
+## without one.
 static func layout_of(entry: Dictionary) -> Dictionary:
 	var raw: Variant = entry.get(KEY)
 	if typeof(raw) != TYPE_DICTIONARY:
@@ -76,7 +77,8 @@ static func layout_of(entry: Dictionary) -> Dictionary:
 			cells.append(Coerce.to_cell(c, Vector2i(-1, -1)))
 		feats.append({"kind": Coerce.to_str((f as Dictionary).get("kind"), ""), "cells": cells,
 			"note": Coerce.to_str((f as Dictionary).get("note"), "")})
-	return {"floors": floors, "features": feats}
+	var setting := Coerce.to_str((raw as Dictionary).get("setting"), "dungeon")
+	return {"floors": floors, "features": feats, "setting": setting if setting in CampaignTemplate.SETTINGS else "dungeon"}
 
 
 ## The top-down picture: textured floors (one texture tile per 2 cells, as in 3D), dark masonry walls with a
@@ -85,6 +87,7 @@ static func render(level: Dictionary, cell_px: int) -> Image:
 	var cols: int = level["cols"]
 	var rows: int = level["rows"]
 	var img := Image.create(cols * cell_px, rows * cell_px, false, Image.FORMAT_RGB8)
+	var cave := str(level.get("setting", "")) == "cave"
 	var wall_tex := _tile(WALL_TEXTURE, cell_px * 2)
 	var floor_tex := {}
 	for kind: String in FLOOR_TEXTURES:
@@ -99,7 +102,7 @@ static func render(level: Dictionary, cell_px: int) -> Image:
 			var r := Rect2i((x % 2) * cell_px, (y % 2) * cell_px, cell_px, cell_px)
 			img.blit_rect(src, r, Vector2i(x * cell_px, y * cell_px))
 			if walls.has(c):
-				_shade(img, Rect2i(x * cell_px, y * cell_px, cell_px, cell_px), 0.45)
+				_shade(img, Rect2i(x * cell_px, y * cell_px, cell_px, cell_px), 0.62 if cave else 0.45)
 	# wall edges: a dark line and a soft shadow on the floor
 	for c: Vector2i in walls:
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:

@@ -137,6 +137,20 @@ func _test_void() -> void:
 		var p := KitLayout.plan(walls, feats, dims, setting)
 		check(_pieces(p, "wall").is_empty() and _pieces(p, "torch_mounted").is_empty() and _pieces(p, "wall_doorway").is_empty()
 			and _pieces(p, "crates_stacked").size() == 1, "%s: props, but no stone panels, torches or doorways" % setting)
+	var depth := Image.create(40, 40, false, Image.FORMAT_L8)
+	depth.fill(Color(0.3, 0.3, 0.3))
+	for x in range(28, 40):
+		for y in 40:
+			depth.set_pixel(x, y, Color(0.9, 0.9, 0.9))
+	var hs := MapRelief.heights(depth, Vector2i(8, 8))
+	check(is_equal_approx(hs[0], MapRelief.LIFT) and hs[8] > 0.5 and hs[8] <= MapRelief.MAX + MapRelief.LIFT,
+		"relief: the floor stays flat, the near part rises (%.2f, %.2f)" % [hs[0], hs[8]])
+	var w := Walls3D.new()
+	w.set_outdoor(true)
+	var hidden := not w._blocks.visible
+	w.set_editing(true)
+	check(hidden and w._blocks.visible, "outdoors the wall cells stand up only while the walls are edited")
+	w.free()
 	check(KitLayout.furniture_piece("a tall bookshelf", 0) == "shelves" and KitLayout.furniture_piece("a statue of the god", 0) == "pillar_decorated",
 		"shelves and statues have their pieces")
 

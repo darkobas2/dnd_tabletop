@@ -24,6 +24,10 @@ const _SIDES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0)
 
 ## Note words -> the furniture piece for that feature cell (first match wins).
 const FURNITURE_WORDS := [
+	[["bedroll"], "bed_floor"],
+	[["broken table"], "table_medium_broken"],
+	[["broken weapon", "pick"], "sword_shield_broken"],
+	[["coin hoard", "coins"], "coin_stack_large"],
 	[["chest", "coffer", "strongbox"], "chest"],
 	[["treasure", "hoard", "gold", "coin"], "chest_gold"],
 	[["coffin", "sarcophag", "bier", "casket"], "trunk_large_A"],

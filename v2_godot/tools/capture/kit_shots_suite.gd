@@ -6,7 +6,7 @@ extends RefCounted
 
 const FIXTURE := "user://kit_fixture"
 const TOKEN_DIRS: PackedStringArray = ["monster_tokens", "player_sprites", "summon_tokens",
-	CampaignTemplate.PRIVATE_FOLDER, TokenFigures.FIGURES_DIR, TokenFigures.RIGGED_DIR]
+	CampaignTemplate.PRIVATE_FOLDER, TokenFigures.FIGURES_DIR, TokenFigures.RIGGED_DIR, Board3D.DEPTH_DIR]
 
 var tree: SceneTree
 var session: Node

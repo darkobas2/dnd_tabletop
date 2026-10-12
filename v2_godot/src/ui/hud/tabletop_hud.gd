@@ -112,6 +112,8 @@ var kit_3d: bool = false
 var mood_3d: bool = false
 ## 3D: the close camera that follows the turn (⋯ menu, C).
 var close_cam_3d: bool = false
+## 3D: the map raised by its depth estimate (⋯ menu).
+var relief_3d: bool = false
 ## 3D: grass blades where the map is green (⋯ menu).
 var grass_3d: bool = false
 
@@ -260,6 +262,8 @@ func set_toggle_state(what: StringName, on: bool) -> void:
 			trees_3d = on
 		&"grass":
 			grass_3d = on
+		&"relief":
+			relief_3d = on
 		&"kit":
 			kit_3d = on
 		&"mood":
@@ -285,6 +289,8 @@ func set_view_mode(mode: StringName) -> void:
 		top_bar.add_more_item("🏷 Crowded names only when selected or hovered", func() -> void: toggle_requested.emit(&"smart_names"),
 			true, func() -> bool: return smart_names)
 		top_bar.add_more_item("🌲 3D trees", func() -> void: toggle_requested.emit(&"trees"), true, func() -> bool: return trees_3d)
+		top_bar.add_more_item("⛰ Map relief from depth (test)", func() -> void: toggle_requested.emit(&"relief"), true,
+			func() -> bool: return relief_3d)
 		top_bar.add_more_item("🌿 3D grass", func() -> void: toggle_requested.emit(&"grass"), true, func() -> bool: return grass_3d)
 		top_bar.add_more_item("🏰 3D walls and props", func() -> void: toggle_requested.emit(&"kit"), true, func() -> bool: return kit_3d)
 		top_bar.add_more_item("🕯 Torchlit dungeon look (test)", func() -> void: toggle_requested.emit(&"mood"), true,
