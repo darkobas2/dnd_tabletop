@@ -14,6 +14,12 @@ const WALL_THICK := 0.25
 const MAX_LIGHTS := 14
 ## One wall torch on about every this many panels.
 const TORCH_EVERY := 9
+## A cell of flat fill: its luminance varies less than this.
+const FLAT_STD := 0.02
+## Only a dull fill counts as empty (rock): saturation below this, or darker than VOID_DARK. Water and painted
+## flat items are coloured.
+const VOID_SAT := 0.22
+const VOID_DARK := 0.1
 const _SIDES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]
 
 ## Note words -> the furniture piece for that feature cell (first match wins).
@@ -29,23 +35,33 @@ const FURNITURE_WORDS := [
 	[["table", "desk", "workbench", "counter", "bar"], "table_medium"],
 	[["chair", "throne", "stool", "bench", "seat"], "chair"],
 	[["candle"], "candle_triple"],
+	[["shel", "book", "librar", "cabinet", "cupboard"], "shelves"],
+	[["statue", "idol", "totem"], "pillar_decorated"],
+	[["weapon", "armou", "armor", "rack"], "sword_shield"],
+	[["trunk", "luggage"], "trunk_medium_A"],
+	[["stool"], "stool"],
 ]
 const FURNITURE_MIX: PackedStringArray = ["barrel_large", "crates_stacked", "table_medium", "keg", "barrel_small_stack",
 	"table_medium_broken"]
 const RUBBLE_MIX: PackedStringArray = ["rubble_half", "rubble_large"]
 
 
-## [param walls]: Vector2i -> true; [param features]: [{kind, cells, note}]; [param dims]: the grid.
-static func plan(walls: Dictionary, features: Array, dims: Vector2i) -> Array[Dictionary]:
+## [param walls]: Vector2i -> true; [param features]: [{kind, cells, note}]; [param dims]: the grid;
+## [param setting] (CampaignTemplate.SETTINGS): only a dungeon gets stone panels, torches and doorways, a cave's and
+## an open map's walls stay rock or the painting (Walls3D).
+static func plan(walls: Dictionary, features: Array, dims: Vector2i, setting: String = "dungeon") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var built := setting == "dungeon"
 	var doors := {}
 	for f: Dictionary in features:
 		if str(f.get("kind", "")) == "door":
 			for c: Vector2i in f.get("cells", []):
 				doors[c] = true
-	_walls(walls, dims, doors, out)
+	if built:
+		_walls(walls, dims, doors, out)
 	for f: Dictionary in features:
-		_feature(f, walls, out)
+		if built or str(f.get("kind", "")) != "door":
+			_feature(f, walls, out)
 	return out
 
 
@@ -107,11 +123,92 @@ static func _feature(f: Dictionary, walls: Dictionary, out: Array[Dictionary]) -
 			"fire":
 				out.append({"piece": "torch_lit", "pos": centre, "yaw": 0.0, "fit": Vector3(0.3, 0.55, 0.3), "stretch": false})
 				out.append({"light": centre + Vector3(0, 0.8, 0)})
+			"stairs":
+				out.append({"piece": "stairs", "pos": centre, "yaw": _stairs_yaw(c, walls), "fit": Vector3(1.0, 0.5, 1.0),
+					"stretch": true})
 			"bridge":
 				out.append({"piece": "floor_wood_small", "pos": centre + Vector3(0, 0.02, 0), "yaw": 0.0,
 					"fit": Vector3(1.0, 0.06, 1.0), "stretch": true})
 			"water", "pit":
 				out.append({"tint": kind, "cell": c})
+
+
+## Stairs climb toward the wall beside them (any side when free).
+static func _stairs_yaw(c: Vector2i, walls: Dictionary) -> float:
+	for d in _SIDES:
+		if walls.has(c + d):
+			return _yaw_toward(-d)
+	return 0.0
+
+
+## Open cells the painting leaves as a flat fill around and between the rooms: regions walled off from each other
+## (4-connected, walls block) that are almost all [param flat] cells and hold none of [param keep] (layout
+## features). The 3D table raises them as solid rock, so the rooms read as carved out of it.
+static func void_cells(walls: Dictionary, dims: Vector2i, flat: Dictionary, keep: Dictionary) -> Dictionary:
+	var out := {}
+	var seen := {}
+	var open_total := dims.x * dims.y - walls.size()
+	for y in dims.y:
+		for x in dims.x:
+			var start := Vector2i(x, y)
+			if walls.has(start) or seen.has(start):
+				continue
+			var region: Array[Vector2i] = [start]
+			seen[start] = true
+			var i := 0
+			var flat_n := 0
+			var kept := false
+			while i < region.size():
+				var c := region[i]
+				i += 1
+				flat_n += 1 if flat.has(c) else 0
+				kept = kept or keep.has(c)
+				for d in _SIDES:
+					var n := c + d
+					if _inside(n, dims) and not walls.has(n) and not seen.has(n):
+						seen[n] = true
+						region.append(n)
+			if not kept and region.size() < open_total and flat_n >= region.size() * 0.85:
+				for c in region:
+					out[c] = true
+	return out
+
+
+## Cells whose painting is one flat, dull colour (worker-safe): Vector2i -> true. [param cell_rect] maps a cell to its
+## rectangle in map pixels.
+static func flat_cells(img: Image, map_px: Vector2, dims: Vector2i, cell_rect: Callable) -> Dictionary:
+	var out := {}
+	if img == null or img.is_empty() or map_px.x <= 0.0:
+		return out
+	var small := img.duplicate() as Image
+	if small.is_compressed():
+		small.decompress()
+	small.convert(Image.FORMAT_RGB8)
+	small.resize(dims.x * 6, dims.y * 6, Image.INTERPOLATE_BILINEAR)
+	var k := Vector2(small.get_size()) / map_px
+	for y in dims.y:
+		for x in dims.x:
+			var r: Rect2 = cell_rect.call(Vector2i(x, y))
+			var a := Vector2i((r.position * k).floor())
+			var b := Vector2i((r.end * k).ceil())
+			var sum := 0.0
+			var sq := 0.0
+			var mean := Color(0, 0, 0)
+			var n := 0
+			for py in range(maxi(a.y, 0), mini(b.y, small.get_height())):
+				for px in range(maxi(a.x, 0), mini(b.x, small.get_width())):
+					var p := small.get_pixel(px, py)
+					var l := p.get_luminance()
+					sum += l
+					sq += l * l
+					mean += p
+					n += 1
+			if n == 0 or sqrt(maxf(sq / n - (sum / n) * (sum / n), 0.0)) >= FLAT_STD:
+				continue
+			mean /= n
+			if mean.s < VOID_SAT or mean.v < VOID_DARK:
+				out[Vector2i(x, y)] = true
+	return out
 
 
 ## The furniture piece a feature's note names, else one of the mix.

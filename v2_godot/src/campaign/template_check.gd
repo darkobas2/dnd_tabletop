@@ -304,8 +304,10 @@ static func _check_tokens(t: Dictionary, enc: Dictionary, where: String, errors:
 			errors.append("%s: token %s is no PNG" % [where, tok])
 
 
-## Layout features (the map sketch draws them): a known kind, on cells of the grid.
+## Layout features (the map sketch draws them): a known kind, on cells of the grid; a known setting.
 static func _check_features(enc: Dictionary, geo: GridGeometry, where: String, errors: PackedStringArray) -> void:
+	if enc.has("setting") and not str(enc["setting"]) in CampaignTemplate.SETTINGS:
+		errors.append("%s: setting %s: one of %s" % [where, JSON.stringify(enc["setting"]), ", ".join(CampaignTemplate.SETTINGS)])
 	for f in CampaignTemplate.features(enc):
 		var kind := str(f["kind"])
 		if not kind in CampaignTemplate.FEATURE_KINDS:

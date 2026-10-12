@@ -1,11 +1,12 @@
 extends RefCounted
 
 ## The work of tools/capture/kit_shots.gd: copies each encounter folder (its map links followed) and the campaigns'
-## config.json into user://kit_fixture/campaigns, links the token folders, opens the encounter on the 3D table and
+## config.json into user://kit_fixture/campaigns, links the token, figure and template folders, opens the encounter on the 3D table and
 ## saves an overview and a close look.
 
 const FIXTURE := "user://kit_fixture"
-const TOKEN_DIRS: PackedStringArray = ["monster_tokens", "player_sprites", "summon_tokens"]
+const TOKEN_DIRS: PackedStringArray = ["monster_tokens", "player_sprites", "summon_tokens",
+	CampaignTemplate.PRIVATE_FOLDER, TokenFigures.FIGURES_DIR, TokenFigures.RIGGED_DIR]
 
 var tree: SceneTree
 var session: Node
@@ -53,11 +54,13 @@ func _shoot(src: String, rel: String) -> bool:
 	for f in DirAccess.get_files_at(src):
 		SafeFiles.copy_file(src.path_join(f), dst.path_join(f))
 	var enc := ConfigManager.read_json(dst.path_join("encounter.json"))["data"] as Dictionary
-	var map := dst.path_join(str(enc.get("map", "")))
+	var map := dst.path_join(str(opts.get("map", enc.get("map", ""))))
 	session.start_encounter(map, Vector2i.ZERO)
 	if session.encounter == null:
 		push_error("kit_shots: %s did not open" % rel)
 		return false
+	if opts.get("kit", false):
+		session.set_map_setting(Tabletop3DController.KIT_SETTING, true)
 	session.goto_tabletop_3d()
 	await _frames(40)
 	var t3 := tree.current_scene as Tabletop3DController
@@ -78,9 +81,9 @@ func _shoot(src: String, rel: String) -> bool:
 	if opts.has("hero"):
 		var h: Vector2 = opts["hero"]
 		t3.rig.target = Vector3(h.x, 0.0, h.y)
-		t3.rig.pitch = -34.0
-		t3.rig.yaw = 0.0
-		t3.rig.dist = 11.0
+		t3.rig.pitch = CameraRig3D.CLOSE_PITCH
+		t3.rig.yaw = float(opts.get("yaw", 0.0))
+		t3.rig.dist = CameraRig3D.CLOSE_DIST
 		t3.rig.apply()
 		await _frames(90)
 		ok = await _save(tag + "_hero") and ok

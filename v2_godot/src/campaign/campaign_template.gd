@@ -17,6 +17,9 @@ const IGNORE_FILE := ".gdignore"
 ## What a layout feature is ("features": [{kind, cells, rects, note}]); the layout sketch draws each kind its own way.
 const FEATURE_KINDS: PackedStringArray = ["water", "pit", "door", "pillar", "tree", "rubble", "stairs", "fire", "furniture",
 	"bridge"]
+## What the encounter's place is ("setting"), for the 3D table's look: stone walls and torches, rough rock, or open
+## ground (no walls of its own). Unset = "dungeon".
+const SETTINGS: PackedStringArray = ["dungeon", "cave", "outdoor"]
 const FORMAT_PREFIX := "v2-campaign-template/"
 const VERSION := 1
 const KINDS: PackedStringArray = ["campaign", "one-shot"]
@@ -487,24 +490,40 @@ static func features(enc: Dictionary) -> Array[Dictionary]:
 ## The layout features of the template encounter whose own map an installed campaign encounter opened at
 ## [param map_path] (its folder's encounter.json names the template and the map's source); [] for any other map.
 static func map_features(map_path: String) -> Array[Dictionary]:
-	var none: Array[Dictionary] = []
+	var e := _installed_template_encounter(map_path)
+	if e.is_empty():
+		var none: Array[Dictionary] = []
+		return none
+	return features(e)
+
+
+## That template encounter's setting (SETTINGS); "" for any other map.
+static func map_setting(map_path: String) -> String:
+	var e := _installed_template_encounter(map_path)
+	if e.is_empty():
+		return ""
+	var s := Coerce.to_str(e.get("setting"), "dungeon")
+	return s if s in SETTINGS else "dungeon"
+
+
+static func _installed_template_encounter(map_path: String) -> Dictionary:
 	var enc_file := map_path.get_base_dir().path_join("encounter.json")
 	if not FileAccess.file_exists(enc_file):
-		return none
+		return {}
 	var parsed := JsonCodec.parse(FileAccess.get_file_as_string(enc_file))
 	if not parsed["ok"] or typeof(parsed["data"]) != TYPE_DICTIONARY:
-		return none
+		return {}
 	var installed: Dictionary = parsed["data"]
 	var block: Variant = installed.get("template")
 	var source: Variant = installed.get("map_source")
 	if typeof(block) != TYPE_DICTIONARY or typeof(source) != TYPE_DICTIONARY \
 			or Coerce.to_str(installed.get("map"), "") != map_path.get_file():
-		return none
+		return {}
 	var id := Coerce.to_str((block as Dictionary).get("id"), "")
 	var file := Coerce.to_str((source as Dictionary).get("file"), "")
 	var r := load_template(id)
 	if id == "" or file == "" or not r["ok"]:
-		return none
+		return {}
 	var title := Coerce.to_str(installed.get("title"), "")
 	var langs := languages(id)
 	var found: Dictionary = {}
@@ -523,7 +542,7 @@ static func map_features(map_path: String) -> Array[Dictionary]:
 		if titles.has(title):
 			found = e
 			break
-	return features(found) if not found.is_empty() else none
+	return found
 
 
 ## The party's suggested start cells.

@@ -12,6 +12,7 @@ func _run() -> void:
 	_test_walls()
 	_test_features()
 	_test_fit()
+	_test_void()
 	await _test_dressing()
 	_test_map_features()
 	reset_sandbox()
@@ -90,6 +91,56 @@ func _test_features() -> void:
 		"furniture words, else the mix")
 
 
+func _test_void() -> void:
+	section("rock around the rooms")
+	# a 3x3 room walled in, flat fill outside it
+	var walls := {}
+	for x in range(1, 6):
+		for y in range(1, 6):
+			if x == 1 or y == 1 or x == 5 or y == 5:
+				walls[Vector2i(x, y)] = true
+	var dims := Vector2i(8, 8)
+	var flat := {}
+	for x in 8:
+		for y in 8:
+			if not Rect2i(2, 2, 3, 3).has_point(Vector2i(x, y)):
+				flat[Vector2i(x, y)] = true
+	var v := KitLayout.void_cells(walls, dims, flat, {})
+	check(v.size() == 64 - 25 and not v.has(Vector2i(3, 3)), "the flat fill outside becomes rock, the room stays (%d)" % v.size())
+	check(KitLayout.void_cells(walls, dims, flat, {Vector2i(0, 7): true}).is_empty(), "never where a creature or feature is")
+	check(KitLayout.void_cells({}, dims, flat, {}).is_empty(), "a map that is all one region keeps it")
+	var plan := KitLayout.plan(walls.merged(v), [], dims)
+	check(_pieces(plan, "wall").size() == 12 + 4, "panels and corner posts only face the room (%d)" % _pieces(plan, "wall").size())
+	var img := Image.create(80, 80, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.1, 0.1, 0.12))
+	for x in range(20, 50):
+		for y in range(20, 50):
+			img.set_pixel(x, y, Color(0.5, 0.5, 0.5) if (x + y) % 3 else Color(0.25, 0.2, 0.2))
+	var geo := func(c: Vector2i) -> Rect2: return Rect2(Vector2(c) * 10.0, Vector2(10, 10))
+	var fc := KitLayout.flat_cells(img, Vector2(80, 80), dims, geo)
+	check(fc.has(Vector2i(0, 0)) and fc.has(Vector2i(7, 7)) and not fc.has(Vector2i(3, 3)),
+		"flat cells: one-colour fill yes, patterned floor no (%d)" % fc.size())
+	img.fill(Color(0.12, 0.3, 0.55))
+	check(KitLayout.flat_cells(img, Vector2(80, 80), dims, geo).is_empty(), "flat blue water is never empty rock")
+	for x in 40:
+		for y in 80:
+			img.set_pixel(x, y, Color(0.3, 0.55, 0.2))
+	var g := Grass3D.find(img, Vector2(80, 80), dims, geo, {Vector2i(0, 0): true}, 3)
+	var bad := 0
+	for p: Vector3 in g["pos"]:
+		bad += 1 if p.x >= 4.0 or (p.x < 1.0 and p.z < 1.0) else 0
+	check((g["pos"] as PackedVector3Array).size() > 100 and bad == 0, "grass on the green half only, not on water or skipped cells (%d tufts)" % g["pos"].size())
+	var stairs := _pieces(KitLayout.plan(_cells([[3, 2]]), [{"kind": "stairs", "cells": [Vector2i(3, 3)], "note": ""}], dims), "stairs")
+	check(stairs.size() == 1 and is_equal_approx(float(stairs[0]["yaw"]), 0.0), "stairs climb toward their wall")
+	var feats := [{"kind": "door", "cells": [Vector2i(1, 2)], "note": ""}, {"kind": "furniture", "cells": [Vector2i(6, 6)], "note": "a crate"}]
+	for setting in ["cave", "outdoor"]:
+		var p := KitLayout.plan(walls, feats, dims, setting)
+		check(_pieces(p, "wall").is_empty() and _pieces(p, "torch_mounted").is_empty() and _pieces(p, "wall_doorway").is_empty()
+			and _pieces(p, "crates_stacked").size() == 1, "%s: props, but no stone panels, torches or doorways" % setting)
+	check(KitLayout.furniture_piece("a tall bookshelf", 0) == "shelves" and KitLayout.furniture_piece("a statue of the god", 0) == "pillar_decorated",
+		"shelves and statues have their pieces")
+
+
 func _test_fit() -> void:
 	section("fitting a piece")
 	var xf := KitDressing3D.placement_transform({"pos": Vector3(1, 0, 2), "yaw": 0.0, "fit": Vector3(1, 1, 0.25), "stretch": true},
@@ -145,3 +196,5 @@ func _test_map_features() -> void:
 	check(feats.size() == CampaignTemplate.features(first).size() and not feats.is_empty(), "the encounter's features (%d)" % feats.size())
 	check(CampaignTemplate.map_features(dir.path_join("BOX other.jpg")).is_empty(), "none for the library variant")
 	check(CampaignTemplate.map_features("user://nowhere/map.jpg").is_empty(), "none outside a campaign encounter")
+	check(CampaignTemplate.map_setting(dir.path_join("BOX map - 22x17.jpg")) == "dungeon" and CampaignTemplate.map_setting("user://nowhere/map.jpg") == "",
+		"a template encounter without a setting is a dungeon; other maps have none")

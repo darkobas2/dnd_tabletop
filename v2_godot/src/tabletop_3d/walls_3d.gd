@@ -20,11 +20,16 @@ var suggestion_count := 0
 var blocks_visible := true
 ## The kit's panels stand on the wall sides (KitDressing3D): only the caps, at the kit's height.
 var kit_mode := false
+## A cave (kit on): whole blocks of rough rock, no panels.
+var rock_mode := false
 var _editing := false
 
 var _blocks: MeshInstance3D
 var _side_material: StandardMaterial3D
 var _cap_material: StandardMaterial3D
+## Cells raised as plain rock (the painting's empty flat fill): rock tops and sides; other walls keep the painting.
+var rock_cells: Dictionary = {}
+var _rock_material: StandardMaterial3D = null
 var _stroke: MultiMeshInstance3D
 var _stroke_material: StandardMaterial3D
 var _suggest: MultiMeshInstance3D
@@ -103,21 +108,31 @@ func rebuild(walls: Dictionary, geo: GridGeometry) -> void:
 		return
 	var sides := SurfaceTool.new()
 	sides.begin(Mesh.PRIMITIVE_TRIANGLES)
-	sides.set_material(_side_material)
 	var caps := SurfaceTool.new()
 	caps.begin(Mesh.PRIMITIVE_TRIANGLES)
+	sides.set_material(_rock_cap() if rock_mode else _side_material)
 	caps.set_material(_cap_material)
+	var rock_caps := SurfaceTool.new()
+	rock_caps.begin(Mesh.PRIMITIVE_TRIANGLES)
+	rock_caps.set_material(_rock_cap())
+	var rock_sides := SurfaceTool.new()
+	rock_sides.begin(Mesh.PRIMITIVE_TRIANGLES)
+	rock_sides.set_material(_rock_cap())
+	var n_rock := 0
+	var n_sides := PackedInt32Array([0, 0])
 	var h := height()
 	for c in cells:
+		var rock := rock_cells.has(c)
+		n_rock += 1 if rock else 0
 		var x0 := float(c.x)
 		var z0 := float(c.y)
 		var uv := geo.cell_rect(c)
 		uv.position /= geo.map_px
 		uv.size /= geo.map_px
-		_quad(caps, Vector3(x0, h, z0), Vector3(x0 + 1, h, z0), Vector3(x0 + 1, h, z0 + 1), Vector3(x0, h, z0 + 1),
+		_quad(rock_caps if rock else caps, Vector3(x0, h, z0), Vector3(x0 + 1, h, z0), Vector3(x0 + 1, h, z0 + 1), Vector3(x0, h, z0 + 1),
 			Vector3.UP, [uv.position, Vector2(uv.end.x, uv.position.y), uv.end, Vector2(uv.position.x, uv.end.y)])
 		for d in _SIDES:
-			if kit_mode or walls.has(c + d):
+			if walls.has(c + d) or (kit_mode and not rock):
 				continue # shared face with another wall cell, or a kit panel
 			var a: Vector3
 			var b: Vector3
@@ -137,17 +152,34 @@ func rebuild(walls: Dictionary, geo: GridGeometry) -> void:
 			var n := Vector3(d.x, 0, d.y)
 			var u0 := a.x + a.z
 			var u1 := u0 + 1.0 if (b.x + b.z) > u0 else u0 - 1.0
-			_quad(sides, a, b, b + Vector3(0, h, 0), a + Vector3(0, h, 0), n,
+			n_sides[1 if rock else 0] += 1
+			_quad(rock_sides if rock else sides, a, b, b + Vector3(0, h, 0), a + Vector3(0, h, 0), n,
 				[Vector2(u0, h), Vector2(u1, h), Vector2(u1, 0), Vector2(u0, 0)])
-	_blocks.mesh = caps.commit() if kit_mode else caps.commit(sides.commit())
+	var mesh := ArrayMesh.new()
+	if n_rock < cells.size():
+		caps.commit(mesh)
+	if n_sides[0] > 0:
+		sides.commit(mesh)
+	if n_rock > 0:
+		rock_caps.commit(mesh)
+	if n_sides[1] > 0:
+		rock_sides.commit(mesh)
+	_blocks.mesh = mesh
 
 
-func set_kit_mode(on: bool) -> void:
-	kit_mode = on
+func _rock_cap() -> StandardMaterial3D:
+	if _rock_material == null:
+		_rock_material = TableLook3D.rock_material()
+	return _rock_material
+
+
+func set_kit_mode(on: bool, rock: bool = false) -> void:
+	kit_mode = on and not rock
+	rock_mode = on and rock
 
 
 func height() -> float:
-	return KitLayout.WALL_HEIGHT if kit_mode else WALL_HEIGHT
+	return KitLayout.WALL_HEIGHT if kit_mode or rock_mode else WALL_HEIGHT
 
 
 func set_blocks_visible(on: bool) -> void:

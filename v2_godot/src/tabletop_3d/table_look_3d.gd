@@ -87,6 +87,22 @@ static func stone_wall_material(tint: Color) -> StandardMaterial3D:
 	return m
 
 
+## The tops of the kit's walls and of the rock around the rooms: dark, rough-hewn stone.
+static func rock_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = pbr_texture("castle_brick_07", "diff")
+	m.albedo_color = Color(0.32, 0.31, 0.3)
+	m.normal_enabled = true
+	m.normal_texture = pbr_texture("castle_brick_07", "nor_gl")
+	m.normal_scale = 1.2
+	m.roughness = 0.95
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.37, 0.37, 0.37)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+
 ## A generated level's floor of [param kind] ("stone", "wood", "dirt"): world-mapped, one texture tile per 2 cells.
 static func floor_material(kind: String) -> StandardMaterial3D:
 	var tex: String = LevelMap.FLOOR_TEXTURES.get(kind, LevelMap.FLOOR_TEXTURES["stone"])

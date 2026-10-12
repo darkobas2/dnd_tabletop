@@ -12,6 +12,10 @@ const DIST_MIN := 2.5
 const DIST_MAX := 220.0
 const DEFAULT_PITCH := -52.0
 const GLIDE_SECONDS := 0.35
+## The close camera (Baldur's Gate style): low and near, on whoever acts.
+const CLOSE_PITCH := -34.0
+const CLOSE_DIST := 9.0
+const CLOSE_SECONDS := 0.7
 ## Ground hits farther than this from the camera count as misses (rays grazing the horizon).
 const MAX_GROUND_HIT := 400.0
 
@@ -86,6 +90,26 @@ func glide_to(p: Vector3) -> void:
 	_stop_glide()
 	_glide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_glide.tween_method(_set_target, target, Vector3(p.x, 0.0, p.z), GLIDE_SECONDS)
+
+
+## Glides target, distance, pitch and yaw together ([param y] = NAN keeps the yaw; it turns the short way round).
+func glide_view(p: Vector3, d: float, pi: float, y: float = NAN, seconds: float = CLOSE_SECONDS) -> void:
+	_stop_glide()
+	var to_yaw := yaw if is_nan(y) else yaw + wrapf(y - yaw, -180.0, 180.0)
+	var from := [target, dist, pitch, yaw]
+	var to := [Vector3(p.x, 0.0, p.z), clampf(d, DIST_MIN, DIST_MAX), clampf(pi, PITCH_MIN, PITCH_MAX), to_yaw]
+	_glide = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_glide.tween_method(func(t: float) -> void:
+		target = (from[0] as Vector3).lerp(to[0], t)
+		dist = lerpf(from[1], to[1], t)
+		pitch = lerpf(from[2], to[2], t)
+		yaw = fmod(lerpf(from[3], to[3], t), 360.0)
+		apply(), 0.0, 1.0, seconds)
+
+
+## Turns the view about its target by [param degrees], smoothly.
+func turn_by(degrees: float) -> void:
+	glide_view(target, dist, pitch, yaw + degrees, GLIDE_SECONDS)
 
 
 ## Frames the whole board (cells) inside [param free], the viewport area the HUD leaves free.

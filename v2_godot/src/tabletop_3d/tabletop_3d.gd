@@ -22,11 +22,18 @@ var rig: CameraRig3D
 var board: Board3D
 var walls: Walls3D
 var trees: Trees3D
+var grass: Grass3D
 var kit: KitDressing3D
 ## The map's layout features (its campaign template's), for the kit's props.
 var kit_features: Array[Dictionary] = []
 ## A generated level's floors (LevelMap), built for real in 3D; {} on a painted map.
 var kit_floors: Dictionary = {}
+## The template's setting for this map (CampaignTemplate.SETTINGS): the kit's look.
+var kit_setting := "dungeon"
+## Cells of the painting that are one flat fill (KitLayout.flat_cells), read once per map for the solid rock.
+var kit_flat: Dictionary = {}
+## The flat-fill regions the kit raises as rock (KitLayout.void_cells).
+var kit_void: Dictionary = {}
 var overlay: MovementOverlay3D
 var placer: EffectPlacer3D
 var pointer: PointerTools3D
@@ -49,6 +56,9 @@ var drop_indicator: MeshInstance3D
 var hover_cell: MeshInstance3D
 
 var _orient_dirty := true
+## The close camera (C): low and near, gliding to whoever's turn it is.
+var close_cam := false
+var _close_on := ""
 var _video_notice_shown := false
 var _menu_cell := NO_CELL
 var _menu_cell_ms := 0
@@ -68,6 +78,9 @@ func _ready() -> void:
 	var level := LevelMap.layout_of(Session.get_map_settings())
 	kit_features = level["features"] if not level.is_empty() else CampaignTemplate.map_features(map_path)
 	kit_floors = level.get("floors", {})
+	if level.is_empty():
+		kit_setting = CampaignTemplate.map_setting(map_path)
+		kit_setting = "dungeon" if kit_setting == "" else kit_setting
 	names_visible = bool(Session.get_setting("names_visible"))
 	smart_names = bool(Session.get_setting("names_3d_smart"))
 	pointer = PointerTools3D.new(self)
@@ -139,6 +152,9 @@ func _build_scene() -> void:
 	trees.track(rig, standees)
 	trees.planted.connect(_on_trees_planted)
 	add_child(trees)
+	grass = Grass3D.new()
+	grass.planted.connect(_on_grass_planted)
+	add_child(grass)
 	overlay = MovementOverlay3D.new()
 	overlay.diagonal_rule = Session.get_diagonal_rule()
 	add_child(overlay)
@@ -250,11 +266,13 @@ func _on_board_ready(_size: Vector2) -> void:
 		item.refresh()
 	_refresh_walls()
 	walls.set_map_texture(board.get_map_texture())
+	_read_flat_cells()
 	hud.set_toggle_state(&"living", board.is_living_enabled())
 	_refresh_living_popover()
 	_fit_view()
 	_warn_out_of_bounds()
 	_plant_trees()
+	_plant_grass()
 
 
 ## The grid was calibrated after the map arrived: cells keep their meaning, the board around them moved.
@@ -264,6 +282,7 @@ func _on_board_layout(_size: Vector2) -> void:
 	_fit_view()
 	_warn_out_of_bounds()
 	_plant_trees()
+	_plant_grass()
 
 
 ## Lights over the map's fires (the living-map analysis; the popover's "Fire lights" turns them off).
@@ -283,6 +302,23 @@ func _refresh_living_popover() -> void:
 
 func _plant_trees() -> void:
 	trees.plant(MapCalibration.analysis_image(map_path), encounter.geometry, encounter.walls, CanopyFinder.seed_for(map_path))
+
+
+## Off walls and the template's water, pits and props.
+func _plant_grass() -> void:
+	var skip := _kit_keep()
+	skip.merge(encounter.walls)
+	grass.plant(MapCalibration.analysis_image(map_path), encounter.geometry, skip, CanopyFinder.seed_for(map_path))
+
+
+## On for an outdoor (or non-template) map with real grass on it, unless the DM chose for this map.
+func _on_grass_planted(count: int) -> void:
+	var saved: Variant = Session.get_map_settings().get(Grass3D.SETTING)
+	var setting := CampaignTemplate.map_setting(map_path)
+	var cells := maxi(encounter.dims.x * encounter.dims.y, 1)
+	var grassy := count > cells * Grass3D.SAMPLES * Grass3D.SAMPLES * Grass3D.KEEP * 0.08
+	grass.set_enabled(bool(saved) if typeof(saved) == TYPE_BOOL else grassy and setting in ["", "outdoor"])
+	hud.set_toggle_state(&"grass", grass.enabled)
 
 
 ## On where canopies were found, unless the DM chose for this map.
@@ -310,6 +346,7 @@ func _sync_tree_wind() -> void:
 		trees.set_wind(float(s.get("wind", 1.0)) * float(s.get("intensity", 1.0)), float(s.get("wind_dir", Trees3D.CALM_WIND_DIR)))
 	else:
 		trees.set_wind(Trees3D.CALM_WIND, Trees3D.CALM_WIND_DIR)
+	grass.set_wind(trees.wind, trees.wind_dir_deg)
 
 
 func _on_video_status(status: StringName, detail: String) -> void:
@@ -492,6 +529,33 @@ func _refresh_turn() -> void:
 	var active := encounter.initiative.get_active()
 	for st: StandeeMiniature in standees.values():
 		st.set_active_turn(active != null and st.creature == active)
+	if close_cam and active != null and active.id != _close_on:
+		_frame_close(active.id)
+
+
+## Close camera on or off: on, it frames the acting (else the selected) creature; off, the whole board again.
+func set_close_cam(on: bool) -> void:
+	close_cam = on
+	_close_on = ""
+	hud.set_toggle_state(&"close_cam", on)
+	if not on:
+		_fit_view()
+		return
+	var active := encounter.initiative.get_active()
+	var id := active.id if active != null else selected_id
+	if id == "" and not standees.is_empty():
+		id = standees.keys()[0]
+	_frame_close(id)
+
+
+func _frame_close(id: String) -> void:
+	var st: StandeeMiniature = standees.get(id)
+	if st == null:
+		return
+	# a closer zoom the DM chose in the close camera is kept
+	var dist := minf(rig.dist, CameraRig3D.CLOSE_DIST) if _close_on != "" else CameraRig3D.CLOSE_DIST
+	_close_on = id
+	rig.glide_view(st.cell_center(), dist, CameraRig3D.CLOSE_PITCH)
 
 
 ## The standee under [param screen] (opaque art or base), nearest first.
@@ -603,16 +667,55 @@ func _highlight_affected() -> void:
 
 func _refresh_walls() -> void:
 	var on := kit_enabled()
-	walls.set_kit_mode(on)
-	walls.rebuild(encounter.walls, encounter.geometry)
+	var solid := encounter.walls
+	kit_void = {}
+	if on and kit_floors.is_empty() and not kit_flat.is_empty() and kit_setting != "outdoor":
+		kit_void = KitLayout.void_cells(encounter.walls, encounter.dims, kit_flat, _kit_keep())
+		for c in encounter.creatures:
+			kit_void.erase(c.position) # a creature out in the rock still stands on open floor
+		if not kit_void.is_empty():
+			solid = encounter.walls.duplicate()
+			solid.merge(kit_void)
+	walls.set_kit_mode(on and kit_setting != "outdoor", kit_setting == "cave")
+	walls.rock_cells = kit_void
+	walls.rebuild(solid, encounter.geometry)
 	trees.set_walls(encounter.walls)
 	hud.set_toggle_state(&"kit", on)
 	kit.set_mood(TableLook3D.mood_enabled(), walls.wall_tint())
 	kit.set_floors(kit_floors)
 	if on:
-		kit.build(KitLayout.plan(encounter.walls, kit_features, encounter.dims))
+		kit.build(KitLayout.plan(solid, kit_features, encounter.dims, kit_setting))
 	else:
 		kit.clear()
+
+
+## Regions with layout features are real floor, never rock.
+func _kit_keep() -> Dictionary:
+	var keep := {}
+	for f in kit_features:
+		for cell: Vector2i in f["cells"]:
+			keep[cell] = true
+	return keep
+
+
+## The painting's flat-fill cells, on a worker; the walls are rebuilt with the rock once they are known.
+func _read_flat_cells() -> void:
+	var path := MapCalibration.analysis_image(map_path)
+	if path == "" or not kit_floors.is_empty():
+		return
+	var geo := encounter.geometry
+	var dims := encounter.dims
+	var work := func() -> Dictionary:
+		return KitLayout.flat_cells(Image.load_from_file(path), geo.map_px, dims, geo.cell_rect)
+	var done := func(flat: Dictionary) -> void:
+		if is_inside_tree() and geo == encounter.geometry:
+			kit_flat = flat
+			_refresh_walls()
+	var media := MediaService.get_instance()
+	if media == null:
+		done.call(work.call())
+	else:
+		media.run_async(work, done)
 
 
 ## The DM's choice for this map (maps[file].kit_3d), else on for a map with template layout features.
@@ -707,6 +810,13 @@ func _on_toggle_requested(what: StringName) -> void:
 			_set_walls_visible(not walls.blocks_visible)
 		&"trees":
 			_set_trees_enabled(not trees.enabled)
+		&"grass":
+			grass.set_enabled(not grass.enabled)
+			hud.set_toggle_state(&"grass", grass.enabled)
+			if Session.set_map_setting(Grass3D.SETTING, grass.enabled) != OK:
+				hud.show_toast("The 3D grass setting could not be saved: " + Session.last_error, &"warning")
+			elif grass.enabled and grass.count == 0 and not grass.is_planting():
+				hud.show_toast("No grass was found on this map.")
 		&"kit":
 			if Session.set_map_setting(KIT_SETTING, not kit_enabled()) != OK:
 				hud.show_toast("The 3D walls setting could not be saved: " + Session.last_error, &"warning")
@@ -714,6 +824,8 @@ func _on_toggle_requested(what: StringName) -> void:
 		&"mood":
 			Session.set_setting(TableLook3D.SETTING_MOOD, not TableLook3D.mood_enabled())
 			apply_mood()
+		&"close_cam":
+			set_close_cam(not close_cam)
 		&"look":
 			var rich := not TableLook3D.rich_enabled()
 			Session.set_setting(TableLook3D.SETTING_RICH, rich)
@@ -894,8 +1006,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				_on_tool_requested(&"walls")
 		KEY_R: _on_tool_requested(&"ruler")
+		KEY_C: _on_toggle_requested(&"close_cam")
 		KEY_Q, KEY_E:
 			if selected_id == "":
+				rig.turn_by(45.0 if k.keycode == KEY_E else -45.0)
+				get_viewport().set_input_as_handled()
 				return
 			var step := TabletopHUD.TURN_FINE if k.shift_pressed else TabletopHUD.TURN_STEP
 			encounter.turn_creature(selected_id, step if k.keycode == KEY_Q else -step)
@@ -905,7 +1020,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F: _on_toggle_requested(&"fullscreen")
 		KEY_SPACE: _advance_turn(-1 if k.shift_pressed else 1)
 		KEY_DELETE: _confirm_remove_selected()
-		KEY_HOME, KEY_0, KEY_KP_0: _fit_view()
+		KEY_HOME, KEY_0, KEY_KP_0:
+			if close_cam:
+				set_close_cam(false)
+			else:
+				_fit_view()
 		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: rig.zoom_by(TabletopHUD.ZOOM_STEP)
 		KEY_MINUS, KEY_KP_SUBTRACT: rig.zoom_by(1.0 / TabletopHUD.ZOOM_STEP)
 		_: return

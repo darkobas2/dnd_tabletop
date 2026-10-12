@@ -468,6 +468,16 @@ func _test_hud_wiring() -> void:
 	t3.hud.center_on_creature_requested.emit(beholder.id)
 	await t.create_timer(0.45).timeout
 	t.check(t3.rig.target.is_equal_approx(Vector3(13.5, 0.0, 5.5)), "center on creature glides the camera to it (%s)" % t3.rig.target)
+	t3.hud.toggle_requested.emit(&"close_cam")
+	await t.create_timer(0.85).timeout
+	t.check(t3.close_cam and is_equal_approx(t3.rig.pitch, CameraRig3D.CLOSE_PITCH) and is_equal_approx(t3.rig.dist, CameraRig3D.CLOSE_DIST),
+		"the close camera comes down low and near (pitch %.0f, dist %.1f)" % [t3.rig.pitch, t3.rig.dist])
+	var yaw_c := t3.rig.yaw
+	_key(KEY_E)
+	await t.create_timer(0.45).timeout
+	t.check(is_equal_approx(wrapf(t3.rig.yaw - yaw_c, -180.0, 180.0), 45.0), "E turns the view with nothing selected (%.0f)" % t3.rig.yaw)
+	_key(KEY_C)
+	t.check(not t3.close_cam and is_equal_approx(t3.rig.dist, d0), "C again: back to the whole board")
 	t3.hud.select_creature_requested.emit(beholder.id)
 	t.check(t3.selected_id == beholder.id and (t3.standees[beholder.id] as StandeeMiniature).is_selected, "select_creature_requested selects the standee")
 	_click(MOUSE_BUTTON_RIGHT, _base_screen(t3.standees[beholder.id]))
