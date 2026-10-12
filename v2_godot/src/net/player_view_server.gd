@@ -144,6 +144,14 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_shutdown(false)   # the app is closing: no log line, so a clean encounter is not saved again
 	hub.portraits.shutdown()
+	hub.dispose()
+	_server.route = Callable()
+	_server.guard = Callable()
+	_server.peer_filter = Callable()
+	_server.upgrade_guard = Callable()
+	for sig in ["ws_opened", "ws_text", "ws_closed"]:
+		for con: Dictionary in _server.get_signal_connection_list(sig):
+			_server.disconnect(sig, con["callable"])
 
 
 ## Starts on [param port] (0 = the configured port, default 8080), falling back to the next

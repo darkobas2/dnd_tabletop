@@ -134,6 +134,7 @@ func _exit_tree() -> void:
 	_cancel_detection()
 	if flush_save() != OK:
 		write_recovery_copy()
+	Caches3D.release()
 
 
 ## Re-reads the map folder's config.json (never marking it dirty) and merges the launcher rows; dims ZERO =
@@ -200,6 +201,13 @@ func _start(p_map_path: String, dims: Vector2i, roster_rows: Array, party_rows: 
 			enc.log_event("creature", "%s: removed %d saved creature%s (%s)" % ["Start fresh" if fresh else "Launch",
 				dropped.size(), "" if dropped.size() == 1 else "s", ", ".join(dropped)],
 				{"names": Array(dropped), "backup": last_backup})
+			roster_changed = true
+	if enc.load_error == "":
+		var maps: Variant = (adv["data"] as Dictionary).get("maps") if adv["ok"] else null
+		var entry: Variant = (maps as Dictionary).get(file, {}) if typeof(maps) == TYPE_DICTIONARY else {}
+		var level := LevelMap.layout_of(entry if typeof(entry) == TYPE_DICTIONARY else {})
+		# a generated level is solid rock around its rooms: nobody starts inside it
+		if not level.is_empty() and enc.settle_off_walls(level.get("party_cells", []), level.get("monster_cells", [])):
 			roster_changed = true
 	encounter = enc
 	map_path = abs_map

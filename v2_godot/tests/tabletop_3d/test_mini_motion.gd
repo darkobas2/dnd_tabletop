@@ -124,9 +124,10 @@ func _test_rigged() -> void:
 	var motion := st.get_node(^"Motion") as Node3D
 	var peak := 0.0
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 1000:
+	while Time.get_ticks_msec() - t0 < (StandeeMiniature.MAX_ROUTE_TIME + 0.5) * 1000.0 and st._walking:
 		peak = maxf(peak, motion.position.y)
 		await process_frame
+	await process_frame
 	check(peak < 0.01 and p.current_animation == "idle", "...without hopping, and idles again on arrival")
 	st.play_attack(st.cell_center() + Vector3(2, 0, 0))
 	check(p.current_animation == "attack", "an attack plays its swing")

@@ -567,6 +567,13 @@ func _test_pending_edits() -> void:
 	t.check(l.selected_map != null and l.selected_map.filename == "Dungeon 42 - 24x18.png" and l.selected_map.category == "Generated",
 		"...and selects it")
 	t.check(not LevelMap.layout_of(_adv()["maps"].get("Dungeon 42 - 24x18.png", {})).is_empty(), "...with its 3D layout")
+	var lv_layout := LevelMap.layout_of(_adv()["maps"].get("Dungeon 42 - 24x18.png", {}))
+	t.check(l._prepare_session() == OK, "a generated level launches")
+	var on_wall := 0
+	for c in S.encounter.creatures:
+		on_wall += 1 if S.encounter.has_wall(c.position) else 0
+	t.check(on_wall == 0 and S.encounter.creatures.size() > 0 and not (lv_layout["party_cells"] as Array).is_empty(), "nobody starts inside the rock (%d creatures)" % S.encounter.creatures.size())
+	S.end_encounter(true)
 	DirAccess.remove_absolute(made)
 	t.copy_file(t.fixture_file("map_library/config.json"), adv_cfg)
 	t.copy_file(t.fixture_file("map_library/config.json"), adv_cfg)

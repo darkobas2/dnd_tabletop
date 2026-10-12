@@ -28,6 +28,9 @@ const LYING_CONDITIONS: PackedStringArray = ["Dead", "Unconscious", "Prone"]
 ## Animated minis: seconds per cell walked (capped), hop height, lunge reach.
 const STEP_TIME := 0.13
 const MAX_WALK_TIME := 1.4
+## A rigged figure walks its route square by square at this pace (seconds per square), up to MAX_ROUTE_TIME.
+const ROUTE_STEP_TIME := 0.34
+const MAX_ROUTE_TIME := 4.0
 const HOP_HEIGHT := 0.14
 const LUNGE := 0.32
 
@@ -137,6 +140,14 @@ func refresh(what: StringName) -> void:
 			_update_state()
 
 
+## The squares a creature walks between two cells: (creature id, from, to) -> Array[Vector2i] (the table's
+## pathfinder); unset = a straight line.
+static var route := Callable()
+
+## Walking a route: the figure faces its steps, not the creature's facing.
+var _walking := false
+
+
 ## The ground's height under (x, z) while the map has relief (Board3D.height_at); unset = a flat board.
 static var ground := Callable()
 
@@ -155,18 +166,62 @@ func place_on(anchor: Vector2i, animate: bool = false) -> void:
 	var flat := Vector2(target.x - position.x, target.z - position.z)
 	if animate and is_inside_tree() and TokenDisplay.animated() and flat.length() > 0.5:
 		var dur := clampf(flat.length() * STEP_TIME, 0.22, MAX_WALK_TIME)
-		_move_tween = create_tween()
-		_move_tween.tween_property(self, "position", target, dur)
-		if _play_anim("walk"):
-			_move_tween.tween_callback(_settle_animation)
-			_play_motion(_hop.bind(0, Vector3(flat.x, 0.0, flat.y).normalized()), dur) # the legs walk; only lean
+		if _anim != null and _anim.has_animation("walk"):
+			_walk_route(anchor, target)
 		else:
+			_move_tween = create_tween()
+			_move_tween.tween_property(self, "position", target, dur)
 			_play_motion(_hop.bind(maxi(1, roundi(flat.length())), Vector3(flat.x, 0.0, flat.y).normalized()), dur)
 	elif animate and is_inside_tree():
 		_move_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_move_tween.tween_property(self, "position", target, 0.2)
 	else:
 		position = target
+
+
+## A rigged figure walks there along the table's route, turning to each step, legs going; then faces its facing.
+func _walk_route(anchor: Vector2i, target: Vector3) -> void:
+	var half := footprint * 0.5
+	var from := Vector2i((Vector2(position.x, position.z) - Vector2(half, half)).round())
+	var pts: Array[Vector3] = []
+	if route.is_valid():
+		var path: Array = route.call(creature.id, from, anchor)
+		for i in range(1, path.size()):
+			var c: Vector2i = path[i]
+			pts.append(Vector3(c.x + half, ground_y(c.x + half, c.y + half), c.y + half))
+	if pts.is_empty() or pts[-1].distance_to(target) > 0.01:
+		pts.append(target)
+	var length := 0.0
+	var prev := position
+	for p in pts:
+		length += Vector2(p.x - prev.x, p.z - prev.z).length()
+		prev = p
+	var per := minf(ROUTE_STEP_TIME, MAX_ROUTE_TIME / maxf(length, 0.01))
+	_move_tween = create_tween()
+	prev = position
+	for p in pts:
+		var d := Vector2(p.x - prev.x, p.z - prev.z)
+		if d.length() > 0.01:
+			_move_tween.tween_callback(_face_step.bind(CreatureState.facing_toward(d)))
+			_move_tween.tween_property(self, "position", p, d.length() * per)
+		prev = p
+	_move_tween.tween_callback(func() -> void:
+		_walking = false
+		_orient()
+		_settle_animation())
+	_walking = true
+	_anim.play("walk", 0.12)
+	_anim.speed_scale = clampf(ROUTE_STEP_TIME / per, 1.0, 2.5)
+	_move_tween.tween_callback(func() -> void: _anim.speed_scale = 1.0)
+
+
+## Turns the figure toward its next step (smoothly, the short way round).
+func _face_step(yaw: float) -> void:
+	if _fig_pivot == null:
+		return
+	var from := _fig_pivot.rotation_degrees.y
+	var to := from + wrapf(yaw - from, -180.0, 180.0)
+	create_tween().tween_property(_fig_pivot, "rotation_degrees:y", to, 0.12)
 
 
 ## World position of the footprint center for the creature's saved cell.
@@ -753,7 +808,7 @@ func _orient_figure(lying: bool) -> void:
 			+ Vector3(0.0, 0.0, h * 0.5).rotated(Vector3.UP, deg_to_rad(yaw))
 		_ui_pivot.position.y = BASE_HEIGHT + depth + 0.2
 	else:
-		_fig_pivot.rotation_degrees = Vector3(0.0, yaw, 0.0)
+		_fig_pivot.rotation_degrees = Vector3(0.0, _fig_pivot.rotation_degrees.y if _walking else yaw, 0.0)
 		_fig_pivot.position = Vector3(0.0, BASE_HEIGHT, 0.0)
 		_ui_pivot.position.y = BASE_HEIGHT + h + 0.16
 
@@ -788,6 +843,10 @@ func _stop_move() -> void:
 	if _move_tween != null and _move_tween.is_valid():
 		_move_tween.kill()
 	_move_tween = null
+	if _walking:
+		_walking = false
+		if _anim != null:
+			_anim.speed_scale = 1.0
 
 
 func _load_art() -> void:

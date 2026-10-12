@@ -54,6 +54,11 @@ func run(p_tree: SceneTree, opts: Dictionary) -> bool:
 	await _frames(60)
 	var out := ConfigManager.absolute_path(str(opts["out"]))
 	DirAccess.make_dir_recursive_absolute(out)
+	if bool(opts.get("walk", false)):
+		var ok_walk := await _walk(t3, level, out)
+		session.end_encounter()
+		ConfigManager.base_dir_override = prev
+		return ok_walk
 	var tag := "%s_%d%s" % ["cave" if cave else "level", int(opts["seed"]), "_mood" if opts["mood"] else ""]
 	var ok := await _save(out, tag)
 	var lair := _around(level["monster_cells"]) if cave else level["rooms"][-1]["rect"] as Rect2i
@@ -71,6 +76,44 @@ func run(p_tree: SceneTree, opts: Dictionary) -> bool:
 	session.end_encounter()
 	ConfigManager.base_dir_override = prev
 	return ok
+
+
+## Moves the first hero a few squares and reports its animation and a leg bone while it walks.
+func _walk(t3: Tabletop3DController, level: Dictionary, out: String) -> bool:
+	var enc := t3.encounter
+	var c: CreatureState = enc.creatures[0]
+	var st: StandeeMiniature = t3.standees[c.id]
+	var from := c.position
+	var to := from
+	var taken := {}
+	for o in enc.creatures:
+		taken[o.position] = true
+	for cell: Vector2i in level["floors"]:
+		if Vector2(cell - from).length() > Vector2(to - from).length() and Vector2(cell - from).length() < 6.0 and not taken.has(cell):
+			to = cell
+	var anim: AnimationPlayer = st.get("_anim")
+	print("walk: %s rigged=%s animated=%s from %s to %s" % [c.name, anim != null, TokenDisplay.animated(), from, to])
+	var c3 := Vector3(to.x, 0.0, to.y)
+	t3.rig.target = c3
+	t3.rig.pitch = -30.0
+	t3.rig.dist = 7.0
+	t3.rig.apply()
+	await _frames(20)
+	var skel: Skeleton3D = null
+	if anim != null:
+		var sk := st.find_children("*", "Skeleton3D", true, false)
+		skel = sk[0] if not sk.is_empty() else null
+	enc.move_creature(c.id, to)
+	for i in 6:
+		await tree.create_timer(0.12).timeout
+		var bone := ""
+		if skel != null:
+			var b := skel.find_bone("thigh.L")
+			bone = str(skel.get_bone_pose_rotation(b).get_euler() * 57.3) if b >= 0 else "no thigh.L"
+		print("  t=%.2f anim=%s playing=%s pos=%s thigh.L=%s" % [0.12 * (i + 1),
+			anim.current_animation if anim != null else "-", anim.is_playing() if anim != null else false, st.position, bone])
+		await _save(out, "walk_%d" % i)
+	return true
 
 
 func _add(enc: EncounterState, cells: Array, stems: PackedStringArray, folder: String, player: bool) -> void:

@@ -119,6 +119,40 @@ func _init(p_server: PlayerHttpServer = null, p_seats: SeatRegistry = null) -> v
 	portraits.changed.connect(requests_changed.emit)
 
 
+## The app is closing: drops the links between the hub and its parts (their signals hold lambdas that hold the
+## hub), so nothing is left alive at exit.
+func dispose() -> void:
+	for part: Object in [desk, lobby, portraits]:
+		if part == null:
+			continue
+		for sig: Dictionary in part.get_signal_list():
+			for con: Dictionary in part.get_signal_connection_list(sig["name"]):
+				part.disconnect(sig["name"], con["callable"])
+	if desk != null:
+		desk.record_source = Callable()
+		desk.session = null
+		if desk.spells != null:
+			desk.spells.desk = null
+			desk.spells.enc = null
+		desk.spells = null
+		desk.sync = null
+		desk.enc = null
+		desk.seats = null
+	if lobby != null:
+		lobby.offer_source = Callable()
+		lobby.device_name = Callable()
+	snapshot_source = Callable()
+	push_request = Callable()
+	handouts_source = Callable()
+	desk = null
+	lobby = null
+	portraits = null
+	server = null
+	seats = null
+	enc = null
+	sync = null
+
+
 ## A new run: event numbers, acknowledgements and blocks start over.
 func start() -> void:
 	boot = Crypto.new().generate_random_bytes(4).hex_encode()

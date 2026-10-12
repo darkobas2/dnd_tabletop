@@ -55,8 +55,8 @@ static func to_json(level: Dictionary) -> Dictionary:
 		"monster_cells": _cells_json(level.get("monster_cells", []))}
 
 
-## A map entry's layout: {floors: {Vector2i: kind}, features: [{kind, cells: Array[Vector2i], note}], setting}; {}
-## without one.
+## A map entry's layout: {floors: {Vector2i: kind}, features: [{kind, cells: Array[Vector2i], note}], setting,
+## party_cells, monster_cells}; {} without one.
 static func layout_of(entry: Dictionary) -> Dictionary:
 	var raw: Variant = entry.get(KEY)
 	if typeof(raw) != TYPE_DICTIONARY:
@@ -78,7 +78,18 @@ static func layout_of(entry: Dictionary) -> Dictionary:
 		feats.append({"kind": Coerce.to_str((f as Dictionary).get("kind"), ""), "cells": cells,
 			"note": Coerce.to_str((f as Dictionary).get("note"), "")})
 	var setting := Coerce.to_str((raw as Dictionary).get("setting"), "dungeon")
-	return {"floors": floors, "features": feats, "setting": setting if setting in CampaignTemplate.SETTINGS else "dungeon"}
+	return {"floors": floors, "features": feats, "setting": setting if setting in CampaignTemplate.SETTINGS else "dungeon",
+		"party_cells": _cells_of((raw as Dictionary).get("party_cells")),
+		"monster_cells": _cells_of((raw as Dictionary).get("monster_cells"))}
+
+
+static func _cells_of(raw: Variant) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for c: Variant in (raw if typeof(raw) == TYPE_ARRAY else []):
+		var cell := Coerce.to_cell(c, Vector2i(-1, -1))
+		if cell.x >= 0 and cell.y >= 0:
+			out.append(cell)
+	return out
 
 
 ## The top-down picture: textured floors (one texture tile per 2 cells, as in 3D), dark masonry walls with a

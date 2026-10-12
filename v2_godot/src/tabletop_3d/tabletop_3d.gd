@@ -85,6 +85,11 @@ func _ready() -> void:
 		kit_setting = "dungeon" if kit_setting == "" else kit_setting
 	else:
 		kit_setting = level["setting"]
+	StandeeMiniature.route = func(id: String, a: Vector2i, b: Vector2i) -> Array:
+		var pf := encounter.make_pathfinder(id)
+		pf.no_stop = {}
+		pf.compute(a, 1 << 20)
+		return pf.path_to(b)
 	names_visible = bool(Session.get_setting("names_visible"))
 	smart_names = bool(Session.get_setting("names_3d_smart"))
 	pointer = PointerTools3D.new(self)
@@ -116,6 +121,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	StandeeMiniature.route = Callable()
+	StandeeMiniature.ground = Callable()
 	for pair: Array in _links:
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):

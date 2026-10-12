@@ -909,6 +909,57 @@ func update_effect(id: String, fields: Dictionary, log_it: bool = true) -> Packe
 	return keys
 
 
+## Creatures standing on a wall (new ones land on the top row, which a generated level keeps as rock) move to open
+## ground: the party to [param party_cells], the rest to [param monster_cells] (a generated level's starts), else the
+## nearest free open cell. True when any moved.
+func settle_off_walls(party_cells: Array = [], monster_cells: Array = []) -> bool:
+	var taken := {}
+	for c in creatures:
+		if not has_wall(c.position):
+			taken[c.position] = true
+	var moved := false
+	var starts := {true: party_cells.duplicate(), false: monster_cells.duplicate()}
+	for c in creatures:
+		if not has_wall(c.position):
+			continue
+		var cell := Vector2i(-1, -1)
+		var pool: Array = starts[c.is_player or c.is_ally() or c.is_summon()]
+		while not pool.is_empty() and cell.x < 0:
+			var p: Vector2i = pool.pop_front()
+			if not has_wall(p) and not taken.has(p) and _in_dims(p):
+				cell = p
+		if cell.x < 0:
+			cell = _nearest_open(c.position, taken)
+		if cell.x < 0:
+			continue
+		c.position = cell
+		taken[cell] = true
+		moved = true
+	return moved
+
+
+func _in_dims(p: Vector2i) -> bool:
+	return p.x >= 0 and p.y >= 0 and (dims.x <= 0 or p.x < dims.x) and (dims.y <= 0 or p.y < dims.y)
+
+
+## The free open cell closest to [param from] (breadth first through everything), or (-1, -1).
+func _nearest_open(from: Vector2i, taken: Dictionary) -> Vector2i:
+	var seen := {from: true}
+	var todo: Array[Vector2i] = [from]
+	var i := 0
+	while i < todo.size() and i < 20000:
+		var c := todo[i]
+		i += 1
+		if not has_wall(c) and not taken.has(c):
+			return c
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := c + d
+			if _in_dims(n) and not seen.has(n):
+				seen[n] = true
+				todo.append(n)
+	return Vector2i(-1, -1)
+
+
 func has_wall(cell: Vector2i) -> bool:
 	return walls.has(cell)
 
