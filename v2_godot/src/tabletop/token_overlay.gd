@@ -1,8 +1,8 @@
 class_name TokenOverlay
 extends Node2D
 
-## Name pill, condition badges (ConditionCatalog glyphs on colored circles, up to 6 + "+N"), the ✕ of
-## a dead creature and the eye-slash of one hidden from players. Text and badges keep a constant
+## Name pill, a dying PC's death saves (✓n ✗n), condition badges (ConditionCatalog glyphs on colored circles, up to
+## 6 + "+N"), the ✕ of a dead creature and the eye-slash of one hidden from players. Text and badges keep a constant
 ## screen size (view_scale = 1 / zoom). Unshaded, so the DM reads it through fog darkness.
 
 const MAX_BADGES := 6
@@ -83,16 +83,25 @@ func _draw_name(font: Font, screen_r: float) -> void:
 
 
 func _draw_badges(font: Font, screen_r: float) -> void:
+	var saves := ConditionCatalog.death_save_badges(token.creature)
 	var layout := badge_layout(token.creature.conditions)
 	var shown: Array = layout["shown"]
 	var overflow: int = layout["overflow"]
-	if shown.is_empty():
+	if shown.is_empty() and saves.is_empty():
 		return
 	var step := BADGE_PX + 2.0
+	var save_w := BADGE_PX + 8.0
 	var extra_w := 0.0 if overflow == 0 else BADGE_PX + 8.0
-	var total := shown.size() * step - 2.0 + (2.0 + extra_w if overflow > 0 else 0.0)
-	var x := -total * 0.5 + BADGE_PX * 0.5
+	var total := saves.size() * (save_w + 2.0) + shown.size() * step - 2.0 + (2.0 + extra_w if overflow > 0 else 0.0)
+	var x := -total * 0.5
 	var y := screen_r + 3.0 + TokenHpBar.BAR_H_PX + 5.0 + BADGE_PX * 0.5
+	for mark: Array in saves:
+		var pill := Rect2(Vector2(x, y - BADGE_PX * 0.5), Vector2(save_w, BADGE_PX))
+		draw_rect(pill, mark[1])
+		draw_rect(pill, Color(0.05, 0.05, 0.08, 0.9), false, 1.0)
+		draw_string(font, pill.position + Vector2(0.0, 13.0), mark[0], HORIZONTAL_ALIGNMENT_CENTER, save_w, 12, Color.WHITE)
+		x += save_w + 2.0
+	x += BADGE_PX * 0.5
 	for cond: String in shown:
 		var col := ConditionCatalog.color_of(cond)
 		draw_circle(Vector2(x, y), BADGE_PX * 0.5, col)

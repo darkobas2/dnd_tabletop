@@ -78,6 +78,14 @@ static func glyph_of(cond_name: String) -> String:
 	return String.chr(_DATA[cond_name][1]) if _DATA.has(cond_name) else UNKNOWN_GLYPH
 
 
+## A dying PC's death saves as badges, [[text, color]] (successes, failures); empty for anyone else.
+static func death_save_badges(c: CreatureState) -> Array:
+	if not c.is_dying():
+		return []
+	return [["✓%d" % int(c.death_saves.get("successes", 0)), Color("#16a34a")],
+		["✗%d" % int(c.death_saves.get("failures", 0)), Color("#b91c1c")]]
+
+
 static func description_of(cond_name: String) -> String:
 	return _DATA[cond_name][2] if _DATA.has(cond_name) else UNKNOWN_DESCRIPTION
 

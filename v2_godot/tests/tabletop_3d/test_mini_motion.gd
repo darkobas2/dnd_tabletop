@@ -1,7 +1,8 @@
 extends "res://tests/lib/assertions.gd"
 
 ## Animated 3D minis: a move hops along the way and lands on the cell, an attack lunges toward the target and comes
-## back, a creature going down falls with a bounce, idle minis breathe, and the ⋯ setting turns it all off.
+## back, a creature going down falls with a bounce, idle minis breathe, and the ⋯ setting turns it all off. A dying PC's
+## rigged figure slumps and shows its death saves until it dies.
 
 
 func _initialize() -> void:
@@ -11,6 +12,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await _test_motion()
 	await _test_rigged()
+	await _test_downed()
 	reset_sandbox()
 	finish()
 
@@ -140,5 +142,40 @@ func _test_rigged() -> void:
 		"the figure is not also laid down")
 	await _wait(0.9)
 	check(p.current_animation == "death" or p.assigned_animation == "death", "and stays down")
+	holder.queue_free()
+	await process_frame
+
+
+func _test_downed() -> void:
+	section("downed, not dead")
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var c := CreatureState.new()
+	c.name = "Aria"
+	c.is_player = true
+	c.hp_max = 10
+	c.hp = 10
+	c.position = Vector2i(1, 1)
+	var st := StandeeMiniature.new()
+	holder.add_child(st)
+	st.setup(c)
+	st.place_on(c.position)
+	st._set_figure(_rigged_figure())
+	var p: AnimationPlayer = st._anim
+	var before := st.badge_count()
+	c.hp = 0
+	c.conditions.append("Unconscious")
+	st.refresh(&"hp")
+	check(p.assigned_animation == "death", "a PC at 0 HP starts to fall")
+	await _wait(0.6)
+	check(absf(p.current_animation_position - StandeeMiniature.DOWNED_TIME) < 0.03,
+		"...and holds the slump instead of lying dead (at %.2f)" % p.current_animation_position)
+	check(st.badge_count() > before + 2, "its death saves show over it")
+	c.death_saves = {"successes": 1, "failures": 3}
+	c.conditions.append("Dead")
+	st.refresh(&"conditions")
+	await _wait(0.6)
+	check(p.assigned_animation == "death" and p.current_animation_position > 0.55, "dying falls the rest of the way")
+	check(ConditionCatalog.death_save_badges(c).is_empty(), "no death saves on the dead")
 	holder.queue_free()
 	await process_frame

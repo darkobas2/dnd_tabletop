@@ -31,6 +31,8 @@ const MAX_WALK_TIME := 1.4
 ## A rigged figure walks its route square by square at this pace (seconds per square), up to MAX_ROUTE_TIME.
 const ROUTE_STEP_TIME := 0.34
 const MAX_ROUTE_TIME := 4.0
+## A dying PC's rigged figure holds its death animation here (knees buckled), falling the rest of the way on death.
+const DOWNED_TIME := 0.3
 const HOP_HEIGHT := 0.14
 const LUNGE := 0.32
 
@@ -89,6 +91,7 @@ var _motion: Node3D
 var _motion_tween: Tween = null
 var _phase := 0.0
 var _was_lying := false
+var _was_downed := false
 ## A rigged figure's player (its glb carries idle / walk / attack / hit / death); null for still figures.
 var _anim: AnimationPlayer = null
 
@@ -421,14 +424,21 @@ func _play_anim(anim_name: String) -> bool:
 	return true
 
 
-## Idle, or the death pose held while the creature is down.
-func _settle_animation() -> void:
+## Idle, or the death pose held while the creature is down (the slump while a PC is dying); [param fall] plays the
+## way there from the pose it has instead of jumping.
+func _settle_animation(fall := false) -> void:
 	if _anim == null:
 		return
 	if _is_lying() and _anim.has_animation("death"):
-		if _anim.current_animation != "death":
-			_anim.play("death", 0.1)
-			_anim.seek(_anim.get_animation("death").length, true)
+		var at := DOWNED_TIME if _is_downed() else _anim.get_animation("death").length
+		if _anim.assigned_animation == "death" and absf(_anim.current_animation_position - at) < 0.02:
+			return
+		if fall and TokenDisplay.animated() and _anim.assigned_animation == "death" and at > _anim.current_animation_position + 0.02:
+			_anim.play_section("death", _anim.current_animation_position, at)
+			return
+		_anim.play("death", 0.1)
+		_anim.seek(at, true)
+		_anim.pause()
 		return
 	if not TokenDisplay.animated():
 		_anim.play("idle")
@@ -685,10 +695,13 @@ func _update_state() -> void:
 	_rebuild_badges()
 	_orient()
 	var lying := _is_lying()
+	var downed := _is_downed()
+	if _animated_death() and lying and _was_lying and downed != _was_downed:
+		_settle_animation(true)  # dying -> dead falls the rest of the way; dead -> dying (revived) sinks back
 	if lying != _was_lying and is_inside_tree() and TokenDisplay.animated():
 		if _animated_death():
 			if lying:
-				_anim.play("death", 0.1)
+				_play_fall(downed)
 			else:
 				_anim.play("idle", 0.25)
 		elif lying:
@@ -698,6 +711,7 @@ func _update_state() -> void:
 	elif lying != _was_lying:
 		_settle_animation()
 	_was_lying = lying
+	_was_downed = downed
 
 
 ## Tint and transparency of the art: grey when dead, stone when petrified, translucent when
@@ -732,6 +746,19 @@ func _apply_figure_look(tint: Color, alpha: float) -> void:
 		mi.transparency = 1.0 - alpha
 
 
+## A PC at 0 HP, dying or stable: a rigged figure slumps instead of lying dead.
+func _is_downed() -> bool:
+	return creature.is_player and creature.hp <= 0 and not creature.is_dead()
+
+
+## The death animation, stopping at the slump for a downed PC.
+func _play_fall(downed: bool) -> void:
+	if downed:
+		_anim.play_section("death", 0.0, DOWNED_TIME, 0.1)
+	else:
+		_anim.play("death", 0.1)
+
+
 func _is_lying() -> bool:
 	for cond in LYING_CONDITIONS:
 		if creature.has_condition(cond):
@@ -743,7 +770,7 @@ func _rebuild_badges() -> void:
 	for child in _badges.get_children():
 		_badges.remove_child(child)
 		child.queue_free()
-	var items: Array = [] # [glyph, color]
+	var items: Array = ConditionCatalog.death_save_badges(creature) # [glyph, color]
 	if not creature.is_visible:
 		items.append(["👁", Color("#7f1d1d")])
 	for cond in creature.conditions:
@@ -764,7 +791,7 @@ func _rebuild_badges() -> void:
 		var glyph := Label3D.new()
 		glyph.text = shown[i][0]
 		glyph.font_size = 48
-		glyph.pixel_size = BADGE_RADIUS * 1.55 / 48.0
+		glyph.pixel_size = BADGE_RADIUS * (1.55 if shown[i][0].length() < 2 else 1.1) / 48.0
 		glyph.outline_size = 0
 		glyph.no_depth_test = true
 		glyph.render_priority = 12
