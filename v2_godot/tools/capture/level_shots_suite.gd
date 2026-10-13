@@ -54,6 +54,11 @@ func run(p_tree: SceneTree, opts: Dictionary) -> bool:
 	await _frames(60)
 	var out := ConfigManager.absolute_path(str(opts["out"]))
 	DirAccess.make_dir_recursive_absolute(out)
+	if bool(opts.get("target", false)):
+		var ok_t := await _target(t3, out)
+		session.end_encounter()
+		ConfigManager.base_dir_override = prev
+		return ok_t
 	if bool(opts.get("walk", false)):
 		var ok_walk := await _walk(t3, level, out)
 		session.end_encounter()
@@ -76,6 +81,29 @@ func run(p_tree: SceneTree, opts: Dictionary) -> bool:
 	session.end_encounter()
 	ConfigManager.base_dir_override = prev
 	return ok
+
+
+## The first hero aims an attack at the nearest monster (⚔ Attack… on the map), the pointer on it.
+func _target(t3: Tabletop3DController, out: String) -> bool:
+	var enc := t3.encounter
+	var hero: CreatureState = enc.creatures[0]
+	var foe: CreatureState = null
+	for c in enc.creatures:
+		if not c.is_player and (foe == null or AttackMath.distance_ft(hero, c) < AttackMath.distance_ft(hero, foe)):
+			foe = c
+	var mid := (Vector2(hero.position) + Vector2(foe.position)) * 0.5
+	t3.rig.target = Vector3(mid.x + 3.0, 0.0, mid.y)
+	t3.rig.pitch = -55.0
+	t3.rig.dist = 18.0
+	t3.rig.apply()
+	await _frames(30)
+	t3.hud.begin_targeting(hero.id)
+	var st: StandeeMiniature = t3.standees[foe.id]
+	var at := t3.rig.camera.unproject_position(st.global_position + Vector3(0, 0.4, 0))
+	t3.pointer.hover(at, false)
+	await _frames(10)
+	print("target: %s -> %s: %s" % [hero.name, foe.name, t3.hud.targeting._tag_label.text.replace("\n", " | ")])
+	return await _save(out, "target")
 
 
 ## Moves the first hero a few squares and reports its animation and a leg bone while it walks.

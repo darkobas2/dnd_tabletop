@@ -1,7 +1,7 @@
 class_name TabletopTools
 extends RefCounted
 
-## Pointer tool state machine of the 2D tabletop (select / walls / ruler / place_effect / calibrate):
+## Pointer tool state machine of the 2D tabletop (select / walls / ruler / place_effect / calibrate / target):
 ## handle() takes the presses the HUD left over, handle_gesture() the motion and release of a running gesture.
 
 const NO_CELL := Vector2i(-1, -1)
@@ -45,6 +45,8 @@ func set_tool(t: StringName) -> void:
 	if tool == &"calibrate" and t != &"calibrate":
 		ctl.calibration_overlay.clear()
 		ctl.hud.close_calibration()
+	if tool == &"target" and t != &"target":
+		ctl.hud.targeting.end()
 	tool = t
 	ctl.wall_layer.set_painting(t == &"walls")
 	if t != &"ruler":
@@ -171,6 +173,11 @@ func _left_press(world: Vector2, mb: InputEventMouseButton) -> bool:
 		&"calibrate":
 			_begin_measure(world)
 			return true
+		&"target":
+			var t := ctl.token_at(world)
+			if t == null or not ctl.hud.targeting.pick(t.creature):
+				_begin_pan(MOUSE_BUTTON_LEFT) # the map still pans while aiming
+			return true
 	var tok := ctl.token_at(world)
 	if tok != null:
 		begin_token_drag(tok, world)
@@ -198,6 +205,9 @@ func _right_press(world: Vector2, mb: InputEventMouseButton) -> bool:
 			return true
 		&"ruler":
 			_clear_ruler()
+			return true
+		&"target":
+			set_tool(&"select")
 			return true
 		&"calibrate":
 			if ctl.calibration_overlay.rect.has_area():
@@ -260,6 +270,10 @@ func _motion(mm: InputEventMouseMotion) -> bool:
 		return true
 	if tool == &"walls":
 		ctl.wall_layer.set_hover(ctl.geometry().world_to_cell(world))
+		return true
+	if tool == &"target":
+		var tok := ctl.token_at(world)
+		ctl.hud.targeting.hover(mm.position, tok.creature if tok != null else null)
 		return true
 	if ruler_follow and ctl.ruler_overlay.is_active:
 		ctl.ruler_overlay.update_end(ctl.geometry().world_to_cell(world))

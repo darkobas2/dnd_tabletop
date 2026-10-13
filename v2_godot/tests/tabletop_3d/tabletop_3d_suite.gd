@@ -28,6 +28,7 @@ func run(p_t) -> void:
 	_test_walls()
 	await _test_effects()
 	await _test_hud_wiring()
+	await _test_attack_targeting()
 	await _test_menu_measure_and_aim()
 	await _test_signals()
 	await _test_offset_grid()
@@ -445,6 +446,55 @@ func _test_effects() -> void:
 	for e in enc.effects.duplicate():
 		if e.name in ["Fog Cloud", "Burning Hands"]:
 			enc.remove_effect(e.id)
+
+
+func _test_attack_targeting() -> void:
+	t.section("⚔ Attack: the target is picked on the map")
+	if t3.close_cam:
+		t3.set_close_cam(false)
+	t3._fit_view()
+	await _frames(2)
+	var hud := t3.hud
+	var tg := hud.targeting
+	var cs := enc.creatures.filter(func(c: CreatureState) -> bool: return not c.is_dead())
+	var a: CreatureState = cs[0]
+	var b: CreatureState = cs[1]
+	t3.select_creature(a.id)
+	_key(KEY_A)
+	t.check(t3.tool == &"target" and tg.active and tg.attacker == a, "A: the selected creature aims")
+	t.check(tg.screen_of.call(a.id) is Vector2, "the line starts at the attacker")
+	var sb: StandeeMiniature = t3.standees[b.id]
+	t3.pointer.hover(_base_screen(sb), false)
+	t.check(tg.hovered == b and tg._tag_label.text.begins_with("%s · " % b.name),
+		"hovering a creature reads the attack: %s" % tg._tag_label.text.replace("\n", " | "))
+	t3.pointer.hover(_base_screen(t3.standees[a.id]), false)
+	t.check(tg.hovered == null, "the attacker is no target")
+	_click(MOUSE_BUTTON_LEFT, _base_screen(sb))
+	await _frames(2)
+	var d := hud._dialog as AttackDialog
+	t.check(t3.tool == &"select" and not tg.active and d != null and d.attacker == a and d.target() == b,
+		"a click opens the attack window on that target")
+	if d != null:
+		d.queue_free()
+	await _frames(2)
+	_key(KEY_A)
+	var aiming := tg.active
+	_key(KEY_ESCAPE)
+	t.check(aiming and t3.tool == &"select" and not tg.active, "Esc cancels")
+	_key(KEY_A)
+	var aimed := tg.active
+	_click(MOUSE_BUTTON_RIGHT, _cell_screen(Vector2i(0, 0)))
+	t.check(aimed and t3.tool == &"select" and not tg.active, "so does a right-click")
+	_key(KEY_A)
+	_key(KEY_ENTER)
+	await _frames(2)
+	d = hud._dialog as AttackDialog if is_instance_valid(hud._dialog) else null
+	t.check(t3.tool == &"select" and d != null and d.attacker == a and d.visible, "Enter: the window with the target list")
+	if d != null:
+		d.queue_free()
+	t3.set_hovered_standee(null)
+	t3.select_creature("")
+	await _frames(2)
 
 
 func _test_hud_wiring() -> void:

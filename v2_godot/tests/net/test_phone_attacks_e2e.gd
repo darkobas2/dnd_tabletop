@@ -100,6 +100,14 @@ func _click(selector: String, text: String = "") -> bool:
 		+ "if(l[i].disabled)return false;l[i].click();return true;}}return false;})()") % [JSON.stringify(selector), JSON.stringify(text), JSON.stringify(text)]) == true
 
 
+## The page coordinates of a creature's token center on the phone's canvas.
+func _token_xy(id: String) -> Array:
+	var v: Variant = await b.eval(("(function(){var b=__board,g=b.grid(),c=b.find(%s);if(!c)return null;var fp=Math.max(1,Math.round(c.footprint||1));"
+		+ "var r=b.canvas.getBoundingClientRect();return [r.left+b.cam.x+(g.ox+(c.position[0]+fp/2)*g.cell)*b.cam.z,"
+		+ "r.top+b.cam.y+(g.oy+(c.position[1]+fp/2)*g.cell)*b.cam.z];})()") % JSON.stringify(id))
+	return v if v is Array else []
+
+
 func _text(selector: String) -> String:
 	return str(await b.eval("(function(){var e=document.querySelector(%s);return e?e.textContent:'';})()" % JSON.stringify(selector)))
 
@@ -117,8 +125,16 @@ func _test_attack() -> void:
 			break
 		S.encounter.next_turn()
 	check(await b.wait("document.getElementById('turnbar').textContent.indexOf('Attack') >= 0", 5.0), "a fight: ⚔ Attack in the turn bar")
-	check(await _click("#turnbar button", "Attack") and await b.wait("document.getElementById('rollsheet').dataset.kind === 'attack'", 3.0),
-		"the attack sheet opens")
+	check(await _click("#turnbar button", "Attack") and await b.wait("!!__board.target && !document.getElementById('aimbar').classList.contains('hidden')", 3.0),
+		"⚔ Attack asks for a tap on the target")
+	check((await _text("#aimbar")).contains("Tap who you attack"), "the bar says so")
+	check(await b.eval("(function(){var s=__board.target.status(__board.find(%s));return s.ok && s.label === '5 ft';})()"
+		% JSON.stringify(goblin.id)) == true, "the goblin's ring: in reach, 5 ft")
+	await _shot("phone_attack_target_390x844")
+	var xy := await _token_xy(goblin.id)
+	await b.command("drag", {"from": xy, "to": xy, "steps": 1, "touch": true})
+	check(await b.wait("document.getElementById('rollsheet').dataset.kind === 'attack' && !__board.target", 3.0),
+		"a tap on the goblin opens the attack sheet")
 	var txt := await _text("#rollsheet")
 	check(txt.contains("Longsword") and txt.contains("Longbow") and txt.contains("Unarmed Strike"), "attacks listed")
 	check(txt.find(goblin.name) >= 0 and txt.find("5 ft") >= 0 and txt.contains("out of reach"), "targets with distance; the far one out of reach")

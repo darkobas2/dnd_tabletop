@@ -29,6 +29,8 @@ signal living_overrides_saved(overrides: Dictionary)
 signal wall_suggestion_changed(cells: Array)
 ## The grid-calibration panel's live candidate ({} = none) for the table's preview lattice.
 signal calibration_preview_changed(cal: Dictionary)
+## "⚔ Attack…": the table switches to its target tool (AttackTargeting) for [param attacker_id].
+signal targeting_started(attacker_id: String)
 
 const TOP_BAR_HEIGHT := HudTopBar.HEIGHT
 const MARGIN := 8.0
@@ -91,6 +93,8 @@ var requests_panel: PlayerRequestsPanel
 var story_ui: HudStory
 ## "Calibrate grid…" (2D: drag a rectangle over N × M cells) and "Suggest walls…" panels, under the top bar.
 var calibration_panel: GridCalibrationPanel
+## "⚔ Attack…" on the map: the line, the rings and the hover tag.
+var targeting: AttackTargeting
 var wall_suggest_panel: WallSuggestPanel
 ## 3D: names of crowded standees only when selected / hovered / active (⋯ menu).
 var smart_names: bool = true
@@ -148,6 +152,9 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = _theme
 	add_child(root)
+	targeting = AttackTargeting.new()
+	targeting.picked.connect(func(who: String, target_id: String) -> void: open_attack(who, target_id))
+	root.add_child(targeting)
 	_build_top_bar()
 	dock = CombatDock.new()
 	root.add_child(dock)
@@ -366,6 +373,28 @@ func open_attack(attacker_id: String, target_id: String = "") -> AttackDialog:
 	d.resolved.connect(func(summary: String) -> void: show_toast(summary, &"success"))
 	_show_dialog(d)
 	return d
+
+
+## "⚔ Attack…": [param attacker_id] picks its target on the map (Enter: the attack window with its list).
+func begin_targeting(attacker_id: String) -> bool:
+	var enc := Session.encounter
+	var who := enc.get_creature(attacker_id) if enc != null else null
+	if who == null or who.is_dead():
+		return false
+	var rec := creature_record(who)
+	targeting.begin(enc, who, AttackDialog.attacks_of(who, rec, Session.spells.table_ruleset()),
+		CharacterModel.new(rec).exhaustion_effects() if not rec.is_empty() else {})
+	targeting_started.emit(attacker_id)
+	show_toast("⚔ Click the creature %s attacks · Enter: pick from a list · Esc / right-click: cancel" % who.name)
+	return true
+
+
+## Enter while targeting: the attack window without a target chosen on the map.
+func targeting_to_list() -> void:
+	var who := targeting.attacker
+	targeting.end()
+	if who != null:
+		open_attack(who.id)
 
 
 ## The character record of a creature on the table ({} for a monster or a creature without character).

@@ -50,6 +50,7 @@ func run(p_t) -> void:
 	await _test_walls()
 	await _test_wall_display()
 	await _test_ruler()
+	await _test_attack_targeting()
 	await _test_placement()
 	await _test_hotkeys()
 	await _test_delete()
@@ -507,6 +508,37 @@ func _test_wall_display() -> void:
 	enc.clear_walls()
 	await _frames(1)
 	t.check(layer.outline_loops().is_empty(), "no walls, no outline")
+
+
+func _test_attack_targeting() -> void:
+	t.section("⚔ Attack: the target is picked on the map")
+	var tg := ctl.hud.targeting
+	var a := _by_name("Beholder")
+	var cs := enc.creatures.filter(func(c: CreatureState) -> bool: return c != a and not c.is_dead())
+	var b: CreatureState = cs[0]
+	ctl.select_creature(a.id)
+	_tap(KEY_A)
+	t.check(ctl.tools.tool == &"target" and tg.active and tg.attacker == a, "A: the selected creature aims")
+	var at := _screen((ctl.tokens[b.id] as TokenItem).position)
+	_move(at, at + Vector2(30, 0), MOUSE_BUTTON_NONE)
+	await _frames(1)
+	t.check(tg.hovered == b and tg._tag_label.text.begins_with(b.name), "hovering reads the attack: %s" % tg._tag_label.text.replace("\n", " | "))
+	_press(at)
+	_release(at)
+	await _frames(2)
+	var d := ctl.hud._dialog as AttackDialog if is_instance_valid(ctl.hud._dialog) else null
+	t.check(ctl.tools.tool == &"select" and not tg.active and d != null and d.attacker == a and d.target() == b,
+		"a click opens the attack window on that target")
+	if d != null:
+		d.queue_free()
+	await _frames(2)
+	_tap(KEY_A)
+	var aiming := tg.active
+	_press(_screen(_cell(Vector2i(0, 0))), MOUSE_BUTTON_RIGHT)
+	_release(_screen(_cell(Vector2i(0, 0))), MOUSE_BUTTON_RIGHT)
+	t.check(aiming and ctl.tools.tool == &"select" and not tg.active and not (is_instance_valid(ctl.hud._menu) and ctl.hud._menu.visible),
+		"right-click cancels, no menu")
+	ctl.select_creature("")
 
 
 func _test_ruler() -> void:

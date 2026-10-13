@@ -101,14 +101,7 @@ func open_for(enc: EncounterState, who: CreatureState, target_id: String = "", p
 	for i in _targets.size():
 		if _targets[i].id == target_id:
 			pick = i
-	var first := 0
-	if target_id != "" and not options.is_empty():
-		# the first attack that reaches the chosen target
-		for i in options.size():
-			var tc := enc.get_creature(target_id)
-			if tc != null and str(options[i].get("kind")) != "save" and AttackMath.in_range(options[i], AttackMath.distance_ft(who, tc))["ok"]:
-				first = i
-				break
+	var first := first_reaching(options, who, enc.get_creature(target_id)) if target_id != "" else 0
 	_fill_targets()
 	if not _targets.is_empty():
 		target_option.select(pick)
@@ -371,35 +364,63 @@ func _fill_save_rows(o: Dictionary) -> void:
 
 func _on_target_changed() -> void:
 	var t := target()
-	var o := current()
-	var foes := AttackMath.foes_of(encounter, attacker) if encounter != null else []
-	var rec := _record(attacker)
-	var exh: Dictionary = CharacterModel.new(rec).exhaustion_effects() if not rec.is_empty() else {}
-	_situation = AttackMath.situation(attacker, t, o, foes, exh, encounter.effects if encounter != null else []) \
-		if t != null else {}
-	var cover := AttackMath.cover_between(attacker, t, encounter.walls, encounter.creatures) \
-		if t != null and encounter != null and str(o.get("kind")) != "save" else ""
+	var r := read_target(encounter, attacker, t, current(), _exhaustion())
+	_situation = r["situation"]
+	var cover: String = r["cover"]
+	var notes: PackedStringArray = r["notes"]
+	reasons_label.text = "   ".join(notes)
+	mode_option.select(MODES.find(str(_situation.get("mode", ""))))
+	cover_option.select(maxi(0, COVERS.find(cover if cover != "total" else "three-quarters")))
+	_clear_results()
+
+
+## What the table knows about [param who] attacking [param t] with [param o]: {situation, cover, in_range, notes}
+## (notes: ⚠ range / total cover / blocked, ▲ / ▼ reasons, 🛡 cover).
+static func read_target(enc: EncounterState, who: CreatureState, t: CreatureState, o: Dictionary, exh: Dictionary) -> Dictionary:
+	var out := {"situation": {}, "cover": "", "in_range": {"ok": true, "long": false, "why": ""}, "notes": PackedStringArray()}
+	if t == null or who == null:
+		return out
+	var is_save := str(o.get("kind")) == "save"
+	var sit := AttackMath.situation(who, t, o, AttackMath.foes_of(enc, who) if enc != null else [], exh,
+		enc.effects if enc != null else [])
+	var cover := AttackMath.cover_between(who, t, enc.walls, enc.creatures) if enc != null and not is_save else ""
 	var notes := PackedStringArray()
-	if str(_situation.get("blocked", "")) != "":
-		notes.append("⚠ " + str(_situation["blocked"]))
-	if t != null and str(o.get("kind")) != "save":
-		var rr := AttackMath.in_range(o, AttackMath.distance_ft(attacker, t))
+	if str(sit.get("blocked", "")) != "":
+		notes.append("⚠ " + str(sit["blocked"]))
+	if not is_save:
+		var rr := AttackMath.in_range(o, AttackMath.distance_ft(who, t))
+		out["in_range"] = rr
 		if not rr["ok"]:
 			notes.append("⚠ " + str(rr["why"]))
-	for a: Variant in _situation.get("adv", []):
+	for a: Variant in sit.get("adv", []):
 		notes.append("▲ " + str(a))
-	for d: Variant in _situation.get("dis", []):
+	for d: Variant in sit.get("dis", []):
 		notes.append("▼ " + str(d))
-	if bool(_situation.get("auto_crit", false)):
+	if bool(sit.get("auto_crit", false)):
 		notes.append("✶ a hit is a critical hit")
 	if cover == "total":
 		notes.append("⚠ total cover: %s cannot be targeted directly" % t.name)
 	elif cover != "":
 		notes.append("🛡 %s cover" % cover)
-	reasons_label.text = "   ".join(notes)
-	mode_option.select(MODES.find(str(_situation.get("mode", ""))))
-	cover_option.select(maxi(0, COVERS.find(cover if cover != "total" else "three-quarters")))
-	_clear_results()
+	out["situation"] = sit
+	out["cover"] = cover
+	out["notes"] = notes
+	return out
+
+
+## The first of [param opts] (not a save) that reaches [param t], else 0.
+static func first_reaching(opts: Array[Dictionary], who: CreatureState, t: CreatureState) -> int:
+	if t == null:
+		return 0
+	for i in opts.size():
+		if str(opts[i].get("kind")) != "save" and AttackMath.in_range(opts[i], AttackMath.distance_ft(who, t))["ok"]:
+			return i
+	return 0
+
+
+func _exhaustion() -> Dictionary:
+	var rec := _record(attacker)
+	return CharacterModel.new(rec).exhaustion_effects() if not rec.is_empty() else {}
 
 
 func _clear_results() -> void:

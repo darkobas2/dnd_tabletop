@@ -2,7 +2,7 @@ class_name PointerTools3D
 extends RefCounted
 
 ## Pointer state machine of the 3D table: what a press, drag, release, hover and wheel do in
-## each tool (select / walls / ruler / place_effect). Fed by the controller, drives its view
+## each tool (select / walls / ruler / place_effect / target). Fed by the controller, drives its view
 ## nodes and the encounter.
 
 const DRAG_THRESHOLD_PX := 6.0
@@ -53,6 +53,10 @@ func hover(screen: Vector2, shift: bool) -> void:
 				_c.hover_cell.position = Vector3(cell.x + 0.5, _c.hover_cell.position.y, cell.y + 0.5)
 			if ruler_follow and g != null and _c.overlay.ruler_active:
 				_c.overlay.update_ruler(cell)
+		&"target":
+			var st := _c.pick_standee(screen)
+			_c.set_hovered_standee(st)
+			_c.hud.targeting.hover(screen, st.creature if st != null else null)
 		_:
 			_c.set_hovered_standee(_c.pick_standee(screen))
 
@@ -95,6 +99,14 @@ func pressed(button: MouseButton, screen: Vector2, shift: bool) -> void:
 					_c.overlay.show_ruler(Board3D.cell_of(g))
 			elif button == MOUSE_BUTTON_RIGHT:
 				press_kind = &"rmb"
+		&"target":
+			if button == MOUSE_BUTTON_RIGHT:
+				_c.set_tool(&"select")
+				return
+			var st := _c.pick_standee(screen)
+			if (st == null or not _c.hud.targeting.pick(st.creature)) and g != null:
+				press_kind = &"pan" # the map still pans while aiming
+				_pan_anchor = g
 		_:
 			_press_select(button, screen, g)
 

@@ -537,6 +537,7 @@
     },
     onLongPress: function (cell) { emit("longpress", cell); },
     onTap: function (c) {
+      if (board.target) { board.target.onPick(c); return; }
       if (!c) return;
       if (S.me && S.me.creature_id && board.own[c.id] && !canMove(c)) {
         toast(S.me.locked ? "The DM has paused your phone." : "You can move only on your turn.", "warn");

@@ -47,7 +47,7 @@ var standees: Dictionary = {}
 var effect_items: Dictionary = {}
 var selected_id := ""
 var selected_effect_id := ""
-## &"select", &"walls", &"ruler" or &"place_effect".
+## &"select", &"walls", &"ruler", &"place_effect" or &"target" (⚔ Attack… picking on the map).
 var tool: StringName = &"select"
 var names_visible := true
 ## Names of crowded standees only when selected / hovered / active (setting names_3d_smart).
@@ -232,6 +232,13 @@ func _build_hud() -> void:
 	hud.living_settings_changed.connect(_on_living_settings_changed)
 	hud.living_overrides_saved.connect(_on_living_overrides_saved)
 	hud.wall_suggestion_changed.connect(func(cells: Array) -> void: walls.show_suggestion(cells))
+	hud.targeting_started.connect(func(_id: String) -> void: set_tool(&"target"))
+	hud.targeting.picked.connect(func(_a: String, _t: String) -> void: set_tool(&"select"))
+	hud.targeting.screen_of = func(id: String) -> Variant:
+		var st: StandeeMiniature = standees.get(id)
+		if st == null or rig.camera.is_position_behind(st.global_position):
+			return null
+		return rig.camera.unproject_position(st.global_position)
 
 
 func _bind_encounter() -> void:
@@ -797,6 +804,8 @@ func set_tool(t: StringName) -> void:
 		pointer.ruler_follow = false
 	if tool == &"walls" and t != &"walls":
 		walls.clear_stroke()
+	if tool == &"target" and t != &"target":
+		hud.targeting.end()
 	walls.set_editing(t == &"walls")
 	tool = t
 	hover_cell.visible = false
@@ -1016,7 +1025,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-## Hotkeys (no auto-repeat; ignored while typing): G grid, W walls (Shift+W show / hide), R ruler, N names, L living
+## Hotkeys (no auto-repeat; ignored while typing): G grid, W walls (Shift+W show / hide), R ruler, A attack, N names, L living
 ## map, F fullscreen, Space / Shift+Space next / previous turn, Delete remove selected, Home/0
 ## reset the view, +/- zoom; arrows pan. Esc = leave the text field -> cancel the drag / tool ->
 ## clear the selection -> exit to the launcher (the same chain as the 2D table).
@@ -1052,6 +1061,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				_on_tool_requested(&"walls")
 		KEY_R: _on_tool_requested(&"ruler")
+		KEY_A: _attack_hotkey()
+		KEY_ENTER, KEY_KP_ENTER:
+			if tool != &"target":
+				return
+			hud.targeting_to_list()
+			set_tool(&"select")
 		KEY_C: _on_toggle_requested(&"close_cam")
 		KEY_Q, KEY_E:
 			if selected_id == "":
@@ -1075,6 +1090,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_MINUS, KEY_KP_SUBTRACT: rig.zoom_by(1.0 / TabletopHUD.ZOOM_STEP)
 		_: return
 	get_viewport().set_input_as_handled()
+
+
+## A: the acting (else the selected) creature picks its target on the map.
+func _attack_hotkey() -> void:
+	var who := hud.acting_creature()
+	if who == null:
+		hud.show_toast("Select a creature (or start combat) to attack with A.", &"warning")
+	else:
+		hud.begin_targeting(who.id)
 
 
 func _advance_turn(direction: int) -> void:

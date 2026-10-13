@@ -177,6 +177,11 @@ func _build_hud() -> void:
 	hud.calibration_panel.cancelled.connect(func() -> void:
 		if tools.tool == &"calibrate":
 			set_tool(&"select"))
+	hud.targeting_started.connect(func(_id: String) -> void: set_tool(&"target"))
+	hud.targeting.picked.connect(func(_a: String, _t: String) -> void: set_tool(&"select"))
+	hud.targeting.screen_of = func(id: String) -> Variant:
+		var tok: TokenItem = tokens.get(id)
+		return world_to_screen(tok.global_position) if tok != null else null
 
 
 func _bind_encounter() -> void:
@@ -703,7 +708,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Hotkeys (no auto-repeat; ignored while typing): G grid, W walls (Shift+W show / hide), R ruler, V fog, N names,
+## Hotkeys (no auto-repeat; ignored while typing): G grid, W walls (Shift+W show / hide), R ruler, A attack, V fog, N names,
 ## L living map, F fullscreen, Space / Shift+Space next / previous turn, Delete remove selected,
 ## Home/0 fit, +/- zoom, arrows pan, Esc = leave the text field -> cancel the tool / close a panel ->
 ## clear the selection -> exit.
@@ -744,6 +749,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				_on_tool_requested(&"walls")
 		KEY_R: _on_tool_requested(&"ruler")
+		KEY_A: _attack_hotkey()
+		KEY_ENTER, KEY_KP_ENTER:
+			if tools.tool != &"target":
+				return
+			hud.targeting_to_list()
+			set_tool(&"select")
 		KEY_V: _on_toggle_requested(&"fog")
 		KEY_N: _on_toggle_requested(&"names")
 		KEY_L: _on_toggle_requested(&"living")
@@ -764,6 +775,15 @@ static func _arrow_dir(keycode: Key) -> Vector2:
 		KEY_LEFT: return Vector2.LEFT
 		KEY_RIGHT: return Vector2.RIGHT
 	return Vector2.ZERO
+
+
+## A: the acting (else the selected) creature picks its target on the map.
+func _attack_hotkey() -> void:
+	var who := hud.acting_creature()
+	if who == null:
+		hud.show_toast("Select a creature (or start combat) to attack with A.", &"warning")
+	else:
+		hud.begin_targeting(who.id)
 
 
 func _advance_turn(direction: int) -> void:

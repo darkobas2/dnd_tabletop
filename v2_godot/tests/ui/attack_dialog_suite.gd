@@ -25,6 +25,7 @@ func run(p_t) -> void:
 	await t.process_frame
 	await _test_attack()
 	await _test_breath()
+	_test_ring_colors()
 	hud.queue_free()
 	S.end_encounter()
 	ConfigManager.base_dir_override = ""
@@ -132,3 +133,21 @@ func _test_breath() -> void:
 	t.check(g1.hp == expect[g1.id] and g2.hp == expect[g2.id], "full or half damage each (%d, %d)" % [g1.hp, g2.hp])
 	d.hide()
 	await t.process_frame
+
+
+func _test_ring_colors() -> void:
+	var a := CreatureState.new()
+	var near := CreatureState.new()
+	var mid := CreatureState.new()
+	var far := CreatureState.new()
+	near.position = Vector2i(1, 0)
+	mid.position = Vector2i(20, 0)
+	far.position = Vector2i(40, 0)
+	var tg := AttackTargeting.new()
+	var opts: Array[Dictionary] = [{"name": "Sword", "kind": "melee"}, {"name": "Bow", "kind": "ranged", "range": [80, 150]}]
+	tg.begin(S.encounter, a, opts)
+	t.check(tg.ring_color(near) == AttackTargeting.OK_COLOR, "ring: in reach is green")
+	t.check(tg.ring_color(mid) == AttackTargeting.WARN_COLOR, "ring: only long range (100 ft) is amber")
+	t.check(tg.ring_color(far) == AttackTargeting.BAD_COLOR and not tg.reaches(far), "ring: out of range (200 ft) is red")
+	tg.end()
+	tg.free()

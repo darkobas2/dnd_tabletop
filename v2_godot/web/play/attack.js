@@ -1,14 +1,15 @@
 "use strict";
-// Attacks from the phone: "⚔ Attack" in the turn bar on the player's turn (and the sheet's Attacks card) picks one of the
-// character's attacks, then a creature on the map (nearest first; out of reach greyed), Advantage or Disadvantage and
-// optionally the real dice. The table rolls against the target's AC; everyone sees hit or miss, the DM applies the
+// Attacks from the phone: "⚔ Attack" in the turn bar on the player's turn (and the sheet's Attacks card) first asks for a
+// tap on the target on the map (rings: green in reach, amber long range, red out of reach), then the sheet picks the
+// attack (one that reaches), Advantage or Disadvantage and optionally the real dice; its list of targets stays. The table rolls against the target's AC; everyone sees hit or miss, the DM applies the
 // damage (or it lands at once, as the DM set it).
 (function () {
   var A = window.App;
   if (!A) return;
-  var S = A.S, el = A.el, add = A.add, button = A.button, card = A.card;
+  var S = A.S, el = A.el, add = A.add, clear = A.clear, button = A.button, card = A.card;
   var FEET = 5;
   var pick = { key: "", target: "", adv: "" };
+  var targeting = false;
 
   function attacks() { return A.sheet().attacks || []; }
   function allowed() { return (A.policy().attacks || "off") !== "off"; }
@@ -61,9 +62,122 @@
     var list = attacks();
     if (typeof key === "string" && key) pick.key = key;
     if (!list.some(function (o) { return o.key === pick.key; })) pick.key = list[0].key;
-    render();
+    if (myCreature() && A.board) startTarget();
+    else render();
   }
   A.openAttack = openAttack;
+
+  // "" when one of the attacks reaches [c] at [d] ft, "long…" when only at long range, else why not.
+  function reachAny(d) {
+    var why = "", list = attacks();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].kind === "save") return "";
+      var w = reachOf(list[i], d);
+      if (w === "") return "";
+      if (w.indexOf("long") === 0) why = w;
+      else if (!why) why = w;
+    }
+    return why;
+  }
+
+  // The map picks the target: a tap on a creature opens the sheet on it.
+  function startTarget() {
+    var me = myCreature();
+    if (!me) { render(); return; }
+    if (A.stopAim) A.stopAim();
+    A.closeSheet();
+    A.showTab("map");
+    targeting = true;
+    document.body.classList.add("aim-on");
+    A.board.target = {
+      from: me.id,
+      status: function (c) {
+        var d = distance(me, c), why = reachAny(d);
+        return { ok: why === "", far: why.indexOf("long") === 0, label: d + " ft" };
+      },
+      onPick: pickOnMap
+    };
+    A.board.dirty = true;
+    renderBar();
+  }
+
+  function stopTarget() {
+    if (!targeting) return;
+    targeting = false;
+    A.board.target = null;
+    A.board.dirty = true;
+    document.body.classList.remove("aim-on");
+    A.$("aimbar").classList.add("hidden");
+    A.renderMapUi();
+  }
+
+  function pickOnMap(c) {
+    var me = myCreature();
+    if (!c || !me || c.id === me.id) return;
+    pick.target = c.id;
+    var d = distance(me, c), list = attacks();
+    var cur = list.filter(function (o) { return o.key === pick.key; })[0];
+    if (!cur || (cur.kind !== "save" && reachOf(cur, d) !== "")) {
+      // the first attack that reaches it, else one at long range
+      var best = list.filter(function (o) { return o.kind !== "save" && reachOf(o, d) === ""; })[0] ||
+        list.filter(function (o) { return o.kind !== "save" && reachOf(o, d).indexOf("long") === 0; })[0];
+      if (best) pick.key = best.key;
+    }
+    stopTarget();
+    render();
+  }
+
+  function renderBar() {
+    var bar = A.$("aimbar");
+    clear(bar);
+    bar.classList.remove("hidden");
+    var head = add(bar, el("div", "aimhead"));
+    add(head, el("span", "nm", "⚔ Tap who you attack"));
+    add(bar, el("div", "aimhelp", "Green: in reach · amber: long range · red: out of reach. Two fingers move the map."));
+    var row = add(bar, el("div", "row"));
+    add(row, button("ghost grow", "☰ Pick from a list", function () { stopTarget(); render(); }));
+    add(row, button("ghost", "Cancel", stopTarget));
+    A.stripRoom();
+  }
+
+  if (window.Board) {
+    window.Board.prototype.drawTarget = function (g) {
+      var tg = this.target;
+      if (!tg) return;
+      var ctx = this.ctx, self = this, list = (this.snap && this.snap.creatures) || [];
+      list.forEach(function (c) {
+        var n = Math.max(1, Math.round(c.footprint || 1)), pos = self.posOf(c);
+        var cx = g.ox + (pos[0] + n / 2) * g.cell, cy = g.oy + (pos[1] + n / 2) * g.cell, r = g.cell * 0.55 * n;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        if (c.id === tg.from) {
+          ctx.lineWidth = 2 / self.cam.z;
+          ctx.setLineDash([6 / self.cam.z, 4 / self.cam.z]);
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+        var st = tg.status(c);
+        ctx.lineWidth = 3 / self.cam.z;
+        ctx.strokeStyle = st.ok ? "#4ade80" : (st.far ? "#fbbf24" : "#f87171");
+        ctx.stroke();
+        var fs = Math.max(10 / self.cam.z, g.cell * 0.22), pad = 3 / self.cam.z;
+        ctx.font = "700 " + fs + "px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        var w = ctx.measureText(st.label).width + 2 * pad, y = cy + r + fs + pad;
+        ctx.fillStyle = "rgba(15,15,25,0.82)";
+        ctx.fillRect(cx - w / 2, y - fs - pad / 2, w, fs + 1.5 * pad);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fillText(st.label, cx, y);
+        ctx.restore();
+      });
+    };
+  }
+
+  A.on("tab", function (name) { if (name !== "map") stopTarget(); });
+  A.on("me", function () { if (targeting && !canAttack()) stopTarget(); });
 
   function render() {
     var panel = A.openSheet("⚔ Attack", "attack");
@@ -77,6 +191,7 @@
     var o = attacks().filter(function (x) { return x.key === pick.key; })[0];
     if (!o) return;
     var c2 = card(panel, o.kind === "save" ? "Who must save" : "Target");
+    if (me && A.board) add(c2, button("ghost", "🎯 Pick on the map", startTarget)).style.marginBottom = "6px";
     var others = ((S.state && S.state.creatures) || []).filter(function (c) { return !me || c.id !== me.id; });
     if (me) others.sort(function (a, b) {
       var d = distance(me, a) - distance(me, b);

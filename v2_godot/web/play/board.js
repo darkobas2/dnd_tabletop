@@ -48,6 +48,8 @@
     this.onAim = null;
     this.aiming = null;
     this.ghosts = [];
+    // Picking an attack's target (attack.js): {from, status(c) -> {ok, far, label}, onPick(c)}.
+    this.target = null;
     this.w = 0;
     this.h = 0;
     var self = this;
@@ -283,7 +285,7 @@
       return;
     }
     var c = this.hit(p.x, p.y);
-    if (c && this.own[c.id] && (!this.opts.canDrag || this.opts.canDrag(c))) {
+    if (c && this.own[c.id] && !this.target && (!this.opts.canDrag || this.opts.canDrag(c))) {
       this.drag = { c: c, x0: p.x, y0: p.y, moved: false, gx: c.position[0], gy: c.position[1] };
     } else {
       this.pan = { x0: p.x, y0: p.y, cx: this.cam.x, cy: this.cam.y, moved: false, tapped: c };
@@ -293,7 +295,7 @@
   // A finger held still on the map: the cell under it (a ping); the release is then no tap.
   Board.prototype.longPress = function (p) {
     this.pressTimer = null;
-    if (this.aim) return;
+    if (this.aim || this.target) return;
     var still = (this.pan && !this.pan.moved) || (this.drag && !this.drag.moved);
     if (!still || Object.keys(this.pointers).length !== 1) return;
     this.longPressed = true;
@@ -528,6 +530,7 @@
     this.drawEffects(g, t);
     this.drawTokens(g, t);
     if (this.drawAim) this.drawAim(g);
+    if (this.drawTarget) this.drawTarget(g);
     this.drawPings(g);
     ctx.restore();
   };

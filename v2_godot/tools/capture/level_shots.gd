@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Generates a random dungeon level (DungeonGen + LevelMap) in a fixture, puts a party and monsters in it and saves
 ## 3D table screenshots (needs a display; the work is in level_shots_suite.gd):
-##   godot --path . -s res://tools/capture/level_shots.gd -- [--seed=<n>] [--size=<cols>x<rows>] [--mood] [--cave] [--walk] (moves a hero and reports its walk) [--out=<dir>]
+##   godot --path . -s res://tools/capture/level_shots.gd -- [--seed=<n>] [--size=<cols>x<rows>] [--mood] [--cave] [--walk] (moves a hero and reports its walk) [--target] (a hero aims an attack) [--out=<dir>]
 
 
 func _initialize() -> void:
@@ -24,6 +24,8 @@ func _go() -> void:
 			opts["cave"] = true
 		elif arg == "--walk":
 			opts["walk"] = true
+		elif arg == "--target":
+			opts["target"] = true
 		elif arg.begins_with("--out="):
 			opts["out"] = arg.trim_prefix("--out=")
 	var suite: Object = load("res://tools/capture/level_shots_suite.gd").new()
