@@ -130,17 +130,10 @@ func reaches(t: CreatureState) -> bool:
 func ring_color(t: CreatureState) -> Color:
 	if options.is_empty():
 		return OK_COLOR
-	var d := AttackMath.distance_ft(attacker, t)
-	var color := BAD_COLOR
-	for o in options:
-		if str(o.get("kind")) == "save":
-			continue
-		var r: Dictionary = AttackMath.in_range(o, d)
-		if r["ok"] and not r["long"]:
-			return OK_COLOR
-		if r["ok"]:
-			color = WARN_COLOR
-	return color
+	var i := AttackMath.best_reaching(options, AttackMath.distance_ft(attacker, t))
+	if i < 0:
+		return BAD_COLOR
+	return WARN_COLOR if AttackMath.in_range(options[i], AttackMath.distance_ft(attacker, t))["long"] else OK_COLOR
 
 
 func _process(_delta: float) -> void:

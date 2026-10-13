@@ -149,5 +149,16 @@ func _test_ring_colors() -> void:
 	t.check(tg.ring_color(near) == AttackTargeting.OK_COLOR, "ring: in reach is green")
 	t.check(tg.ring_color(mid) == AttackTargeting.WARN_COLOR, "ring: only long range (100 ft) is amber")
 	t.check(tg.ring_color(far) == AttackTargeting.BAD_COLOR and not tg.reaches(far), "ring: out of range (200 ft) is red")
+	var opts2: Array[Dictionary] = [{"name": "Sword", "kind": "melee"}, {"name": "Dagger", "kind": "ranged", "range": [20, 60]},
+		{"name": "Bow", "kind": "ranged", "range": [80, 150]}, {"name": "Sacred Flame", "kind": "save", "range": [60]}]
+	t.check(AttackDialog.first_reaching(opts2, a, mid) == 2, "the window opens on the bow at 100 ft, not the thrown dagger")
+	var near2 := CreatureState.new()
+	near2.position = Vector2i(4, 0)
+	t.check(AttackDialog.first_reaching(opts2, a, near2) == 1, "20 ft: the dagger, first at normal range")
+	var opts3: Array[Dictionary] = [{"name": "Mace", "kind": "melee"}, {"name": "Sacred Flame", "kind": "save", "range": [60]}]
+	tg.options = opts3
+	t.check(tg.ring_color(near2) == AttackTargeting.OK_COLOR and AttackDialog.first_reaching(opts3, a, near2) == 1,
+		"a save cantrip in range counts")
+	t.check(tg.ring_color(far) == AttackTargeting.BAD_COLOR, "...and not beyond its range")
 	tg.end()
 	tg.free()

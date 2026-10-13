@@ -387,11 +387,10 @@ static func read_target(enc: EncounterState, who: CreatureState, t: CreatureStat
 	var notes := PackedStringArray()
 	if str(sit.get("blocked", "")) != "":
 		notes.append("⚠ " + str(sit["blocked"]))
-	if not is_save:
-		var rr := AttackMath.in_range(o, AttackMath.distance_ft(who, t))
-		out["in_range"] = rr
-		if not rr["ok"]:
-			notes.append("⚠ " + str(rr["why"]))
+	var rr := AttackMath.in_range(o, AttackMath.distance_ft(who, t))
+	out["in_range"] = rr
+	if not rr["ok"]:
+		notes.append("⚠ " + str(rr["why"]))
 	for a: Variant in sit.get("adv", []):
 		notes.append("▲ " + str(a))
 	for d: Variant in sit.get("dis", []):
@@ -408,14 +407,11 @@ static func read_target(enc: EncounterState, who: CreatureState, t: CreatureStat
 	return out
 
 
-## The first of [param opts] (not a save) that reaches [param t], else 0.
+## The attack of [param opts] that reaches [param t] (normal range before long range), else 0.
 static func first_reaching(opts: Array[Dictionary], who: CreatureState, t: CreatureState) -> int:
 	if t == null:
 		return 0
-	for i in opts.size():
-		if str(opts[i].get("kind")) != "save" and AttackMath.in_range(opts[i], AttackMath.distance_ft(who, t))["ok"]:
-			return i
-	return 0
+	return maxi(0, AttackMath.best_reaching(opts, AttackMath.distance_ft(who, t)))
 
 
 func _exhaustion() -> Dictionary:

@@ -67,17 +67,15 @@
   }
   A.openAttack = openAttack;
 
-  // "" when one of the attacks reaches [c] at [d] ft, "long…" when only at long range, else why not.
-  function reachAny(d) {
-    var why = "", list = attacks();
+  // The attack that best reaches [d] ft: the first at normal range, else the first at long range, else null.
+  function bestReaching(d) {
+    var list = attacks(), far = null;
     for (var i = 0; i < list.length; i++) {
-      if (list[i].kind === "save") return "";
       var w = reachOf(list[i], d);
-      if (w === "") return "";
-      if (w.indexOf("long") === 0) why = w;
-      else if (!why) why = w;
+      if (w === "") return list[i];
+      if (!far && w.indexOf("long") === 0) far = list[i];
     }
-    return why;
+    return far;
   }
 
   // The map picks the target: a tap on a creature opens the sheet on it.
@@ -92,7 +90,7 @@
     A.board.target = {
       from: me.id,
       status: function (c) {
-        var d = distance(me, c), why = reachAny(d);
+        var d = distance(me, c), o = bestReaching(d), why = o ? reachOf(o, d) : "x";
         return { ok: why === "", far: why.indexOf("long") === 0, label: d + " ft" };
       },
       onPick: pickOnMap
@@ -115,14 +113,11 @@
     var me = myCreature();
     if (!c || !me || c.id === me.id) return;
     pick.target = c.id;
-    var d = distance(me, c), list = attacks();
-    var cur = list.filter(function (o) { return o.key === pick.key; })[0];
-    if (!cur || (cur.kind !== "save" && reachOf(cur, d) !== "")) {
-      // the first attack that reaches it, else one at long range
-      var best = list.filter(function (o) { return o.kind !== "save" && reachOf(o, d) === ""; })[0] ||
-        list.filter(function (o) { return o.kind !== "save" && reachOf(o, d).indexOf("long") === 0; })[0];
-      if (best) pick.key = best.key;
-    }
+    var d = distance(me, c);
+    var cur = attacks().filter(function (o) { return o.key === pick.key; })[0];
+    var best = bestReaching(d);
+    // keep the chosen attack when it reaches at normal range
+    if (best && !(cur && reachOf(cur, d) === "")) pick.key = best.key;
     stopTarget();
     render();
   }

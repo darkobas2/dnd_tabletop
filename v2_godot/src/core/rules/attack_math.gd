@@ -572,6 +572,19 @@ static func in_range(o: Dictionary, dist: int) -> Dictionary:
 	return {"ok": false, "long": false, "why": "out of range (%d ft, range %d ft)" % [dist, long]}
 
 
+## The attack of [param opts] that best reaches [param dist] ft: the first at normal range, else the first at long
+## range, else -1.
+static func best_reaching(opts: Array, dist: int) -> int:
+	var far := -1
+	for i in opts.size():
+		var r := in_range(opts[i], dist)
+		if r["ok"] and not r["long"]:
+			return i
+		if r["ok"] and far < 0:
+			far = i
+	return far
+
+
 ## Advantage and Disadvantage on an attack roll: {mode ("adv", "dis", ""), adv: [reasons], dis: [reasons], auto_crit,
 ## blocked (the attacker cannot act)}. [param foes] are the creatures hostile to the attacker (a ranged attack with one
 ## of them within 5 feet has Disadvantage); [param exhaustion] the attacker's character Exhaustion effects.
