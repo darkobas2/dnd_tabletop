@@ -19,7 +19,7 @@ from mathutils import Matrix, Vector
 C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 WALL_H = 1.0
 TORCH_COLOR = (1.0, 0.55, 0.25)
-TORCH_W = 110
+TORCH_W = 150
 FLAME = None
 FLOOR_TINT = {"dirt": (0.5, 0.47, 0.45)}
 FLOOR_SCALE = {"stone": 0.3, "wood": 0.4, "dirt": 0.4}
@@ -51,7 +51,7 @@ def image(path):
     return bpy.data.images.load(path, check_existing=True)
 
 
-def pbr(name, prefix, scale=0.5, tint=None, bump=1.0, grime=False):
+def pbr(name, prefix, scale=0.5, tint=None, bump=1.0, grime=False, under=None):
     """A Poly Haven material on world-space UVs ([scale] repeats per cell)."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -90,15 +90,51 @@ def pbr(name, prefix, scale=0.5, tint=None, bump=1.0, grime=False):
         nt.links.new(diff.outputs["Color"], gm.inputs["Color1"])
         nt.links.new(ramp.outputs["Color"], gm.inputs["Color2"])
         diff = gm
+    col = diff.outputs["Color"]
     if tint:
         mix = nt.nodes.new("ShaderNodeMixRGB")
         mix.blend_type = "MULTIPLY"
         mix.inputs["Fac"].default_value = 1.0
         mix.inputs["Color2"].default_value = (*tint, 1)
-        nt.links.new(diff.outputs["Color"], mix.inputs["Color1"])
-        nt.links.new(mix.outputs["Color"], bsdf.inputs["Base Color"])
-    else:
-        nt.links.new(diff.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(col, mix.inputs["Color1"])
+        col = mix.outputs["Color"]
+    if under:
+        # broken paving: earth showing through in patches, damp moss in others
+        earth = nt.nodes.new("ShaderNodeTexImage")
+        earth.image = image(under + "_diff.jpg")
+        earth.projection = "BOX"
+        nt.links.new(mapping.outputs["Vector"], earth.inputs["Vector"])
+        dark = nt.nodes.new("ShaderNodeMixRGB")
+        dark.blend_type = "MULTIPLY"
+        dark.inputs["Fac"].default_value = 1.0
+        dark.inputs["Color2"].default_value = (0.24, 0.23, 0.22, 1)
+        nt.links.new(earth.outputs["Color"], dark.inputs["Color1"])
+
+        def patches(scale, lo, hi, w):
+            n = nt.nodes.new("ShaderNodeTexNoise")
+            n.noise_dimensions = "4D"
+            n.inputs["Scale"].default_value = scale
+            n.inputs["Detail"].default_value = 10.0
+            n.inputs["Roughness"].default_value = 0.7
+            next(i for i in n.inputs if i.name == "W").default_value = w
+            nt.links.new(coord.outputs["Object"], n.inputs["Vector"])
+            r = nt.nodes.new("ShaderNodeMapRange")
+            r.inputs["From Min"].default_value = lo
+            r.inputs["From Max"].default_value = hi
+            nt.links.new(n.outputs["Fac"], r.inputs["Value"])
+            return r.outputs["Result"]
+
+        m1 = nt.nodes.new("ShaderNodeMixRGB")
+        nt.links.new(patches(0.6, 0.52, 0.6, 1.0), m1.inputs["Fac"])
+        nt.links.new(col, m1.inputs["Color1"])
+        nt.links.new(dark.outputs["Color"], m1.inputs["Color2"])
+        moss = nt.nodes.new("ShaderNodeMixRGB")
+        moss.blend_type = "MULTIPLY"
+        moss.inputs["Color2"].default_value = (0.45, 0.6, 0.35, 1)
+        nt.links.new(patches(0.9, 0.58, 0.68, 7.0), moss.inputs["Fac"])
+        nt.links.new(m1.outputs["Color"], moss.inputs["Color1"])
+        col = moss.outputs["Color"]
+    nt.links.new(col, bsdf.inputs["Base Color"])
     rough = tex("_rough.jpg", False)
     nt.links.new(rough.outputs["Color"], bsdf.inputs["Roughness"])
     nor = tex("_nor_gl.jpg", False)
@@ -230,12 +266,13 @@ def blocks(cells, h, cols, rows):
     return verts, faces
 
 
-def rims(cells, h, width, cols, rows, res=10):
+def rims(cells, h, width, cols, rows, res=10, seed=1):
     """A masonry band along the walls where they meet open floor (a little above the rock), as one welded solid:
     the wall cells' sub-squares ([res] per cell) within [width] of an open cell."""
     solid = set(map(tuple, cells))
     n = max(1, round(width * res))
     band = set()
+    ragged = smooth_noise(np.random.default_rng(seed), rows * res, cols * res, res * 0.4)
     for x, y in solid:
         near = [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
                 if (dx or dy) and 0 <= x + dx < cols and 0 <= y + dy < rows and (x + dx, y + dy) not in solid]
@@ -249,7 +286,7 @@ def rims(cells, h, width, cols, rows, res=10):
                     gy = (oy - y) * res
                     dx = max(gx - i - 1, i - (gx + res), -1) + 1
                     dy = max(gy - j - 1, j - (gy + res), -1) + 1
-                    if max(dx, dy) < n:
+                    if max(dx, dy) < n + (ragged[y * res + j, x * res + i] - 0.5) * res * 0.25:
                         band.add((x * res + i, y * res + j))
                         break
     verts, faces = [], []
@@ -425,6 +462,7 @@ SMALL_LITTER = [("coin", 0.12), ("bottle_B_brown", 0.13), ("bottle_C_green", 0.1
                 ("key", 0.12)]
 RUG_ROLES = {"hall": (0.28, 0.05, 0.04), "barracks": (0.08, 0.12, 0.18), "shrine": (0.22, 0.15, 0.04), "guard": (0.16, 0.08, 0.05)}
 PROTO = {}
+GRIME = False
 
 
 def place(path, x, y, fit, yaw, lift=0.0, wood=None, stone=None, dim=1.0):
@@ -617,6 +655,26 @@ def dress(d, rng, wood, stone):
               0, wood, stone)
         used.add(c)
 
+    # fallen stone at the foot of the walls, damp grime along them
+    rubble = [os.path.join(kit, "rubble_half.glb"), os.path.join(kit, "rubble_large.glb")]
+    grime = blot("wallgrime", (0.02, 0.018, 0.015, 0.55), 1.0, 3.0, 0.25)
+    for c in floor:
+        for sx, sy in sides:
+            if (c[0] + sx, c[1] + sy) not in walls:
+                continue
+            gx, gy = c[0] + 0.5 + sx * 0.38, c[1] + 0.5 + sy * 0.38
+            if GRIME: decal("wallgrime", gx, gy, 1.2 if sy else 0.7, 0.7 if sy else 1.2, 0, grime, 0.002)
+            if rng.random() < 0.3 and c not in near_door:
+                place(rng.choice(rubble), c[0] + 0.5 + sx * 0.33 + rng.uniform(-0.3, 0.3) * (sy != 0),
+                      c[1] + 0.5 + sy * 0.33 + rng.uniform(-0.3, 0.3) * (sx != 0), rng.uniform(0.25, 0.45),
+                      rng.uniform(0, 6.28), 0, wood, stone)
+                if nat:
+                    for _ in range(rng.randint(2, 5)):
+                        place(os.path.join(nat, rng.choice(["stone_smallA", "stone_smallC", "stone_smallE"]) + ".glb"),
+                              c[0] + 0.5 + sx * rng.uniform(0.15, 0.45) + rng.uniform(-0.4, 0.4) * (sy != 0),
+                              c[1] + 0.5 + sy * rng.uniform(0.15, 0.45) + rng.uniform(-0.4, 0.4) * (sx != 0),
+                              rng.uniform(0.06, 0.16), rng.uniform(0, 6.28), 0, None, None, 0.35)
+
     # small things on the floor, anywhere
     for c in rng.sample(floor, min(len(floor), len(floor) // 6)):
         if c in taken:
@@ -633,7 +691,7 @@ def dress(d, rng, wood, stone):
 
     # rugs down the middle of some rooms
     for x0, y0, w, h, role in d.get("rooms", []):
-        if role in RUG_ROLES and w >= 4 and h >= 4 and rng.random() < 0.8:
+        if role == "hall" and w >= 4 and h >= 4 and rng.random() < 0.4:
             long_x = w >= h
             rw, rh = (w - 2.2, min(h - 2.2, 2.2)) if long_x else (min(w - 2.2, 2.2), h - 2.2)
             col = RUG_ROLES[role]
@@ -682,7 +740,8 @@ def main():
             mesh_object("water", v, f, water())
     for kind, cells in ({} if cave else d["floors"]).items():
         v, f = quads(cells, 0.0)
-        mesh_object("floor_" + kind, v, f, pbr("floor_" + kind, tex[kind], FLOOR_SCALE.get(kind, 0.5), FLOOR_TINT.get(kind), 1.0, True))
+        mesh_object("floor_" + kind, v, f, pbr("floor_" + kind, tex[kind], FLOOR_SCALE.get(kind, 0.5), FLOOR_TINT.get(kind), 1.0, True,
+                                                 tex["dirt"] if kind == "stone" else None))
     if cave:
         # open ground sinks under the floor
         v, f = height_grid(soft_mask(d["walls"], cols, rows, d.get("seed", 1)), 10, lambda t: t * (WALL_H + 0.1) - 0.1)
@@ -693,7 +752,7 @@ def main():
         walls = mesh_object("walls", v, f, rock("wall_top"))
         bevelled(walls)
     if not cave:
-        v, f = rims(d["walls"], WALL_H + 0.06, 0.32, cols, rows)
+        v, f = rims(d["walls"], WALL_H + 0.06, 0.32, cols, rows, 16, d.get("seed", 1))
         rim = mesh_object("rims", v, f, pbr("rim", tex["stone"], 0.7, (0.75, 0.75, 0.78), 1.5))
         bevelled(rim, 0.03)
     if d["water"] and not cave:
@@ -742,7 +801,7 @@ def main():
 
     # cool moonlight from above so unlit rooms still read
     sun = bpy.data.lights.new("sun", "SUN")
-    sun.energy = 1.2 if lights else 3.0
+    sun.energy = 0.55 if lights else 2.0
     sun.color = (0.7, 0.8, 1.0)
     sun.angle = math.radians(8)
     so = bpy.data.objects.new("sun", sun)
@@ -750,7 +809,7 @@ def main():
     sc.collection.objects.link(so)
     world = bpy.data.worlds.new("world")
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.05, 0.055, 0.07, 1)
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.025, 0.028, 0.035, 1)
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
     sc.world = world
 
