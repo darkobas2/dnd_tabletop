@@ -21,6 +21,7 @@ _figures/
 _figures_rejected/
 _figures_rigged/
 _depth/
+_render_assets/
 _token_originals/
 _mini3d_preview/
 *.bak-*

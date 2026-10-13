@@ -353,7 +353,7 @@ def textured(m, wood, stone):
     mx, mn = max(r, g, bl), min(r, g, bl)
     sat = (mx - mn) / mx if mx > 0 else 0
     warm = r >= g >= bl and sat > 0.15
-    if mx < 0.02 or (sat > 0.35 and not warm):
+    if mx < 0.02 or (sat > 0.35 and not warm and mx > 0.5):
         TEXTURED[m.name] = m  # metal, cloth, gems: keep
         return m
     prefix = wood if warm else stone
@@ -416,6 +416,9 @@ def height_grid(hf, res, z_of):
     return verts, faces
 
 
+STONE_MAT = {}
+
+
 def import_piece(path, xf, nature, wood=None, stone=None):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
@@ -427,7 +430,13 @@ def import_piece(path, xf, nature, wood=None, stone=None):
             o.parent = holder
         if wood and not nature and o.type == "MESH":
             for slot in o.material_slots:
-                if slot.material:
+                if not slot.material:
+                    continue
+                if "pillar" in os.path.basename(path):
+                    if "m" not in STONE_MAT:
+                        STONE_MAT["m"] = pbr("pillar_stone", stone, 1.2, (0.6, 0.58, 0.56), 1.5)
+                    slot.material = STONE_MAT["m"]
+                else:
                     slot.material = textured(slot.material, wood, stone)
         if nature and o.type == "MESH":
             for slot in o.material_slots:
@@ -441,6 +450,56 @@ def import_piece(path, xf, nature, wood=None, stone=None):
 
 
 # --- dressing: what makes a room look lived in (render only, nothing here blocks the grid) ---------------------
+
+# Poly Haven models (CC0, tools/render/fetch_polyhaven.py) in place of the kit's toy-like pieces
+PH_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "_render_assets", "polyhaven")
+BARRELS = ["wine_barrel_01"]
+CRATES = ["wooden_crate_01", "wooden_crate_02", "folding_wooden_stool"]
+TABLES = ["WoodenTable_01", "small_wooden_table_01"]
+STOOLS = ["wooden_stool_01", "wooden_stool_02", "folding_wooden_stool"]
+CANDLES = ["wooden_candlestick"]
+WEAPONS = ["kite_shield", "ornate_medieval_mace", "ornate_war_hammer", "antique_estoc", "wooden_axe", "ornate_medieval_dagger"]
+ROCKS = ["rock_07", "rock_09", "stone_01", "boulder_01"]
+CROCKERY = ["brass_goblets", "wooden_bowl_01", "ceramic_pot", "wooden_bucket_01", "wooden_bucket_02", "wicker_basket_01"]
+# kit stem prefix -> models (first match)
+SUBST = [
+    ("barrel", BARRELS), ("keg", BARRELS), ("crates", CRATES), ("box", CRATES), ("chest", ["treasure_chest"]),
+    ("table", TABLES), ("chair", ["WoodenChair_01"]), ("stool", STOOLS), ("bed_frame", ["GothicBed_01", "old_bed_frame"]),
+    ("bed_decorated", ["GothicBed_01"]), ("shel", ["wooden_bookshelf_worn", "GothicCabinet_01"]), ("candle", CANDLES),
+    ("sword_shield", WEAPONS), ("rubble", ROCKS),
+    ("coin", CROCKERY), ("bottle", CROCKERY), ("plate", CROCKERY), ("trunk_small", ["treasure_chest"]),
+    ("nature/stone_large", ["boulder_01", "rock_07", "rock_09"]), ("nature/stone_small", ROCKS),
+    ("nature/campfire", ["stone_fire_pit"]), ("nature/log", ["dead_tree_trunk"]), ("nature/stump", ["tree_stump_01"]),
+]
+LIGHTED = set(CANDLES) | {"Lantern_01", "wooden_lantern_01"}
+
+
+PH_TEX = os.path.join(os.path.dirname(PH_DIR), "polyhaven_tex")
+# room role -> Poly Haven floor texture (worn blocks, rough laid stone, cobbles) and repeats per cell
+ROOM_FLOOR = {"crypt": "pavement_01", "storage": "cobblestone_floor_001", "barracks": "cobblestone_floor_001",
+              "": "medieval_blocks_05"}
+FLOOR_TEX_TINT = {"medieval_blocks_05": (0.52, 0.54, 0.6), "pavement_01": (0.7, 0.7, 0.72)}
+FLOOR_TEX_SCALE = {"pavement_01": 0.18, "medieval_blocks_05": 0.32, "cobblestone_floor_001": 0.4}
+
+
+def ph_tex(tid):
+    """The texture prefix when it was fetched, else None."""
+    p = os.path.join(PH_TEX, tid)
+    return p if os.path.exists(p + "_diff.jpg") else None
+
+
+def ph_path(mid):
+    return os.path.join(PH_DIR, mid, mid + ".gltf")
+
+
+def substitute(stem, rng):
+    """A Poly Haven model for a kit stem, or None (the kit piece stays)."""
+    for prefix, models in SUBST:
+        if stem.startswith(prefix):
+            have = [m for m in models if os.path.exists(ph_path(m))]
+            return rng.choice(have) if have else None
+    return None
+
 
 # role -> kit pieces along its walls, [fit (cells)]
 WALL_CLUTTER = {
@@ -462,12 +521,24 @@ SMALL_LITTER = [("coin", 0.12), ("bottle_B_brown", 0.13), ("bottle_C_green", 0.1
                 ("key", 0.12)]
 RUG_ROLES = {"hall": (0.28, 0.05, 0.04), "barracks": (0.08, 0.12, 0.18), "shrine": (0.22, 0.15, 0.04), "guard": (0.16, 0.08, 0.05)}
 PROTO = {}
+LIGHT_AT = []
+RUGS = False
 GRIME = False
 
 
-def place(path, x, y, fit, yaw, lift=0.0, wood=None, stone=None, dim=1.0):
-    """A kit model standing at cell point (x, y), scaled so its footprint fits [fit] cells; linked copies after the
-    first import."""
+def place(path, x, y, fit, yaw, lift=0.0, wood=None, stone=None, dim=1.0, rng=None):
+    """A model standing at cell point (x, y), scaled so its footprint fits [fit] cells; linked copies after the first
+    import. A kit piece with a Poly Haven stand-in becomes that."""
+    if rng is not None and path.endswith(".glb"):
+        base = os.path.basename(path)[:-4]
+        stem = ("nature/" + base) if os.sep + "kenney_nature" + os.sep in path else base
+        mid = substitute(stem, rng)
+        if mid:
+            path = ph_path(mid)
+            wood = None
+            dim = 1.0
+            if mid in LIGHTED:
+                LIGHT_AT.append((x, -y, fit * 1.6))
     if path not in PROTO:
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=path)
@@ -652,7 +723,7 @@ def dress(d, rng, wood, stone):
         off = 0.5 - fit / 2 - 0.04
         place(os.path.join(kit, stem + ".glb"), c[0] + 0.5 + sx * off + rng.uniform(-0.1, 0.1) * (sy != 0),
               c[1] + 0.5 + sy * off + rng.uniform(-0.1, 0.1) * (sx != 0), fit, math.atan2(sx, sy) + rng.uniform(-0.3, 0.3),
-              0, wood, stone)
+              0, wood, stone, 1.0, rng)
         used.add(c)
 
     # fallen stone at the foot of the walls, damp grime along them
@@ -667,31 +738,31 @@ def dress(d, rng, wood, stone):
             if rng.random() < 0.3 and c not in near_door:
                 place(rng.choice(rubble), c[0] + 0.5 + sx * 0.33 + rng.uniform(-0.3, 0.3) * (sy != 0),
                       c[1] + 0.5 + sy * 0.33 + rng.uniform(-0.3, 0.3) * (sx != 0), rng.uniform(0.25, 0.45),
-                      rng.uniform(0, 6.28), 0, wood, stone)
+                      rng.uniform(0, 6.28), 0, wood, stone, 1.0, rng)
                 if nat:
                     for _ in range(rng.randint(2, 5)):
                         place(os.path.join(nat, rng.choice(["stone_smallA", "stone_smallC", "stone_smallE"]) + ".glb"),
                               c[0] + 0.5 + sx * rng.uniform(0.15, 0.45) + rng.uniform(-0.4, 0.4) * (sy != 0),
                               c[1] + 0.5 + sy * rng.uniform(0.15, 0.45) + rng.uniform(-0.4, 0.4) * (sx != 0),
-                              rng.uniform(0.06, 0.16), rng.uniform(0, 6.28), 0, None, None, 0.35)
+                              rng.uniform(0.06, 0.16), rng.uniform(0, 6.28), 0, None, None, 0.35, rng)
 
     # small things on the floor, anywhere
     for c in rng.sample(floor, min(len(floor), len(floor) // 6)):
         if c in taken:
             continue
         stem, fit = rng.choice(SMALL_LITTER)
-        place(os.path.join(kit, stem + ".glb"), c[0] + rng.uniform(0.15, 0.85), c[1] + rng.uniform(0.15, 0.85), fit,
-              rng.uniform(0, 6.28), 0, wood, stone)
+        place(os.path.join(kit, stem + ".glb"), c[0] + rng.uniform(0.15, 0.85), c[1] + rng.uniform(0.15, 0.85), fit * 1.3,
+              rng.uniform(0, 6.28), 0, wood, stone, 1.0, rng)
     if nat:
         for c in rng.sample(floor, min(len(floor), len(floor) // 4)):
             for _ in range(rng.randint(1, 3)):
                 place(os.path.join(nat, rng.choice(["stone_smallA", "stone_smallC", "stone_smallE"]) + ".glb"),
                       c[0] + rng.uniform(0.05, 0.95), c[1] + rng.uniform(0.05, 0.95), rng.uniform(0.05, 0.14),
-                      rng.uniform(0, 6.28), 0, None, None, 0.35)
+                      rng.uniform(0, 6.28), 0, None, None, 0.35, rng)
 
     # rugs down the middle of some rooms
     for x0, y0, w, h, role in d.get("rooms", []):
-        if role == "hall" and w >= 4 and h >= 4 and rng.random() < 0.4:
+        if RUGS and role == "hall" and w >= 4 and h >= 4 and rng.random() < 0.4:
             long_x = w >= h
             rw, rh = (w - 2.2, min(h - 2.2, 2.2)) if long_x else (min(w - 2.2, 2.2), h - 2.2)
             col = RUG_ROLES[role]
@@ -738,7 +809,22 @@ def main():
         if d["water"]:
             v, f = quads([(x, y) for x in range(cols) for y in range(rows)], -0.05)
             mesh_object("water", v, f, water())
-    for kind, cells in ({} if cave else d["floors"]).items():
+    floors = dict(d["floors"])
+    if not cave and ph_tex("medieval_blocks_05") and "stone" in floors:
+        role_at = {}
+        for x0, y0, w, h, role in d.get("rooms", []):
+            for x in range(x0, x0 + w):
+                for y in range(y0, y0 + h):
+                    role_at[(x, y)] = role
+        by_tex = {}
+        for c in floors.pop("stone"):
+            tid = ROOM_FLOOR.get(role_at.get(tuple(c), ""), ROOM_FLOOR[""])
+            by_tex.setdefault(tid, []).append(c)
+        for tid, cells in by_tex.items():
+            v, f = quads(cells, 0.0)
+            mesh_object("floor_" + tid, v, f, pbr("floor_" + tid, ph_tex(tid), FLOOR_TEX_SCALE[tid], FLOOR_TEX_TINT.get(tid, (0.8, 0.78, 0.75)), 1.3,
+                                                   True, tex["dirt"]))
+    for kind, cells in ({} if cave else floors).items():
         v, f = quads(cells, 0.0)
         mesh_object("floor_" + kind, v, f, pbr("floor_" + kind, tex[kind], FLOOR_SCALE.get(kind, 0.5), FLOOR_TINT.get(kind), 1.0, True,
                                                  tex["dirt"] if kind == "stone" else None))
@@ -753,7 +839,8 @@ def main():
         bevelled(walls)
     if not cave:
         v, f = rims(d["walls"], WALL_H + 0.06, 0.32, cols, rows, 16, d.get("seed", 1))
-        rim = mesh_object("rims", v, f, pbr("rim", tex["stone"], 0.7, (0.75, 0.75, 0.78), 1.5))
+        rim_tex = ph_tex("medieval_blocks_05") or tex["stone"]
+        rim = mesh_object("rims", v, f, pbr("rim", rim_tex, 0.7, (0.6, 0.6, 0.62), 1.5))
         bevelled(rim, 0.03)
     if d["water"] and not cave:
         v, f = quads(d["water"], 0.03)
@@ -761,8 +848,16 @@ def main():
     if d["pits"]:
         v, f = quads(d["pits"], 0.02)
         mesh_object("pits", v, f, flat("pits", (0.01, 0.01, 0.01, 1)))
+    prng = random.Random(d.get("seed", 1) + 99)
     for p in d["pieces"]:
-        import_piece(p["glb"], p["xf"], p.get("nature", False), tex["wood"], tex["stone"])
+        mid = substitute(p.get("stem", ""), prng)
+        if mid:
+            fit = p["fit"]
+            place(ph_path(mid), p["at"][0], p["at"][2], max(fit[0], fit[2]) * 0.95, math.radians(p["yaw"]))
+            if mid in LIGHTED:
+                LIGHT_AT.append((p["at"][0], -p["at"][2], 0.5))
+        else:
+            import_piece(p["glb"], p["xf"], p.get("nature", False), tex["wood"], tex["stone"])
     door_mat = pbr("door", tex["wood"], 1.5, (0.75, 0.55, 0.4), 1.0)
     for x, z, yaw in d.get("doors", []):
         door(x, z, yaw, door_mat, pbr("door_frame", tex["stone"], 1.0, (0.7, 0.7, 0.72)))
@@ -798,6 +893,15 @@ def main():
         flame = bpy.context.active_object
         flame.data.materials.append(FLAME)
         flame.visible_shadow = False
+
+    for x, y, z in LIGHT_AT:
+        ld = bpy.data.lights.new("candle", "POINT")
+        ld.color = (1.0, 0.6, 0.3)
+        ld.energy = 12
+        ld.shadow_soft_size = 0.05
+        ob = bpy.data.objects.new("candle", ld)
+        ob.location = (x, y, z + 0.1)
+        sc.collection.objects.link(ob)
 
     # cool moonlight from above so unlit rooms still read
     sun = bpy.data.lights.new("sun", "SUN")

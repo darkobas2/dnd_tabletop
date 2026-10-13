@@ -63,8 +63,11 @@ func _initialize() -> void:
 			# load_piece moved the parts to stand centred on the origin: the same shift for Blender's import
 			var shift := (piece["parts"][0][1] as Transform3D) * _node_xf(KitDressing3D.piece_path(stem)).affine_inverse()
 			var xf := KitDressing3D.placement_transform(p, piece["size"]) * shift
+			var at: Vector3 = p["pos"]
+			var fit: Vector3 = p.get("fit", Vector3.ONE)
 			(data["pieces"] as Array).append({"glb": ProjectSettings.globalize_path(KitDressing3D.piece_path(stem)),
-				"xf": _xf(xf), "nature": stem.begins_with(KitLayout.NATURE)})
+				"xf": _xf(xf), "nature": stem.begins_with(KitLayout.NATURE), "stem": stem, "at": [at.x, at.y, at.z],
+				"yaw": float(p.get("yaw", 0.0)), "fit": [fit.x, fit.y, fit.z]})
 	# small stones the renderer scatters over the floors (each stands on y = 0 at about 1 unit across)
 	data["debris"] = ["stone_smallA", "stone_smallC", "stone_smallE"].map(func(st: String) -> String:
 		return ProjectSettings.globalize_path(KitDressing3D.piece_path(KitLayout.NATURE + st)))
