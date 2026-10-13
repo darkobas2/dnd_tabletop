@@ -7,6 +7,8 @@ extends ConfirmationDialog
 ## applied through EncounterState.damage with one log line. A save action (a breath weapon, Sacred Flame) rolls each
 ## chosen creature's save instead, half or nothing on a success. Apply rolls first when nothing was rolled yet.
 
+## [param attacker] attacked with [param option] (a weapon not in hand is drawn).
+signal attacked(attacker: CreatureState, option: Dictionary)
 signal resolved(summary: String)
 signal message(text: String, kind: StringName)
 
@@ -262,9 +264,11 @@ func _apply_attacks(o: Dictionary) -> String:
 		parts.append(AttackMath.result_text(o, t.name, roll_r, r["dmg"], int(r["after"]["total"]) if roll_r["hit"] else -1))
 	var total := int(total_spin.value)
 	var summary := "%s: %s" % [attacker.name, "; ".join(parts)]
-	encounter.log_event("attack", summary, {"id": attacker.id, "target": t.id, "attack": o["name"], "damage": total})
+	encounter.log_event("attack", summary, {"id": attacker.id, "target": t.id, "attack": o["name"], "damage": total,
+		"missile": AttackMath.missile(o)})
 	if total > 0:
 		encounter.damage(t.id, total, any_crit)
+	attacked.emit(attacker, o)
 	return summary
 
 

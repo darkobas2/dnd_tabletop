@@ -48,6 +48,28 @@ const FURNITURE_WORDS := [
 const FURNITURE_MIX: PackedStringArray = ["barrel_large", "crates_stacked", "table_medium", "keg", "barrel_small_stack",
 	"table_medium_broken"]
 const RUBBLE_MIX: PackedStringArray = ["rubble_half", "rubble_large"]
+## Kenney Nature Kit pieces (data/kits/kenney_nature, CC0) for caves and open ground: "nature/<stem>".
+const NATURE := "nature/"
+const ROCK_MIX: PackedStringArray = ["stone_largeA", "stone_largeB", "stone_largeC", "stone_largeD", "stone_smallA",
+	"stone_smallC", "stone_smallE"]
+const SPIRE_MIX: PackedStringArray = ["stone_tallA", "stone_tallC", "stone_tallF", "stone_tallH"]
+## Note words -> the nature piece outdoors (before FURNITURE_WORDS); rubble words "" keep the dungeon's rubble.
+const OUTDOOR_WORDS := [
+	[["tent", "camp"], "tent_detailedClosed"],
+	[["bedroll"], "bed_floor"],
+	[["stump"], "stump_round"],
+	[["log", "timber", "driftwood", "oar", "ladder", "wood"], "log_large"],
+	[["fence", "hitching"], "fence_simple"],
+	[["bush", "shrub", "thicket", "hedge"], "plant_bushLarge"],
+	[["sign"], "sign"],
+	[["pot", "urn", "planter"], "pot_large"],
+	[["plinth", "block"], "statue_block"],
+	[["obelisk", "standing stone", "monolith"], "statue_obelisk"],
+	[["mushroom", "fung"], "mushroom_redGroup"],
+	[["flower"], "flower_redA"],
+	[["ice", "spike", "crystal", "stalag"], "SPIRE"],
+	[["bone", "corpse", "shield", "wreck", "hull", "mast"], ""],
+]
 
 
 ## [param walls]: Vector2i -> true; [param features]: [{kind, cells, note}]; [param dims]: the grid;
@@ -65,7 +87,7 @@ static func plan(walls: Dictionary, features: Array, dims: Vector2i, setting: St
 		_walls(walls, dims, doors, out)
 	for f: Dictionary in features:
 		if built or str(f.get("kind", "")) != "door":
-			_feature(f, walls, out)
+			_feature(f, walls, out, setting)
 	return out
 
 
@@ -103,7 +125,7 @@ static func _walls(walls: Dictionary, dims: Vector2i, doors: Dictionary, out: Ar
 						"fit": Vector3(WALL_THICK, WALL_HEIGHT, WALL_THICK), "stretch": true})
 
 
-static func _feature(f: Dictionary, walls: Dictionary, out: Array[Dictionary]) -> void:
+static func _feature(f: Dictionary, walls: Dictionary, out: Array[Dictionary], setting: String = "dungeon") -> void:
 	var kind := str(f.get("kind", ""))
 	var note := str(f.get("note", "")).to_lower()
 	for c: Vector2i in f.get("cells", []):
@@ -111,6 +133,8 @@ static func _feature(f: Dictionary, walls: Dictionary, out: Array[Dictionary]) -
 			continue
 		var centre := Vector3(c.x + 0.5, 0.0, c.y + 0.5)
 		var h := _hash(c, Vector2i(kind.length(), 7))
+		if setting != "dungeon" and _wild(kind, note, setting, centre, h, out):
+			continue
 		match kind:
 			"door":
 				var along_x := walls.has(c + Vector2i(1, 0)) or walls.has(c + Vector2i(-1, 0))
@@ -135,6 +159,75 @@ static func _feature(f: Dictionary, walls: Dictionary, out: Array[Dictionary]) -
 					"fit": Vector3(1.0, 0.06, 1.0), "stretch": true})
 			"water", "pit":
 				out.append({"tint": kind, "cell": c})
+
+
+## A cave's or open map's rocks, spires, camp fires, tents, logs...: true when [param kind] / [param note] took a nature
+## piece.
+static func _wild(kind: String, note: String, setting: String, centre: Vector3, h: int, out: Array[Dictionary]) -> bool:
+	var yaw := float(h % 360)
+	var word := outdoor_piece(note)
+	if word == "" and _matches_keep(note):
+		return false
+	match kind:
+		"rubble":
+			if word == "SPIRE" or (word == "" and setting == "cave" and h % 3 == 0):
+				out.append({"piece": NATURE + SPIRE_MIX[h % SPIRE_MIX.size()], "pos": centre, "yaw": yaw,
+					"fit": Vector3(0.7, 0.9, 0.7), "stretch": false})
+			elif word != "" and word != "SPIRE":
+				out.append({"piece": NATURE + word, "pos": centre, "yaw": yaw, "fit": Vector3(0.9, 0.5, 0.9), "stretch": false})
+			else:
+				out.append({"piece": NATURE + ROCK_MIX[h % ROCK_MIX.size()], "pos": centre, "yaw": yaw,
+					"fit": Vector3(0.9, 0.55, 0.9), "stretch": false})
+			return true
+		"pillar":
+			if setting == "cave" or word == "SPIRE":
+				out.append({"piece": NATURE + SPIRE_MIX[h % SPIRE_MIX.size()], "pos": centre, "yaw": yaw,
+					"fit": Vector3(0.75, 1.2, 0.75), "stretch": false})
+			elif word in ["fence_simple", "statue_block", "statue_obelisk"]:
+				out.append({"piece": NATURE + word, "pos": centre, "yaw": float(h % 4) * 90.0, "fit": Vector3(0.8, 0.9, 0.8),
+					"stretch": false})
+			else:
+				out.append({"piece": NATURE + ("statue_columnDamaged" if h % 3 == 0 else "statue_column"), "pos": centre,
+					"yaw": float(h % 4) * 90.0, "fit": Vector3(0.6, 1.2, 0.6), "stretch": false})
+			return true
+		"fire":
+			if setting != "outdoor":
+				return false
+			out.append({"piece": NATURE + ("campfire_logs" if h % 2 == 0 else "campfire_stones"), "pos": centre, "yaw": yaw,
+				"fit": Vector3(0.75, 0.35, 0.75), "stretch": false})
+			out.append({"light": centre + Vector3(0, 0.7, 0)})
+			return true
+		"furniture":
+			if word == "" or word == "SPIRE" or setting != "outdoor":
+				return false
+			out.append({"piece": NATURE + word, "pos": centre, "yaw": float(h % 4) * 90.0, "fit": Vector3(0.9, 0.8, 0.9),
+				"stretch": false})
+			return true
+		"bridge":
+			if setting != "outdoor":
+				return false
+			out.append({"piece": NATURE + "bridge_wood", "pos": centre, "yaw": 0.0, "fit": Vector3(1.0, 0.3, 1.0), "stretch": true})
+			return true
+	return false
+
+
+## The nature piece a note names outdoors ("SPIRE": a rock spire), "" when none.
+static func outdoor_piece(note: String) -> String:
+	for row: Array in OUTDOOR_WORDS:
+		for w: String in row[0]:
+			if note.contains(w) and str(row[1]) != "":
+				return str(row[1])
+	return ""
+
+
+## Bones, wrecks and corpses keep the dungeon's rubble.
+static func _matches_keep(note: String) -> bool:
+	for row: Array in OUTDOOR_WORDS:
+		if str(row[1]) == "":
+			for w: String in row[0]:
+				if note.contains(w):
+					return true
+	return false
 
 
 ## Stairs climb toward the wall beside them (any side when free).

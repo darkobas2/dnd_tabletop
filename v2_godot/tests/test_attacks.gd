@@ -179,6 +179,12 @@ func _test_wielding() -> void:
 	var nick: Dictionary = AttackMath.character_attacks(r24).filter(func(o: Dictionary) -> bool:
 		return str(o["key"]).ends_with(":offhand"))[0]
 	check_eq(nick["note"], "Nick: part of the Attack action", "2024 dagger: Nick")
+	check_eq(AttackMath.drawn_for(fighter, bow), {"main": "w:light-crossbow:0", "off": ""}, "the crossbow is drawn into the hands")
+	check(AttackMath.drawn_for(fighter, opts[0]).is_empty(), "a weapon in hand stays")
+	var fresh := CharacterModel.new(Rules.char_rec("srd-5.1", [["fighter", 1]], {"STR": 16}, {"equipment": "longsword, shield, javelin"}), db14)
+	check_eq(AttackMath.drawn_for(fresh, jav), {"main": "w:javelin:0", "off": "shield"}, "a javelin drawn keeps the shield")
+	check_eq(AttackMath.wield(rm, AttackMath.wielding(rm), "main", "w:shortbow:0"), {"main": "w:shortbow:0", "off": ""},
+		"a two-handed bow in the main hand empties the off hand")
 
 
 func _test_cantrips() -> void:

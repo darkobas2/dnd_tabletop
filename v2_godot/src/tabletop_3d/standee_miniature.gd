@@ -316,6 +316,11 @@ func hp_ratio() -> float:
 	return clampf(float(creature.hp) / maxf(float(creature.hp_max), 1.0), 0.0, 1.0)
 
 
+## How tall the figure stands (to its name plate).
+func top_height() -> float:
+	return maxf(0.3, _ui_pivot.position.y - 0.16) if _ui_pivot != null else 0.8
+
+
 func badge_count() -> int:
 	return _badges.get_child_count()
 

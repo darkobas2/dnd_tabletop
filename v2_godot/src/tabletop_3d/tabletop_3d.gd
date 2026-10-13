@@ -253,7 +253,8 @@ func _bind_encounter() -> void:
 	_link(encounter.log_added, _on_log_added)
 
 
-## An attack: the attacker turns to its target and lunges, the target is rocked a moment later.
+## An attack: the attacker turns to its target and lunges (an arrow or a spell bolt flies), the target is rocked when it
+## lands.
 func _on_log_added(entry: Dictionary) -> void:
 	if str(entry.get("type", "")) != "attack" or typeof(entry.get("data")) != TYPE_DICTIONARY:
 		return
@@ -265,7 +266,12 @@ func _on_log_added(entry: Dictionary) -> void:
 	var d := b.cell_center() - a.cell_center()
 	encounter.set_facing(a.creature.id, CreatureState.facing_toward(Vector2(d.x, d.z)))
 	a.play_attack(b.cell_center())
-	get_tree().create_timer(0.18).timeout.connect(func() -> void:
+	var flight := 0.0
+	var kind := str(data.get("missile", ""))
+	if kind != "" and TokenDisplay.animated():
+		flight = Missile3D.launch(self, kind, a.global_position + Vector3(0, a.top_height() * 0.6, 0),
+			b.global_position + Vector3(0, b.top_height() * 0.5, 0))
+	get_tree().create_timer(0.18 + flight).timeout.connect(func() -> void:
 		if is_instance_valid(b) and is_instance_valid(a):
 			b.play_struck(a.cell_center()))
 

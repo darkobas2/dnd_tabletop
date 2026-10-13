@@ -151,6 +151,33 @@ func _test_void() -> void:
 	w.set_editing(true)
 	check(hidden and w._blocks.visible, "outdoors the wall cells stand up only while the walls are edited")
 	w.free()
+	var wild := [{"kind": "rubble", "cells": [Vector2i(1, 1)], "note": "mossy boulders"},
+		{"kind": "rubble", "cells": [Vector2i(1, 4)], "note": "bones pile"},
+		{"kind": "fire", "cells": [Vector2i(2, 5)], "note": "camp fire"},
+		{"kind": "furniture", "cells": [Vector2i(5, 5)], "note": "camp tents with supplies"},
+		{"kind": "pillar", "cells": [Vector2i(6, 1)], "note": ""}]
+	var outdoor := KitLayout.plan({}, wild, dims, "outdoor")
+	var names := outdoor.filter(func(p: Dictionary) -> bool: return p.has("piece")).map(func(p: Dictionary) -> String: return p["piece"])
+	check(str(names[0]).begins_with("nature/stone_") and str(names[1]).begins_with("rubble_") and str(names[2]).begins_with("nature/campfire")
+		and names[3] == "nature/tent_detailedClosed" and str(names[4]).begins_with("nature/statue_column"),
+		"outdoors: boulders, bones stay rubble, a camp fire, a tent, a column: %s" % [names])
+	check(outdoor.any(func(p: Dictionary) -> bool: return p.has("light")), "the camp fire lights")
+	var cave := KitLayout.plan({}, [{"kind": "pillar", "cells": [Vector2i(3, 3)], "note": "stalagmite"},
+		{"kind": "furniture", "cells": [Vector2i(5, 5)], "note": "a crate"}], dims, "cave")
+	check(str(cave[0]["piece"]).begins_with("nature/stone_tall") and cave[1]["piece"] == "crates_stacked",
+		"a cave's pillar is a rock spire, its crates stay")
+	var stems := {}
+	for row: Array in KitLayout.OUTDOOR_WORDS:
+		if str(row[1]) not in ["", "SPIRE"]:
+			stems[row[1]] = true
+	for st: String in Array(KitLayout.ROCK_MIX) + Array(KitLayout.SPIRE_MIX) + ["campfire_logs", "campfire_stones", "statue_column",
+			"statue_columnDamaged", "bridge_wood"]:
+		stems[st] = true
+	var missing := stems.keys().filter(func(st: String) -> bool:
+		return not FileAccess.file_exists(KitDressing3D.piece_path(KitLayout.NATURE + st)))
+	check(missing.is_empty(), "every nature piece is in data/kits/kenney_nature %s" % [missing])
+	var rock := KitDressing3D.load_piece(KitDressing3D.piece_path("nature/stone_largeA"))
+	check(not rock.is_empty(), "a nature piece loads")
 	check(KitLayout.furniture_piece("a tall bookshelf", 0) == "shelves" and KitLayout.furniture_piece("a statue of the god", 0) == "pillar_decorated",
 		"shelves and statues have their pieces")
 

@@ -50,7 +50,7 @@ const PING_RATE := [1.0, 3.0]
 const WHISPER_RATE := [10.0 / 60.0, 5.0]
 const UPLOAD_RATE := [20.0, 40.0]
 const SEAT_ACTIONS: PackedStringArray = ["move", "roll", "hp", "condition", "resource", "sheet", "end_turn", "cancel", "ping",
-	"whisper", "upload", "portrait", "portrait_answer", "cast", "prepare", "levelup", "levelup_plan", "table_pick", "attack"]
+	"whisper", "upload", "portrait", "portrait_answer", "cast", "prepare", "levelup", "levelup_plan", "table_pick", "attack", "wield"]
 
 var server: PlayerHttpServer
 var seats: SeatRegistry

@@ -274,6 +274,58 @@ static func wielding(model: CharacterModel) -> Dictionary:
 	return {"main": main, "off": off}
 
 
+## [param hold] with [param key] put in [param hand] ("main" or "off"): a weapon in the off hand empties a two-handed
+## main hand, a two-handed weapon in the main hand empties the off hand.
+static func wield(model: CharacterModel, hold: Dictionary, hand: String, key: String) -> Dictionary:
+	var out := {"main": str(hold.get("main", "")), "off": str(hold.get("off", ""))}
+	if not hand in ["main", "off"]:
+		return out
+	out[hand] = key
+	if hand == "off" and key != "" and two_handed(model, out["main"]):
+		out["main"] = ""
+	if hand == "main" and two_handed(model, key):
+		out["off"] = ""
+	return out
+
+
+static func two_handed(model: CharacterModel, key: String) -> bool:
+	var p := key.split(":")
+	return p.size() > 1 and "two-handed" in (model.db.weapon(p[1]).get("properties", []) as Array)
+
+
+## What the character holds after attacking with [param o], a weapon not in hand: drawn into the main hand (a two-handed
+## grip empties the off hand). {} when nothing changes.
+static func drawn_for(model: CharacterModel, o: Dictionary) -> Dictionary:
+	if str(o.get("hand", "")) != "" or str(o.get("weapon", "")) == "":
+		return {}
+	var k := str(o["key"])
+	var key := ":".join(k.split(":").slice(0, 3)) if k.begins_with("w:") else ""
+	if key == "":
+		return {}
+	var hold := wield(model, wielding(model), "main", key)
+	if k.ends_with(":2h"):
+		hold["off"] = ""
+	if str(hold["off"]) == key:
+		hold["off"] = ""
+	return hold
+
+
+## Records the weapon [param o] drew into the character's hands (DM or phone attack); true when it changed.
+static func draw_weapon(sync: CharacterSync, cid: String, o: Dictionary) -> bool:
+	var rec := sync.record(cid) if sync != null and cid != "" else {}
+	if rec.is_empty():
+		return false
+	var model := CharacterModel.new(rec)
+	var hold := drawn_for(model, o)
+	if hold.is_empty():
+		return false
+	return sync.edit(cid, func(r: Dictionary) -> Dictionary:
+			var out := r.duplicate(true)
+			out["wielding"] = hold
+			return out,
+		"%s draws the %s" % [str(rec.get("name", "")), str(o.get("name", ""))]) == OK
+
+
 ## The bonus-action attack with the off-hand light weapon while the main hand holds another light melee weapon: no
 ## ability modifier to the damage (unless negative) without the Two-Weapon Fighting style.
 static func off_hand_attack(model: CharacterModel, hold: Dictionary) -> Dictionary:
@@ -570,6 +622,14 @@ static func in_range(o: Dictionary, dist: int) -> Dictionary:
 	if dist <= long:
 		return {"ok": true, "long": true, "why": "long range (%d ft)" % dist}
 	return {"ok": false, "long": false, "why": "out of range (%d ft, range %d ft)" % [dist, long]}
+
+
+## What flies from attacker to target on the 3D table: "bolt" (a spell), "arrow" (any other ranged attack), "" (melee).
+static func missile(o: Dictionary) -> String:
+	if str(o.get("kind", "")) != "ranged" and not str(o.get("key", "")).ends_with(":thrown"):
+		return ""
+	var text := str(o.get("text", "")).to_lower()
+	return "bolt" if str(o.get("source", "")) == "cantrip" or text.contains("spell attack") else "arrow"
 
 
 ## The attack of [param opts] that best reaches [param dist] ft: the first at normal range, else the first at long

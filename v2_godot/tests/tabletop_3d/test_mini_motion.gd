@@ -13,6 +13,7 @@ func _run() -> void:
 	await _test_motion()
 	await _test_rigged()
 	await _test_downed()
+	await _test_missile()
 	reset_sandbox()
 	finish()
 
@@ -177,5 +178,29 @@ func _test_downed() -> void:
 	await _wait(0.6)
 	check(p.assigned_animation == "death" and p.current_animation_position > 0.55, "dying falls the rest of the way")
 	check(ConditionCatalog.death_save_badges(c).is_empty(), "no death saves on the dead")
+	holder.queue_free()
+	await process_frame
+
+
+func _test_missile() -> void:
+	section("arrows and spell bolts")
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var t := Missile3D.launch(holder, "arrow", Vector3(0, 0.5, 0), Vector3(4, 0.5, 0))
+	var m := holder.get_node_or_null(^"Missile") as Node3D
+	check(m != null and t > 0.1 and t <= Missile3D.MAX_TIME, "an arrow flies (%.2f s)" % t)
+	var high := 0.0
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(m) and Time.get_ticks_msec() - t0 < 1000:
+		high = maxf(high, m.position.y)
+		await process_frame
+	check(high > 0.55, "on an arc (%.2f)" % high)
+	check(not is_instance_valid(m), "and is gone when it lands")
+	Missile3D.launch(holder, "bolt", Vector3.ZERO, Vector3(2, 0, 0))
+	check(holder.get_node(^"Missile").find_children("*", "OmniLight3D", true, false).size() == 1, "a spell bolt glows")
+	check_eq([AttackMath.missile({"kind": "ranged", "source": "weapon"}), AttackMath.missile({"kind": "ranged", "source": "cantrip"}),
+		AttackMath.missile({"kind": "melee"}), AttackMath.missile({"kind": "ranged", "source": "monster", "text": "Ranged Spell Attack: +5"})],
+		["arrow", "bolt", "", "bolt"], "what flies for which attack")
+	await _wait(0.7)
 	holder.queue_free()
 	await process_frame

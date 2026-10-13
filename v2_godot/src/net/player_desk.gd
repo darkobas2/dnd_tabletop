@@ -205,9 +205,11 @@ func attack(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	var c: CreatureState = ctx["creature"]
 	var src := "player:%s" % seat["id"]
 	enc.log_event("attack", "%s: %s%s" % [ctx["name"], a["text"], " (%s)" % ", ".join(a["warnings"]) if not (a["warnings"] as PackedStringArray).is_empty() else ""],
-		{"id": c.id, "target": a["target"], "attack": a["name"], "damage": a["damage"], "source": src, "manual": a["manual"]})
+		{"id": c.id, "target": a["target"], "attack": a["name"], "damage": a["damage"], "source": src, "manual": a["manual"],
+			"missile": a["missile"]})
 	event_out.emit("attack", {"by": {"seat": seat["id"], "name": ctx["name"]}, "text": "%s — %s" % [ctx["name"], a["public"]],
 		"hit": a["hit"], "crit": a["crit"], "target": a["target"], "damage": a["damage"]}, "", true)
+	PlayerAttacks.draw(ctx, str(a["key"]))
 	var out := {"ok": true, "hit": a["hit"], "crit": a["crit"], "text": a["public"]}
 	if not a["hit"] or int(a["damage"]) <= 0:
 		return out

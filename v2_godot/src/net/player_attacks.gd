@@ -52,7 +52,7 @@ static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 	var real_d20: Variant = PlayerActions._int_in(msg.get("d20"), 1, 20)
 	var real_dmg: Variant = PlayerActions._int_in(msg.get("damage"), 0, MAX_DAMAGE)
 	var a := {"ok": true, "t": "attack", "target": target.id, "target_name": target.name, "key": key, "name": o["name"],
-		"kind": o["kind"], "warnings": warnings, "manual": real_d20 != null}
+		"kind": o["kind"], "warnings": warnings, "manual": real_d20 != null, "missile": AttackMath.missile(o)}
 	if str(o["kind"]) == "save":
 		return _save_attack(a, o, target, rng, real_dmg)
 	var exh := model.exhaustion_effects()
@@ -166,6 +166,17 @@ static func apply(ctx: Dictionary, a: Dictionary) -> Dictionary:
 		"undo": {"kind": "table", "creature": t.id, "before": before, "after": PlayerEdits._fields(t, PlayerEdits.HP_FIELDS)}}
 
 
+## A weapon not in hand is drawn with the attack.
+static func draw(ctx: Dictionary, key: String) -> void:
+	var rec: Dictionary = ctx.get("rec", {})
+	if rec.is_empty():
+		return
+	for o in AttackMath.character_attacks(CharacterModel.new(rec)):
+		if str(o["key"]) == key:
+			AttackMath.draw_weapon(ctx.get("sync"), str(ctx.get("cid", "")), o)
+			return
+
+
 static func describe(a: Dictionary) -> String:
 	return "%d %s damage to %s (%s)" % [int(a.get("damage", 0)), "/".join(a.get("types", PackedStringArray())),
 		a.get("target_name", ""), a.get("name", "")]
@@ -180,3 +191,50 @@ static func sheet_part(model: CharacterModel) -> Array:
 			"save": str((o.get("save", {}) as Dictionary).get("ability", "")), "mastery": str(o.get("mastery", "")),
 			"hand": str(o.get("hand", ""))})
 	return out
+
+
+## What the character holds and can take in hand: {main, off, weapons: [{key, name, two_handed}], shield (one is listed)}.
+static func hands_part(model: CharacterModel) -> Dictionary:
+	var hold := AttackMath.wielding(model)
+	var weapons: Array = []
+	var seen := {}
+	for w in AttackMath.weapons_of(model):
+		var k := AttackMath.weapon_key(w)
+		if seen.has(k):
+			continue
+		seen[k] = true
+		var nm := str(model.db.weapon(str(w["id"])).get("name", w.get("name", w["id"])))
+		var bonus := Coerce.to_int(w.get("bonus"), 0)
+		weapons.append({"key": k, "name": nm + (" %+d" % bonus if bonus != 0 else ""), "two_handed": AttackMath.two_handed(model, k)})
+	return {"main": hold["main"], "off": hold["off"], "weapons": weapons,
+		"shield": AttackMath.shield_listed(model) or hold["off"] == "shield"}
+
+
+## A phone puts [param msg].key ("" empties it, "shield" in the off hand) in [param msg].hand: {ok, t: "wield", patch,
+## before, noop}.
+static func check_wield(ctx: Dictionary, msg: Dictionary) -> Dictionary:
+	var rec: Dictionary = ctx.get("rec", {})
+	if rec.is_empty():
+		return PlayerActions.refuse("no_sheet")
+	var hand := PlayerActions.text_of(msg.get("hand"))
+	var key := PlayerActions.text_of(msg.get("key"))
+	var model := CharacterModel.new(rec)
+	var hands := hands_part(model)
+	var ok := key == "" or (key == "shield" and hand == "off" and bool(hands["shield"]))
+	for w: Dictionary in hands["weapons"]:
+		ok = ok or str(w["key"]) == key
+	if not hand in ["main", "off"] or not ok:
+		return PlayerActions.refuse("bad_request")
+	var now := AttackMath.wielding(model)
+	var hold := AttackMath.wield(model, now, hand, key)
+	return {"ok": true, "t": "wield", "hand": hand, "name": hand_name(model, key), "patch": {"wielding": hold},
+		"before": {"wielding": now}, "noop": hold == now}
+
+
+static func hand_name(model: CharacterModel, key: String) -> String:
+	if key == "shield":
+		return "the shield"
+	for w: Dictionary in hands_part(model)["weapons"]:
+		if str(w["key"]) == key:
+			return "the " + str(w["name"])
+	return ""

@@ -371,6 +371,8 @@ func open_attack(attacker_id: String, target_id: String = "") -> AttackDialog:
 	d.open_for(enc, who, target_id, Session.spells.table_ruleset(), creature_record)
 	d.message.connect(show_toast)
 	d.resolved.connect(func(summary: String) -> void: show_toast(summary, &"success"))
+	d.attacked.connect(func(c: CreatureState, o: Dictionary) -> void:
+		AttackMath.draw_weapon(Session.characters, Session.characters.character_of(c.id), o))
 	_show_dialog(d)
 	return d
 

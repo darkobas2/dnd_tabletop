@@ -25,6 +25,28 @@
     });
   }
 
+  // ✋ main hand / 🤚 off hand: what the character holds (the weapons in hand come first in ⚔ Attack).
+  function handsCard(c, h) {
+    var can = allowed("notes");
+    [["main", "✋ Main hand"], ["off", "🤚 Off hand"]].forEach(function (hd) {
+      var row = add(c, el("div", "row"));
+      add(row, el("span", "lbl", hd[1]));
+      var sel = add(row, el("select", "grow"));
+      var opts = [["", "— empty"]];
+      h.weapons.forEach(function (w) { opts.push([w.key, w.name + (w.two_handed ? " (two-handed)" : "")]); });
+      if (hd[0] === "off" && h.shield) opts.push(["shield", "Shield"]);
+      opts.forEach(function (o) {
+        var op = add(sel, el("option", null, o[1]));
+        op.value = o[0];
+        if (o[0] === h[hd[0]]) op.selected = true;
+      });
+      sel.disabled = !can;
+      sel.onchange = function () {
+        A.act({ t: "wield", hand: hd[0], key: sel.value });
+      };
+    });
+  }
+
   A.renderSheet = function () {
     var root = A.$("sheet");
     var pane = A.$("pane-sheet");
@@ -41,6 +63,7 @@
     var right = add(cols, el("div"));
     abilities(left, sh);
     skills(right, sh);
+    if (sh.hands && (sh.hands.weapons.length || sh.hands.shield)) handsCard(card(root, "In hand"), sh.hands);
     if ((sh.attacks || []).length) attacksCard(card(root, "Attacks"), sh);
     if ((sh.casting || []).length || (sh.spells || []).length) spells(card(root, "Spellcasting"), sh);
     if ((sh.hit_dice || []).length || (sh.resources || []).length) uses(card(root, "Hit Point Dice and resources"), sh);

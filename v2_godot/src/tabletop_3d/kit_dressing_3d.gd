@@ -1,11 +1,12 @@
 class_name KitDressing3D
 extends Node3D
 
-## A KitLayout plan drawn with the KayKit dungeon pieces (data/kits/kaykit_dungeon, CC0): one MultiMesh per piece
-## mesh, warm flickering lights at the torches and fires, tinted water and pit cells. The pieces load on a worker
-## the first time a plan needs them and stay cached.
+## A KitLayout plan drawn with the KayKit dungeon pieces (data/kits/kaykit_dungeon, CC0) and Kenney nature pieces
+## (data/kits/kenney_nature, CC0): one MultiMesh per piece mesh, warm flickering lights at the torches and fires, tinted
+## water and pit cells. The pieces load on a worker the first time a plan needs them and stay cached.
 
 const KIT_DIR := "res://data/kits/kaykit_dungeon"
+const NATURE_DIR := "res://data/kits/kenney_nature"
 const LIGHT_COLOR := Color(1.0, 0.62, 0.32)
 const WATER_COLOR := Color(0.12, 0.32, 0.45, 0.55)
 const PIT_COLOR := Color(0.02, 0.02, 0.03, 0.7)
@@ -212,8 +213,33 @@ func _process(delta: float) -> void:
 static func _load_all(stems: PackedStringArray) -> Dictionary:
 	var out := {}
 	for stem in stems:
-		out[stem] = load_piece(KIT_DIR.path_join(stem + ".glb"))
+		out[stem] = load_piece(piece_path(stem))
+		if stem.begins_with(KitLayout.NATURE):
+			_mute(out[stem])
 	return out
+
+
+## Kenney's bright flat colours toned down toward a painted map's: darker, less saturated.
+static func _mute(piece: Dictionary) -> void:
+	for part: Array in piece.get("parts", []):
+		var mesh := (part[0] as Mesh).duplicate() as Mesh
+		for i in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(i) as StandardMaterial3D
+			if mat == null:
+				continue
+			mat = mat.duplicate() as StandardMaterial3D
+			var c := mat.albedo_color
+			mat.albedo_color = Color.from_hsv(c.h, c.s * 0.7, c.v * 0.6, c.a)
+			mat.roughness = 0.95
+			mesh.surface_set_material(i, mat)
+		part[0] = mesh
+
+
+## "nature/<stem>" is a Kenney Nature Kit piece, any other stem a KayKit dungeon piece.
+static func piece_path(stem: String) -> String:
+	if stem.begins_with(KitLayout.NATURE):
+		return NATURE_DIR.path_join(stem.trim_prefix(KitLayout.NATURE) + ".glb")
+	return KIT_DIR.path_join(stem + ".glb")
 
 
 ## {parts: [[Mesh, Transform3D]], size: Vector3}; {} when the file cannot be read.

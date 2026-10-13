@@ -14,7 +14,7 @@ const NOTE_KEYS: PackedStringArray = ["player_notes", "equipment"]
 const DM_CONDITIONS: PackedStringArray = ["Dead", "Unconscious", "Stable", "Exhaustion"]
 ## The policy key that rules each action (PlayerPolicy).
 const POLICY_KEY := {"hp": "hp", "condition": "conditions", "resource": "resources", "sheet": "notes", "end_turn": "turn",
-	"death": "death_saves", "cast": "cast", "prepare": "prepared", "levelup": "levelup",
+	"death": "death_saves", "wield": "notes", "cast": "cast", "prepare": "prepared", "levelup": "levelup",
 	"attack": "attacks"}
 const HP_FIELDS: PackedStringArray = ["hp", "hp_temp", "death_saves", "conditions"]
 ## The player ends it at will (5e): never a condition the table set.
@@ -42,6 +42,8 @@ static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 			return PlayerSpells.check_prepare(ctx, msg)
 		"levelup":
 			return PlayerLevelUp.check(ctx, msg)
+		"wield":
+			return PlayerAttacks.check_wield(ctx, msg)
 	return PlayerActions.refuse("bad_request")
 
 
@@ -67,7 +69,7 @@ static func apply(ctx: Dictionary, a: Dictionary) -> Dictionary:
 			r = _apply_condition(ctx, a)
 		"resource":
 			r = _apply_resource(ctx, a)
-		"sheet":
+		"sheet", "wield":
 			r = _apply_sheet(ctx, a)
 		"end_turn":
 			r = _apply_end_turn(ctx, a)
@@ -127,6 +129,9 @@ static func describe(a: Dictionary) -> String:
 			return PlayerLevelUp.describe(a)
 		"attack":
 			return PlayerAttacks.describe(a)
+		"wield":
+			var nm := str(a.get("name", ""))
+			return "takes %s in the %s hand" % [nm, a.get("hand", "")] if nm != "" else "empties the %s hand" % a.get("hand", "")
 	return "?"
 
 
@@ -445,6 +450,9 @@ static func _with_values(rec: Dictionary, values: Dictionary) -> Dictionary:
 	for k: String in values:
 		if k in NOTE_KEYS:
 			out = CharacterEdits.with_text(out, k, str(values[k]))
+		elif k == "wielding":
+			out = out.duplicate(true)
+			out["wielding"] = (values[k] as Dictionary).duplicate()
 		elif k.begins_with(PlayerSpells.PREPARED_PREFIX):
 			out = PlayerSpells.with_prepared(out, k.substr(PlayerSpells.PREPARED_PREFIX.length()), values[k])
 		else:
@@ -469,6 +477,8 @@ static func _record_values(rec: Dictionary, keys: Array) -> Dictionary:
 	for k: Variant in keys:
 		if str(k) in NOTE_KEYS:
 			out[str(k)] = Coerce.to_str(rec.get(str(k)), "")
+		elif str(k) == "wielding":
+			out["wielding"] = AttackMath.wielding(CharacterModel.new(rec))
 		elif str(k).begins_with(PlayerSpells.PREPARED_PREFIX):
 			out[str(k)] = PlayerSpells.prepared_of(rec, str(k))
 		else:

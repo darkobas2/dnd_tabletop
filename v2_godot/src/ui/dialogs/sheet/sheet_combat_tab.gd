@@ -233,20 +233,13 @@ func _set_hand(hand: String, key: String) -> void:
 	var hold := AttackMath.wielding(sheet.model)
 	if str(hold[hand]) == key:
 		return
-	hold[hand] = key
-	if hand == "off" and key != "" and _two_handed(sheet.model, str(hold["main"])):
-		hold["main"] = ""
+	hold = AttackMath.wield(sheet.model, hold, hand, key)
 	var what := "%s in the %s hand" % [_hand_name(sheet.model, key), hand] if key != "" else "%s hand empty" % hand
 	sheet.commit(func(r: Dictionary) -> Dictionary:
 			var out := r.duplicate(true)
 			out["wielding"] = hold
 			return out,
 		"%s: %s" % [sheet.char_name(), what])
-
-
-static func _two_handed(m: CharacterModel, key: String) -> bool:
-	var p := key.split(":")
-	return p.size() > 1 and "two-handed" in (m.db.weapon(p[1]).get("properties", []) as Array)
 
 
 static func _hand_name(m: CharacterModel, key: String) -> String:

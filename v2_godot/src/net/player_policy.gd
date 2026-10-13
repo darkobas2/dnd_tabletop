@@ -19,7 +19,7 @@ const MODES := {
 }
 const LABELS := {"hp": "Damage and healing", "temp_hp": "Temporary HP", "conditions": "Conditions",
 	"conditions_dm": "End conditions you set", "resources": "Spell slots, Hit Point Dice, resources",
-	"notes": "Notes and equipment", "turn": "End turn, Ready, Delay", "death_saves": "Death saves on their turn",
+	"notes": "Notes, equipment, weapons in hand", "turn": "End turn, Ready, Delay", "death_saves": "Death saves on their turn",
 	"cast": "Casting spells", "prepared": "Prepared spells", "levelup": "Level-ups",
 	"attacks": "Damage of their attacks"}
 const MODE_LABELS := {APPLY: "Apply at once (you can undo)", APPROVE: "Ask me first", OFF: "Not from the phone"}

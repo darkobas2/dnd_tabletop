@@ -2,7 +2,8 @@ extends "res://tests/lib/assertions.gd"
 
 ## Attacks from the phone over raw sockets: the sheet's attacks, /app/attack.js, an attack rolled at once (everyone hears
 ## hit or miss, never the AC) whose damage waits for the DM, approve and undo, a miss, the "apply" policy, refusals
-## (out of reach, a hidden target, an unknown attack, the policy off) and a save cantrip (Sacred Flame).
+## (out of reach, a hidden target, an unknown attack, the policy off) and a save cantrip (Sacred Flame). What is in
+## hand: an attack with a weapon not in hand draws it, the phone swaps weapons and the shield (the AC follows).
 ## Run: godot --headless --path . -s res://tests/net/test_phone_attacks.gd
 
 const Fixture := preload("res://tests/launcher/fixture_builder.gd")
@@ -31,7 +32,9 @@ func _run() -> void:
 	await _test_sheet()
 	await _test_attack_waits()
 	await _test_miss_and_apply()
+	await _test_hands_before()
 	await _test_refusals()
+	await _test_hands_after()
 	await _test_save_cantrip()
 	PV.stop()
 	S.end_encounter()
@@ -205,6 +208,49 @@ func _test_refusals() -> void:
 	var off := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id})
 	check(off.get("code") == "not_allowed", "the policy off")
 	PV.requests.set_seat_policy(_seat("brak"), "attacks", "")
+	c.close()
+
+
+func _hands(c: RefCounted) -> Dictionary:
+	return _me(c).get("character", {}).get("sheet", {}).get("hands", {})
+
+
+func _wkey(c: RefCounted, name: String) -> String:
+	for w: Dictionary in _hands(c).get("weapons", []):
+		if str(w["name"]) == name:
+			return str(w["key"])
+	return ""
+
+
+func _test_hands_before() -> void:
+	section("in hand")
+	var c: RefCounted = await _phone("brak")
+	var h := _hands(c)
+	check(h.get("main") == _wkey(c, "Longsword") and h.get("off") == "shield" and h.get("shield") == true,
+		"sword and shield in hand: %s" % h)
+	var bow: Array = (h.get("weapons", []) as Array).filter(func(w: Dictionary) -> bool: return w["name"] == "Longbow")
+	check(bow.size() == 1 and bow[0]["two_handed"] == true, "the longbow is two-handed")
+	c.close()
+
+
+func _test_hands_after() -> void:
+	section("drawn, swapped")
+	var c: RefCounted = await _phone("brak")
+	await c.wait_type("me")
+	var h := _hands(c)
+	check(h.get("main") == _wkey(c, "Longbow") and h.get("off") == "", "shooting the longbow drew it into both hands: %s" % h)
+	var ac: int = _pc("brak").ac
+	var ack := await _act(c, {"t": "wield", "hand": "off", "key": "shield"})
+	check(ack.get("ok") == true and not ack.has("pid"), "the phone takes up the shield")
+	var rec: Dictionary = S.characters.record(ids["brak"])
+	var hold := AttackMath.wielding(CharacterModel.new(rec))
+	check(hold["off"] == "shield" and hold["main"] == "", "the bow went away for it: %s" % hold)
+	check(_pc("brak").ac == ac + 2, "the AC on the table goes up by 2 (%d → %d)" % [ac, _pc("brak").ac])
+	ack = await _act(c, {"t": "wield", "hand": "main", "key": _wkey(c, "Longsword")})
+	check(ack.get("ok") == true and AttackMath.wielding(CharacterModel.new(S.characters.record(ids["brak"])))["main"] == _wkey(c, "Longsword"),
+		"and the longsword")
+	check((await _act(c, {"t": "wield", "hand": "main", "key": "w:greataxe:0"})).get("code") == "bad_request", "not a weapon of theirs")
+	check((await _act(c, {"t": "wield", "hand": "main", "key": "shield"})).get("code") == "bad_request", "no shield in the main hand")
 	c.close()
 
 

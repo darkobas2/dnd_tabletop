@@ -148,6 +148,7 @@ static func sheet(rec: Dictionary) -> Dictionary:
 	}
 	out.merge(PlayerSpells.sheet_part(rec, m))
 	out["attacks"] = PlayerAttacks.sheet_part(m)
+	out["hands"] = PlayerAttacks.hands_part(m)
 	return out
 
 
