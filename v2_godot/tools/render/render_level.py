@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector
 
 C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 WALL_H = 1.0
-TORCH_COLOR = (1.0, 0.55, 0.25)
+TORCH_COLOR = (1.0, 0.68, 0.42)
 TORCH_W = 150
 FLAME = None
 FLOOR_TINT = {"dirt": (0.5, 0.47, 0.45)}
@@ -886,7 +886,7 @@ def main():
         ld.energy = TORCH_W
         ld.shadow_soft_size = 0.15
         ob = bpy.data.objects.new("torch", ld)
-        ob.location = (x, -z, y)
+        ob.location = (x, -z, y + 0.5)  # above the pillar tops, so they catch the light
         sc.collection.objects.link(ob)
         lights.append(ob)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.04, location=(x, -z, y - 0.12))
