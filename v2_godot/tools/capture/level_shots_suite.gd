@@ -42,7 +42,7 @@ func run(p_tree: SceneTree, opts: Dictionary) -> bool:
 	session.start_encounter(made["path"], size)
 	var enc: EncounterState = session.encounter
 	_add(enc, level["party_cells"], PARTY, "player_sprites", true)
-	_add(enc, level["monster_cells"], MONSTERS, "monster_tokens", false)
+	_add(enc, level["monster_cells"], PackedStringArray(opts.get("monsters", MONSTERS)), "monster_tokens", false)
 	session.goto_tabletop_3d()
 	await _frames(40)
 	var t3 := tree.current_scene as Tabletop3DController
