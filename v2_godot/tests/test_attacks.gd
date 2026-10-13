@@ -19,6 +19,7 @@ func _run() -> void:
 	_test_weapons_data()
 	_test_monster_attacks()
 	_test_character_weapons()
+	_test_wielding()
 	_test_cantrips()
 	_test_distance_and_range()
 	_test_situation()
@@ -125,6 +126,59 @@ func _test_character_weapons() -> void:
 	check_eq([u["bonus"], u["damage"][0]["dice"]], [6, "1d8+3"], "monk 5: DEX, martial arts die 1d8")
 	var not_prof := AttackMath.weapon_options(wiz24, {"id": "greatsword"})[0]
 	check_eq([not_prof["bonus"], not_prof["note"]], [0, "not proficient"], "no proficiency bonus without proficiency")
+
+
+func _test_wielding() -> void:
+	section("weapons in hand")
+	var fighter := CharacterModel.new(Rules.char_rec("srd-5.2.1", [["fighter", 5]], {"STR": 16, "DEX": 14},
+		{"equipment": "Chain mail, a +1 longsword, 2 handaxes, light crossbow and 20 bolts"}), db24)
+	check_eq(AttackMath.wielding(fighter), {"main": "w:longsword:1", "off": ""}, "by default the first melee weapon is in hand")
+	var opts := AttackMath.character_attacks(fighter)
+	check_eq([opts[0]["name"], opts[0]["hand"]], ["+1 Longsword", "main"], "...and its attacks come first")
+	var bow: Dictionary = opts.filter(func(o: Dictionary) -> bool: return o["name"] == "Light Crossbow")[0]
+	check(str(bow["note"]).begins_with("not in hand: drawn with the attack"), "2024: another weapon is drawn as part of the attack")
+	var r14 := Rules.char_rec("srd-5.1", [["fighter", 1]], {"STR": 16}, {"equipment": "longsword, shield, javelin",
+		"overrides": {"ac": 18}})
+	var shielded := CharacterModel.new(r14, db14)
+	check_eq(AttackMath.wielding(shielded)["off"], "shield", "a listed shield is held")
+	check_eq([shielded.armor_class(), shielded.effective_ac()], [18, 18], "an entered AC already counts the listed shield")
+	var two: Dictionary = AttackMath.character_attacks(shielded).filter(func(o: Dictionary) -> bool:
+		return o["name"] == "Longsword (two-handed)")[0]
+	check(str(two["note"]).contains("stow the shield"), "a two-handed grip needs the shield put away")
+	var jav: Dictionary = AttackMath.character_attacks(shielded).filter(func(o: Dictionary) -> bool: return o["name"] == "Javelin")[0]
+	check(str(jav["note"]).contains("free interaction"), "2014: drawing another weapon takes the free object interaction")
+	r14["wielding"] = {"main": "w:longsword:0", "off": ""}
+	var stowed := CharacterModel.new(r14, db14)
+	check_eq(stowed.effective_ac(), 16, "the shield put away: -2")
+	check_eq(stowed.without_exhaustion("ac", 16), 18, "the table's AC goes back to the record as the AC with the shield")
+	var bare := CharacterModel.new(Rules.char_rec("srd-5.1", [["fighter", 1]], {"DEX": 14},
+		{"equipment": "mace", "wielding": {"main": "w:mace:0", "off": "shield"}}), db14)
+	check_eq(bare.effective_ac(), bare.armor_class() + 2, "a shield picked up adds 2 to the rules AC")
+	r14["wielding"] = {"main": "w:greatsword:0", "off": "shield"}
+	r14["weapons"] = [{"id": "greatsword"}]
+	check_eq(AttackMath.wielding(CharacterModel.new(r14, db14))["off"], "", "a two-handed weapon leaves no hand for the shield")
+	var rogue := Rules.char_rec("srd-5.1", [["rogue", 3]], {"DEX": 16},
+		{"weapons": [{"id": "shortsword"}, {"id": "dagger"}, {"id": "shortbow"}]})
+	var rm := CharacterModel.new(rogue, db14)
+	check_eq(AttackMath.wielding(rm), {"main": "w:shortsword:0", "off": "w:dagger:0"}, "a second light weapon goes in the off hand")
+	var ro := AttackMath.character_attacks(rm)
+	var off: Dictionary = ro.filter(func(o: Dictionary) -> bool: return str(o["key"]).ends_with(":offhand"))[0]
+	check_eq([off["name"], off["damage"][0]["dice"], off["note"], off["bonus"]], ["Dagger (off hand)", "1d4", "bonus action", 5],
+		"two light weapons: the off-hand attack, no DEX to damage")
+	check_eq(ro.map(func(o: Dictionary) -> String: return o["hand"]).slice(0, 4), ["main", "off", "off", "off"],
+		"main hand, off hand, then the off-hand attack")
+	rogue["level_log"][0]["choices"] = {"fighting_style": "two-weapon-fighting"}
+	rogue["classes"] = [{"id": "fighter", "subclass": ""}]
+	rogue["level_log"][0]["class"] = "fighter"
+	var styled := CharacterModel.new(rogue, db14)
+	var off2: Dictionary = AttackMath.character_attacks(styled).filter(func(o: Dictionary) -> bool:
+		return str(o["key"]).ends_with(":offhand"))[0]
+	check_eq(off2["damage"][0]["dice"], "1d4+3", "Two-Weapon Fighting adds the modifier")
+	var r24 := CharacterModel.new(Rules.char_rec("srd-5.2.1", [["rogue", 1]], {"DEX": 16},
+		{"weapons": [{"id": "shortsword"}, {"id": "dagger"}]}), db24)
+	var nick: Dictionary = AttackMath.character_attacks(r24).filter(func(o: Dictionary) -> bool:
+		return str(o["key"]).ends_with(":offhand"))[0]
+	check_eq(nick["note"], "Nick: part of the Attack action", "2024 dagger: Nick")
 
 
 func _test_cantrips() -> void:

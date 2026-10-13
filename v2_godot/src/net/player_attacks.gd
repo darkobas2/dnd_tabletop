@@ -171,11 +171,12 @@ static func describe(a: Dictionary) -> String:
 		a.get("target_name", ""), a.get("name", "")]
 
 
-## The character's attacks for its phone: {key, name, kind, summary, reach, range, save}.
+## The character's attacks for its phone: {key, name, kind, summary, reach, range, save, note, mastery, hand}.
 static func sheet_part(model: CharacterModel) -> Array:
 	var out: Array = []
 	for o in AttackMath.character_attacks(model):
 		out.append({"key": o["key"], "name": o["name"], "kind": o["kind"], "summary": AttackMath.summary(o),
 			"reach": int(o.get("reach", 0)), "range": o.get("range", []), "note": str(o.get("note", "")),
-			"save": str((o.get("save", {}) as Dictionary).get("ability", "")), "mastery": str(o.get("mastery", ""))})
+			"save": str((o.get("save", {}) as Dictionary).get("ability", "")), "mastery": str(o.get("mastery", "")),
+			"hand": str(o.get("hand", ""))})
 	return out

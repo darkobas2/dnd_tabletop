@@ -20,7 +20,7 @@
         if (A.canAttack && A.canAttack()) A.openAttack(o.key);
         else A.toast("Attacks need your character on the map, and the DM allowing them.", "warn");
       }));
-      add(b, el("span", "lbl", o.name));
+      add(b, el("span", "lbl", (A.handMark ? A.handMark(o) : "") + o.name));
       add(b, el("span", "src", o.summary + (o.note ? " · " + o.note : "")));
     });
   }

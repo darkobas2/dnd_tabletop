@@ -30,6 +30,9 @@ var init_spin: SpinBox
 var attacks_box: VBoxContainer
 var weapons_box: VBoxContainer
 var add_weapon: OptionButton
+var main_hand: OptionButton
+var off_hand: OptionButton
+var shield_label: Label
 
 var _dice_sig := ""
 var _res_sig := ""
@@ -182,6 +185,20 @@ func _build_resources(parent: Control) -> void:
 func _build_attacks(parent: Control) -> void:
 	var head := SheetUI.header(parent, "Attacks")
 	head.tooltip_text = "What ⚔ Attack and the player's phone offer: weapons, unarmed strike, attack and save cantrips"
+	var hands := SheetUI.hbox(parent, 6)
+	hands.add_child(SheetUI.dim("In hand"))
+	main_hand = OptionButton.new()
+	main_hand.custom_minimum_size = Vector2(150, 0)
+	main_hand.tooltip_text = "Main hand: its attacks come first in ⚔ Attack and on the phone"
+	main_hand.item_selected.connect(func(i: int) -> void: _set_hand("main", str(main_hand.get_item_metadata(i))))
+	hands.add_child(main_hand)
+	off_hand = OptionButton.new()
+	off_hand.custom_minimum_size = Vector2(150, 0)
+	off_hand.tooltip_text = "Off hand: a shield (+2 AC) or a second light weapon (a bonus-action attack)"
+	off_hand.item_selected.connect(func(i: int) -> void: _set_hand("off", str(off_hand.get_item_metadata(i))))
+	hands.add_child(off_hand)
+	shield_label = SheetUI.dim("")
+	hands.add_child(shield_label)
 	attacks_box = SheetUI.vbox(parent, 2)
 	weapons_box = SheetUI.vbox(parent, 4)
 	var row := SheetUI.hbox(parent, 6)
@@ -211,6 +228,58 @@ func _set_weapons(list: Array, what: String) -> void:
 		"%s: %s" % [sheet.char_name(), what])
 
 
+## Puts [param key] (a weapon key, "shield" or "") in [param hand]; a two-handed weapon empties the off hand.
+func _set_hand(hand: String, key: String) -> void:
+	var hold := AttackMath.wielding(sheet.model)
+	if str(hold[hand]) == key:
+		return
+	hold[hand] = key
+	if hand == "off" and key != "" and _two_handed(sheet.model, str(hold["main"])):
+		hold["main"] = ""
+	var what := "%s in the %s hand" % [_hand_name(sheet.model, key), hand] if key != "" else "%s hand empty" % hand
+	sheet.commit(func(r: Dictionary) -> Dictionary:
+			var out := r.duplicate(true)
+			out["wielding"] = hold
+			return out,
+		"%s: %s" % [sheet.char_name(), what])
+
+
+static func _two_handed(m: CharacterModel, key: String) -> bool:
+	var p := key.split(":")
+	return p.size() > 1 and "two-handed" in (m.db.weapon(p[1]).get("properties", []) as Array)
+
+
+static func _hand_name(m: CharacterModel, key: String) -> String:
+	if key == "shield":
+		return "Shield"
+	if key == "":
+		return "—"
+	var p := key.split(":")
+	var nm := str(m.db.weapon(p[1] if p.size() > 1 else "").get("name", key))
+	return nm if p.size() < 3 or int(p[2]) == 0 else "+%s %s" % [p[2], nm]
+
+
+func _fill_hands(m: CharacterModel) -> void:
+	var hold := AttackMath.wielding(m)
+	var keys: Array = [""]
+	for w in AttackMath.weapons_of(m):
+		var k := AttackMath.weapon_key(w)
+		if not k in keys:
+			keys.append(k)
+	for pair: Array in [[main_hand, keys, "main"], [off_hand, keys + ["shield"], "off"]]:
+		var ob: OptionButton = pair[0]
+		ob.clear()
+		for k: String in pair[1]:
+			ob.add_item(_hand_name(m, k))
+			ob.set_item_metadata(ob.item_count - 1, k)
+			if k == str(hold[pair[2]]):
+				ob.select(ob.item_count - 1)
+		ob.disabled = sheet.read_only
+	var sh := m.shield_ac()
+	shield_label.text = "" if sh == 0 else ("AC %d with the shield" % m.effective_ac() if sh > 0
+		else "AC %d: the shield is put away" % m.effective_ac())
+
+
 func _add_weapon(wid: String) -> void:
 	var list := _weapon_list(sheet.model)
 	list.append({"id": wid, "bonus": 0})
@@ -221,13 +290,16 @@ func _refresh_attacks(m: CharacterModel) -> void:
 	var list := _weapon_list(m)
 	var listed := typeof(sheet.record.get("weapons")) == TYPE_ARRAY
 	var opts := AttackMath.character_attacks(m)
-	var sig := JSON.stringify([list, listed, opts.map(func(o: Dictionary) -> String: return AttackMath.summary(o) + str(o["name"]))])
+	var sig := JSON.stringify([list, listed, AttackMath.wielding(m), m.effective_ac(),
+		opts.map(func(o: Dictionary) -> String: return AttackMath.summary(o) + str(o["name"]) + str(o.get("note", "")))])
 	if sig == _atk_sig:
 		return
 	_atk_sig = sig
+	_fill_hands(m)
 	SheetUI.clear(attacks_box)
 	for o in opts:
-		var l := SheetUI.dim("%s — %s%s" % [o["name"], AttackMath.summary(o), " · " + str(o["note"]) if str(o.get("note", "")) != "" else ""], 330)
+		var hand: String = {"main": "✋ ", "off": "🤚 "}.get(str(o.get("hand", "")), "")
+		var l := SheetUI.dim("%s%s — %s%s" % [hand, o["name"], AttackMath.summary(o), " · " + str(o["note"]) if str(o.get("note", "")) != "" else ""], 330)
 		if str(o.get("mastery", "")) != "":
 			l.tooltip_text = "Mastery %s: %s" % [o["mastery"], AttackMath.MASTERY.get(o["mastery"], "")]
 		attacks_box.add_child(l)

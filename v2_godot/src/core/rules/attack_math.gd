@@ -180,14 +180,158 @@ static func _plain(n: String) -> String:
 
 
 ## A character's attacks: its weapons (the record's "weapons", else the weapons named in its equipment text), unarmed
-## strike, and the cantrips it has ready that make an attack roll or a saving throw against one target.
+## strike, and the cantrips it has ready that make an attack roll or a saving throw against one target. The weapons in
+## hand (wielding) come first, each option's "hand" says "main", "off" or "" (not in hand); two light weapons in hand add
+## the off-hand bonus-action attack.
 static func character_attacks(model: CharacterModel) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var hold := wielding(model)
+	var main_opts: Array[Dictionary] = []
+	var off_opts: Array[Dictionary] = []
+	var rest: Array[Dictionary] = []
+	var used := {}
 	for w in weapons_of(model):
-		out.append_array(weapon_options(model, w))
+		var key := weapon_key(w)
+		var hand := ""
+		for h in ["main", "off"]:
+			if hand == "" and key == hold[h] and not used.has(h):
+				hand = h
+				used[h] = true
+		for o in weapon_options(model, w):
+			o["hand"] = hand
+			_hand_note(model, o, hold)
+			if hand == "main":
+				main_opts.append(o)
+			elif hand == "off":
+				off_opts.append(o)
+			else:
+				rest.append(o)
+	var out: Array[Dictionary] = main_opts + off_opts
+	var second := off_hand_attack(model, hold)
+	if not second.is_empty():
+		out.append(second)
+	out.append_array(rest)
 	out.append(unarmed(model))
 	out.append_array(cantrip_options(model))
+	for o in out:
+		if not o.has("hand"):
+			o["hand"] = ""
 	return out
+
+
+## "w:<weapon id>:<magic bonus>", the key of a weapon's attack options and of what wielding holds.
+static func weapon_key(w: Dictionary) -> String:
+	return "w:%s:%d" % [str(w.get("id", "")), Coerce.to_int(w.get("bonus"), 0)]
+
+
+## True when the character's equipment text names a shield.
+static func shield_listed(model: CharacterModel) -> bool:
+	return RegEx.create_from_string("\\bshields?\\b").search(Coerce.to_str(model.data.get("equipment"), "").to_lower()) != null
+
+
+## What the character holds: {main: weapon key or "", off: weapon key, "shield" or ""}. The record's "wielding" while
+## its weapons are still the character's; else the first melee weapon, with a listed shield or a second light weapon.
+static func wielding(model: CharacterModel) -> Dictionary:
+	var keys := {}
+	var light := {}
+	var two_handed := {}
+	var first_melee := ""
+	var first := ""
+	for w in weapons_of(model):
+		var rec := model.db.weapon(str(w["id"]))
+		var k := weapon_key(w)
+		var props: Array = rec.get("properties", [])
+		keys[k] = true
+		if "light" in props and str(rec.get("kind", "")) == "melee":
+			light[k] = true
+		if "two-handed" in props:
+			two_handed[k] = true
+		if first == "":
+			first = k
+		if first_melee == "" and str(rec.get("kind", "")) == "melee":
+			first_melee = k
+	var raw: Variant = model.data.get("wielding")
+	if typeof(raw) == TYPE_DICTIONARY:
+		var main := Coerce.to_str((raw as Dictionary).get("main"), "")
+		var off := Coerce.to_str((raw as Dictionary).get("off"), "")
+		if main != "" and not keys.has(main):
+			main = ""
+		if off != "shield" and off != "" and not keys.has(off):
+			off = ""
+		if two_handed.has(main):
+			off = ""
+		return {"main": main, "off": off}
+	var main := first_melee if first_melee != "" else first
+	var off := ""
+	if two_handed.has(main):
+		pass
+	elif shield_listed(model):
+		off = "shield"
+	elif light.has(main):
+		for k: String in light:
+			if k != main:
+				off = k
+				break
+	return {"main": main, "off": off}
+
+
+## The bonus-action attack with the off-hand light weapon while the main hand holds another light melee weapon: no
+## ability modifier to the damage (unless negative) without the Two-Weapon Fighting style.
+static func off_hand_attack(model: CharacterModel, hold: Dictionary) -> Dictionary:
+	var main_w := {}
+	var off_w := {}
+	for w in weapons_of(model):
+		if weapon_key(w) == hold["main"] and main_w.is_empty():
+			main_w = w
+		elif weapon_key(w) == hold["off"] and off_w.is_empty():
+			off_w = w
+	if off_w.is_empty() and hold["off"] == hold["main"]:
+		off_w = main_w  # one entry, a pair of them ("2 handaxes")
+	if main_w.is_empty() or off_w.is_empty():
+		return {}
+	for w: Dictionary in [main_w, off_w]:
+		var rec := model.db.weapon(str(w["id"]))
+		if str(rec.get("kind", "")) != "melee" or not "light" in (rec.get("properties", []) as Array):
+			return {}
+	var o: Dictionary = weapon_options(model, off_w)[0].duplicate(true)
+	var rec := model.db.weapon(str(off_w["id"]))
+	var magic := Coerce.to_int(off_w.get("bonus"), 0)
+	var mod := int(o["bonus"]) - magic - (model.proficiency_bonus() if bool(o["proficient"]) else 0)
+	var style := has_two_weapon_style(model)
+	o["key"] = str(o["key"]) + ":offhand"
+	o["name"] = "%s (off hand)" % o["name"]
+	o["hand"] = "off"
+	o["damage"][0]["dice"] = _plus(str(rec["damage"]), magic + (mod if style or mod < 0 else 0))
+	var notes := PackedStringArray(["bonus action" if not (model.db.edition == "2024" and str(o["mastery"]).to_lower() == "nick")
+		else "Nick: part of the Attack action"])
+	if str(o["note"]) != "":
+		notes.append(str(o["note"]))
+	o["note"] = " · ".join(notes)
+	return o
+
+
+## Fighting Style: Two-Weapon Fighting (2014 class choice, 2024 feat).
+static func has_two_weapon_style(model: CharacterModel) -> bool:
+	if "two-weapon-fighting" in model.feat_ids():
+		return true
+	for cid in model.class_ids():
+		if Coerce.to_str(model.choice(cid, "fighting_style"), "") == "two-weapon-fighting":
+			return true
+	return false
+
+
+## A weapon option's note about hands: drawing one not in hand, both hands for a two-handed grip.
+static func _hand_note(model: CharacterModel, o: Dictionary, hold: Dictionary) -> void:
+	var notes := PackedStringArray()
+	var rec := model.db.weapon(str(o["weapon"]))
+	var both := "two-handed" in (rec.get("properties", []) as Array) or str(o["key"]).ends_with(":2h")
+	if str(o["hand"]) == "":
+		notes.append("not in hand: drawn with the attack" if model.db.edition == "2024"
+			else "not in hand: drawing it takes the free interaction")
+	elif both and str(o["hand"]) == "main" and str(hold["off"]) != "":
+		notes.append("needs both hands: stow the shield" if str(hold["off"]) == "shield" else "needs both hands")
+	if str(o["note"]) != "":
+		notes.append(str(o["note"]))
+	o["note"] = " · ".join(notes)
 
 
 ## [{id, name, bonus}] from the record's "weapons" list, else found by name in its equipment text.

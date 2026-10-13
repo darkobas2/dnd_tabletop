@@ -57,7 +57,7 @@ static func party_rows(rows: Array[Dictionary], saved: Array[CreatureState], rec
 		r["level"] = maxi(1, model.total_level())
 		r["hp"] = model.effective_hp_max()
 		r["hp_max"] = model.effective_hp_max()
-		r["ac"] = model.armor_class()
+		r["ac"] = model.effective_ac()
 		r["speed"] = model.effective_speed()
 		r["initiative_modifier"] = model.effective_initiative()
 		r["character_sheet"] = {CharacterLink.ID_KEY: id}

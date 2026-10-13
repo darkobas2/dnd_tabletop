@@ -94,7 +94,7 @@ static func token_path_for(rec: Dictionary, current: String) -> String:
 static func fields_for(rec: Dictionary, model: CharacterModel, c: CreatureState) -> Dictionary:
 	var name := Coerce.to_str(rec.get("name"), "").strip_edges()
 	return {"name": name if name != "" else c.name, "token_path": token_path_for(rec, c.token_path),
-		"hp_max": model.effective_hp_max(), "ac": model.armor_class(), "speed": model.effective_speed(),
+		"hp_max": model.effective_hp_max(), "ac": model.effective_ac(), "speed": model.effective_speed(),
 		"initiative_modifier": model.effective_initiative(), "is_player": true}
 
 

@@ -301,6 +301,20 @@ func armor_class() -> int:
 	return best
 
 
+## The held shield's part of the AC: the entered AC is taken with a shield the equipment lists in hand (-2 when it is
+## put away), the rules AC with none (+2 when one is held).
+## [param entered] -1 = whether the AC is entered, 0 / 1 = as if it were not / were.
+func shield_ac(entered: int = -1) -> int:
+	var held := str(AttackMath.wielding(self)["off"]) == "shield"
+	var is_entered := Coerce.to_num(_dict(data.get("overrides")).get("ac")) != null if entered < 0 else entered == 1
+	return (2 if held else 0) - (2 if is_entered and AttackMath.shield_listed(self) else 0)
+
+
+## AC with what the character holds (shield_ac).
+func effective_ac() -> int:
+	return maxi(0, armor_class() + shield_ac())
+
+
 ## Walking speed: species (or lineage) speed plus Fast Movement / Unarmored Movement; overrides.speed wins.
 func speed() -> int:
 	var o: Variant = _dict(data.get("overrides")).get("speed")
@@ -625,7 +639,8 @@ func effective_hp_max(level: int = -1) -> int:
 	return maxi(1, floori(hp_max() / 2.0)) if halved else hp_max()
 
 
-## The table's [param value] of an effective number (effective_speed, effective_hp_max) as the number without Exhaustion.
+## The table's [param value] of an effective number (effective_speed, effective_hp_max, effective_ac) as the number
+## without Exhaustion and the held shield.
 func without_exhaustion(key: String, value: int) -> int:
 	var fx := exhaustion_effects()
 	match key:
@@ -635,6 +650,8 @@ func without_exhaustion(key: String, value: int) -> int:
 			return value * 2 if bool(fx.get("speed_halved", false)) and not bool(fx.get("speed_zero", false)) else value
 		"hp_max":
 			return value * 2 if effective_hp_max() != hp_max() else value
+		"ac":
+			return value - shield_ac(1)  # it becomes the entered AC
 	return value
 
 
@@ -660,7 +677,7 @@ func summary() -> Dictionary:
 		"ruleset": ruleset_id(), "total_level": total_level(), "classes": class_levels(),
 		"proficiency_bonus": proficiency_bonus(), "abilities": scores, "modifiers": mods, "saves": saves,
 		"save_proficiencies": save_proficiencies(), "skills": skills, "passive_perception": passive_perception(),
-		"initiative": initiative_bonus(), "ac": armor_class(), "speed": speed(), "hp_max": hp_max(),
+		"initiative": initiative_bonus(), "ac": effective_ac(), "speed": speed(), "hp_max": hp_max(),
 		"hit_dice": hit_dice(), "spellcasting": spellcasting(), "slots": Array(spell_slots()),
 		"pact": pact_slots(), "resources": resources(),
 	}

@@ -81,7 +81,7 @@ static func party_rows(party: PackedStringArray, records: Array[Dictionary], sta
 			continue
 		var model := CharacterModel.new(rec)
 		var row := {"token_path": path, "enabled": true, "name": name, "hp": maxi(1, model.effective_hp_max()),
-			"ac": model.armor_class(), "level": maxi(1, model.total_level())}
+			"ac": model.effective_ac(), "level": maxi(1, model.total_level())}
 		if typeof(starts.get(id)) == TYPE_ARRAY:
 			row["positions"] = [starts[id]]
 		elif not spare.is_empty():

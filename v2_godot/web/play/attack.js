@@ -179,13 +179,16 @@
   A.on("tab", function (name) { if (name !== "map") stopTarget(); });
   A.on("me", function () { if (targeting && !canAttack()) stopTarget(); });
 
+  // ✋ main hand, 🤚 off hand (what the character holds comes first)
+  A.handMark = function (o) { return o.hand === "main" ? "✋ " : o.hand === "off" ? "🤚 " : ""; };
+
   function render() {
     var panel = A.openSheet("⚔ Attack", "attack");
     var me = myCreature();
     var c1 = card(panel, "With");
     attacks().forEach(function (o) {
       var b = add(c1, button("rowbtn spellrow" + (o.key === pick.key ? " on" : ""), null, function () { pick.key = o.key; render(); }));
-      add(b, el("span", "lbl", (o.key === pick.key ? "● " : "") + o.name));
+      add(b, el("span", "lbl", (o.key === pick.key ? "● " : "") + A.handMark(o) + o.name));
       add(b, el("span", "src", o.summary + (o.note ? " · " + o.note : "")));
     });
     var o = attacks().filter(function (x) { return x.key === pick.key; })[0];
