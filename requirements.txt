@@ -1,9 +1,0 @@
-PySide6
-watchdog
-pillow
-ursina
-opencv-python
-websockets
-qrcode
-pyyaml
-# v2_godot/tools/rules_import also needs poppler's pdftotext (a system package, not pip)
