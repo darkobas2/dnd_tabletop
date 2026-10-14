@@ -54,7 +54,6 @@ def image(path):
 def pbr(name, prefix, scale=0.5, tint=None, bump=1.0, grime=False, under=None):
     """A Poly Haven material on world-space UVs ([scale] repeats per cell)."""
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
     nt = mat.node_tree
     bsdf = nt.nodes["Principled BSDF"]
     coord = nt.nodes.new("ShaderNodeTexCoord")
@@ -147,7 +146,6 @@ def pbr(name, prefix, scale=0.5, tint=None, bump=1.0, grime=False, under=None):
 
 def water():
     mat = bpy.data.materials.new("water")
-    mat.use_nodes = True
     nt = mat.node_tree
     b = nt.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (0.02, 0.07, 0.08, 1)
@@ -164,7 +162,6 @@ def water():
 
 def flat(name, rgba, rough=0.9, emit=None):
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
     b = mat.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = rgba
     b.inputs["Roughness"].default_value = rough
@@ -179,7 +176,6 @@ def flat(name, rgba, rough=0.9, emit=None):
 def rock(name, base=(0.03, 0.03, 0.032)):
     """Dark rough rock for the solid wall tops: noise-bumped, light catching on the bevelled edges."""
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
     nt = mat.node_tree
     b = nt.nodes["Principled BSDF"]
     coord = nt.nodes.new("ShaderNodeTexCoord")
@@ -344,7 +340,7 @@ def textured(m, wood, stone):
     """A flat-coloured kit material as wood grain or stone, keeping its colour."""
     if m.name in TEXTURED:
         return TEXTURED[m.name]
-    b = m.node_tree.nodes.get("Principled BSDF") if m.use_nodes else None
+    b = m.node_tree.nodes.get("Principled BSDF") if m.node_tree else None
     if b is None or b.inputs["Base Color"].is_linked:
         TEXTURED[m.name] = m
         return m
@@ -441,7 +437,7 @@ def import_piece(path, xf, nature, wood=None, stone=None):
         if nature and o.type == "MESH":
             for slot in o.material_slots:
                 m = slot.material
-                if m and m.use_nodes and "Principled BSDF" in m.node_tree.nodes:
+                if m and m.node_tree and "Principled BSDF" in m.node_tree.nodes:
                     b = m.node_tree.nodes["Principled BSDF"]
                     c = b.inputs["Base Color"].default_value
                     b.inputs["Base Color"].default_value = (c[0] * 0.5, c[1] * 0.5, c[2] * 0.5, 1)
@@ -562,7 +558,7 @@ def place(path, x, y, fit, yaw, lift=0.0, wood=None, stone=None, dim=1.0, rng=No
             elif dim != 1.0:
                 for slot in o.material_slots:
                     m = slot.material
-                    if m and m.use_nodes and "Principled BSDF" in m.node_tree.nodes:
+                    if m and m.node_tree and "Principled BSDF" in m.node_tree.nodes:
                         b = m.node_tree.nodes["Principled BSDF"]
                         c = b.inputs["Base Color"].default_value
                         b.inputs["Base Color"].default_value = (c[0] * dim, c[1] * dim * 0.95, c[2] * dim * 0.9, 1)
@@ -600,7 +596,6 @@ def decal(name, x, y, w, h, yaw, mat, z=0.004):
 def blot(name, rgba, rough, seed, edge=0.35):
     """A stain / puddle: a colour cut out by a noisy round mask."""
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
     nt = mat.node_tree
     b = nt.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = rgba
@@ -844,7 +839,6 @@ def main():
     so.rotation_euler = (math.radians(25), math.radians(15), math.radians(30))
     sc.collection.objects.link(so)
     world = bpy.data.worlds.new("world")
-    world.use_nodes = True
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.025, 0.028, 0.035, 1)
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
     sc.world = world
