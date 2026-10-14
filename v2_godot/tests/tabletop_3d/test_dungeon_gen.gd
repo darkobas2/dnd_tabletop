@@ -119,5 +119,8 @@ func _test_level_map() -> void:
 		kinds[back["floors"][c]] = true
 	check(kinds.has("stone") and kinds.has("dirt"), "rooms of stone, corridors of earth")
 	check(LevelMap.layout_of({}).is_empty() and LevelMap.layout_of({"layout_3d": "x"}).is_empty(), "none on other maps")
+	lv["rendered"] = true
+	check(not bool(back["rendered"]) and bool(LevelMap.layout_of({"layout_3d": LevelMap.to_json(lv)})["rendered"]),
+		"a Blender render is marked in the layout")
 	var plan := KitLayout.plan(enc.walls, back["features"], Vector2i(24, 18))
 	check(not plan.is_empty(), "the kit plans its pieces from it (%d)" % plan.size())

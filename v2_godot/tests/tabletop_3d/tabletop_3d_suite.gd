@@ -34,6 +34,7 @@ func run(p_t) -> void:
 	await _test_offset_grid()
 	await _test_wall_suggestions_3d()
 	await _test_smart_names()
+	_test_rendered_level()
 	await _test_video_map()
 	await _test_switch_and_exit()
 	ConfigManager.base_dir_override = ""
@@ -686,6 +687,33 @@ func _test_signals() -> void:
 	enc.clear_walls()
 	await t.create_timer(1.3).timeout
 	t.check(not S.is_dirty(), "autosave ran")
+
+
+## A level rendered in Blender: its picture holds the floors and props, the kit adds only the torches' light.
+func _test_rendered_level() -> void:
+	t.section("a Blender-rendered level")
+	var lv := DungeonGen.generate(32, 22, 7)
+	var keep := [t3.kit_features, t3.kit_floors, t3.kit_setting]
+	var cells: Array[Vector2i] = []
+	cells.assign(lv["walls"])
+	enc.paint_walls(cells, true)
+	var layout := LevelMap.layout_of({LevelMap.KEY: LevelMap.to_json(lv)})
+	t3.kit_features = layout["features"]
+	t3.kit_setting = "dungeon"
+	t3.kit_floors = layout["floors"]
+	t3._refresh_walls()
+	t.check(t3.walls.kit_mode and not t3.kit.floors.is_empty(), "drawn by the app: kit walls and real floors")
+	t3.kit_rendered = true
+	t3.kit_floors = {}
+	t3._refresh_walls()
+	t.check(not t3.walls.kit_mode and t3.kit.floors.is_empty() and t3.kit.piece_count == 0 and t3.kit.light_count() > 0,
+		"rendered: painted walls, no kit floors or props, the torches' %d lights" % t3.kit.light_count())
+	t3.kit_rendered = false
+	t3.kit_features = keep[0]
+	t3.kit_floors = keep[1]
+	t3.kit_setting = keep[2]
+	enc.clear_walls()
+	t3._refresh_walls()
 
 
 ## A grid whose cell (0,0) does not start at pixel (0,0): the board is the grid, the map plane moves.

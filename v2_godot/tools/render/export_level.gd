@@ -87,6 +87,7 @@ func _initialize() -> void:
 	data["taken"] = taken
 	if install:
 		var dir := ConfigManager.get_base_dir().path_join("map_library").path_join("Generated")
+		level["rendered"] = true
 		var made := LevelMap.create(dir, ("Cave %d" if cave else "Dungeon %d") % seed_value, level, px)
 		if not made["ok"]:
 			printerr("export_level: " + str(made["error"]))

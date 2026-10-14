@@ -51,12 +51,15 @@ static func to_json(level: Dictionary) -> Dictionary:
 	var feats := []
 	for f: Dictionary in level["features"]:
 		feats.append({"kind": f["kind"], "note": f.get("note", ""), "cells": _cells_json(f["cells"])})
-	return {"version": VERSION, "setting": str(level.get("setting", "dungeon")), "floors": floors, "features": feats, "party_cells": _cells_json(level.get("party_cells", [])),
+	var out := {"version": VERSION, "setting": str(level.get("setting", "dungeon")), "floors": floors, "features": feats, "party_cells": _cells_json(level.get("party_cells", [])),
 		"monster_cells": _cells_json(level.get("monster_cells", []))}
+	if bool(level.get("rendered", false)):
+		out["rendered"] = true
+	return out
 
 
 ## A map entry's layout: {floors: {Vector2i: kind}, features: [{kind, cells: Array[Vector2i], note}], setting,
-## party_cells, monster_cells}; {} without one.
+## party_cells, monster_cells, rendered (the picture is a Blender render: floors and props are in it)}; {} without one.
 static func layout_of(entry: Dictionary) -> Dictionary:
 	var raw: Variant = entry.get(KEY)
 	if typeof(raw) != TYPE_DICTIONARY:
@@ -80,7 +83,8 @@ static func layout_of(entry: Dictionary) -> Dictionary:
 	var setting := Coerce.to_str((raw as Dictionary).get("setting"), "dungeon")
 	return {"floors": floors, "features": feats, "setting": setting if setting in CampaignTemplate.SETTINGS else "dungeon",
 		"party_cells": _cells_of((raw as Dictionary).get("party_cells")),
-		"monster_cells": _cells_of((raw as Dictionary).get("monster_cells"))}
+		"monster_cells": _cells_of((raw as Dictionary).get("monster_cells")),
+		"rendered": typeof((raw as Dictionary).get("rendered")) == TYPE_BOOL and bool((raw as Dictionary)["rendered"])}
 
 
 static func _cells_of(raw: Variant) -> Array[Vector2i]:

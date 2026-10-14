@@ -30,6 +30,9 @@ var kit: KitDressing3D
 var kit_features: Array[Dictionary] = []
 ## A generated level's floors (LevelMap), built for real in 3D; {} on a painted map.
 var kit_floors: Dictionary = {}
+## A generated level whose picture is a Blender render: its floors and props are in the painting, the kit adds only
+## the torches' light and the walls stand as blocks capped with the painting.
+var kit_rendered := false
 ## The template's setting for this map (CampaignTemplate.SETTINGS): the kit's look.
 var kit_setting := "dungeon"
 ## Cells of the painting that are one flat fill (KitLayout.flat_cells), read once per map for the solid rock.
@@ -79,7 +82,8 @@ func _ready() -> void:
 	map_path = encounter.map_path
 	var level := LevelMap.layout_of(Session.get_map_settings())
 	kit_features = level["features"] if not level.is_empty() else CampaignTemplate.map_features(map_path)
-	kit_floors = level.get("floors", {})
+	kit_rendered = bool(level.get("rendered", false))
+	kit_floors = {} if kit_rendered else level.get("floors", {})
 	if level.is_empty():
 		kit_setting = CampaignTemplate.map_setting(map_path)
 		kit_setting = "dungeon" if kit_setting == "" else kit_setting
@@ -719,14 +723,14 @@ func _refresh_walls() -> void:
 	var on := kit_enabled()
 	var solid := encounter.walls
 	kit_void = {}
-	if on and kit_floors.is_empty() and not kit_flat.is_empty() and kit_setting != "outdoor":
+	if on and kit_floors.is_empty() and not kit_rendered and not kit_flat.is_empty() and kit_setting != "outdoor":
 		kit_void = KitLayout.void_cells(encounter.walls, encounter.dims, kit_flat, _kit_keep())
 		for c in encounter.creatures:
 			kit_void.erase(c.position) # a creature out in the rock still stands on open floor
 		if not kit_void.is_empty():
 			solid = encounter.walls.duplicate()
 			solid.merge(kit_void)
-	walls.set_kit_mode(on and kit_setting != "outdoor", kit_setting == "cave")
+	walls.set_kit_mode(on and kit_setting != "outdoor" and not kit_rendered, kit_setting == "cave")
 	walls.rock_cells = kit_void
 	walls.set_outdoor(on and kit_setting == "outdoor")
 	walls.rebuild(solid, encounter.geometry)
@@ -735,7 +739,10 @@ func _refresh_walls() -> void:
 	kit.set_mood(TableLook3D.mood_enabled(), walls.wall_tint())
 	kit.set_floors(kit_floors)
 	if on:
-		kit.build(KitLayout.plan(solid, kit_features, encounter.dims, kit_setting))
+		var plan := KitLayout.plan(solid, kit_features, encounter.dims, kit_setting)
+		if kit_rendered:
+			plan.assign(plan.filter(func(p: Dictionary) -> bool: return p.has("light")))
+		kit.build(plan)
 	else:
 		kit.clear()
 
@@ -752,7 +759,7 @@ func _kit_keep() -> Dictionary:
 ## The painting's flat-fill cells, on a worker; the walls are rebuilt with the rock once they are known.
 func _read_flat_cells() -> void:
 	var path := MapCalibration.analysis_image(map_path)
-	if path == "" or not kit_floors.is_empty():
+	if path == "" or not kit_floors.is_empty() or kit_rendered:
 		return
 	var geo := encounter.geometry
 	var dims := encounter.dims
@@ -772,7 +779,7 @@ func _read_flat_cells() -> void:
 ## The DM's choice for this map (maps[file].kit_3d), else on for a map with template layout features.
 func kit_enabled() -> bool:
 	var saved: Variant = Session.get_map_settings().get(KIT_SETTING)
-	return bool(saved) if typeof(saved) == TYPE_BOOL else not kit_features.is_empty() or not kit_floors.is_empty()
+	return bool(saved) if typeof(saved) == TYPE_BOOL else not kit_features.is_empty() or not kit_floors.is_empty() or kit_rendered
 
 
 ## Remembered for both tables; the walls tool shows them regardless.
