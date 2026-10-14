@@ -15,6 +15,7 @@ const ABILITY_NAMES := {"STR": "Strength", "DEX": "Dexterity", "CON": "Constitut
 const MESSAGES := {
 	"not_yours": "You can only move your own tokens.",
 	"not_your_turn": "You can move only on your turn.",
+	"too_far": "Not enough movement left this turn.",
 	"not_on_map": "Your character is not on this map.",
 	"hidden": "The DM has hidden this token.",
 	"dead": "This creature is dead.",

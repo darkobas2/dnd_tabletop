@@ -114,6 +114,7 @@ func _ready() -> void:
 	_server.ws_closed.connect(_on_ws_closed)
 	hub = PlayerHub.new(_server, seats)
 	hub.desk.session = Session
+	Session.turns.changed.connect(_on_turns_changed)
 	hub.snapshot_source = func() -> Dictionary:
 		return {"snap": _snapshot(false), "map_key": _map_key, "handouts": handouts.public_list()}
 	hub.push_request = _push_all
@@ -826,6 +827,10 @@ func _on_effect(_e: MapEffect) -> void:
 func _on_geometry(_geo: GridGeometry) -> void:
 	_refresh_living()
 	_mark_dirty()
+
+
+func _on_turns_changed(_id: String) -> void:
+	hub.flush_me.call_deferred()
 
 
 func _mark_dirty() -> void:

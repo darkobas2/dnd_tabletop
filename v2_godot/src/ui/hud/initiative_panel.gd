@@ -21,9 +21,11 @@ const ROW_BG := Color(0.10, 0.11, 0.15, 0.85)
 const MAX_BADGES := 3
 ## The name never shrinks below this; condition badges collapse into "+N" first.
 const NAME_MIN_PX := 96.0
-enum { RM_CENTER = 1, RM_EDIT, RM_DAMAGE, RM_HEAL, RM_ROLL, RM_SET, RM_CLEAR, RM_LEAVE, RM_REMOVE, RM_SHEET }
+enum { RM_CENTER = 1, RM_EDIT, RM_DAMAGE, RM_HEAL, RM_ROLL, RM_SET, RM_CLEAR, RM_LEAVE, RM_REMOVE, RM_SHEET, RM_REACTION }
 
 var encounter: EncounterState = null
+## What each creature spent of its turn (the Session's); its pips show under the active row.
+var turns: TurnEconomy = null
 var selected_id: String = ""
 
 var _combat_btn: Button
@@ -88,6 +90,11 @@ func bind_encounter(enc: EncounterState) -> void:
 			var sig: Signal = pair[0]
 			if sig.is_connected(pair[1]):
 				sig.disconnect(pair[1])
+	if turns != null and turns.changed.is_connected(_on_turns_changed):
+		turns.changed.disconnect(_on_turns_changed)
+	turns = TurnEconomy.for_encounter(enc)
+	if turns != null:
+		turns.changed.connect(_on_turns_changed)
 	encounter = enc
 	if encounter != null:
 		for pair: Array in _links():
@@ -111,6 +118,10 @@ func _links() -> Array:
 
 
 func _on_creature_changed(_c: CreatureState, _what: StringName) -> void:
+	_queue_refresh()
+
+
+func _on_turns_changed(_id: String) -> void:
 	_queue_refresh()
 
 
@@ -178,10 +189,14 @@ func _make_row(id: String) -> Dictionary:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.gui_input.connect(_on_row_input.bind(id))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(v)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 5)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(h)
+	v.add_child(h)
 	var marker := Label.new()
 	marker.custom_minimum_size = Vector2(12, 0)
 	marker.add_theme_color_override("font_color", ThemeBuilder.OK)
@@ -210,8 +225,38 @@ func _make_row(id: String) -> Dictionary:
 	h.add_child(init)
 	for ctl: Control in [marker, name_lbl, badges, hp]:
 		ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pips := HFlowContainer.new() # wraps in a narrow dock
+	pips.add_theme_constant_override("h_separation", 3)
+	pips.add_theme_constant_override("v_separation", 2)
+	pips.visible = false
+	v.add_child(pips)
+	var pip_btns := {}
+	for what: String in [TurnEconomy.ACTION, TurnEconomy.BONUS, TurnEconomy.REACTION]:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 11)
+		b.toggled.connect(func(on: bool) -> void:
+			if turns != null:
+				turns.set_spent(id, what, not on))
+		pips.add_child(b)
+		pip_btns[what] = b
+	var move_lbl := Label.new()
+	move_lbl.add_theme_font_size_override("font_size", 11)
+	move_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pips.add_child(move_lbl)
+	var dash := Button.new()
+	dash.text = "Dash"
+	dash.focus_mode = Control.FOCUS_NONE
+	dash.add_theme_font_size_override("font_size", 11)
+	dash.tooltip_text = "Dash: spends the action for another speed's worth of movement"
+	dash.pressed.connect(func() -> void:
+		if turns != null:
+			turns.dash(id))
+	pips.add_child(dash)
 	_list.add_child(panel)
-	return {"panel": panel, "marker": marker, "name": name_lbl, "badges": badges, "badges_key": "", "hp": hp, "init": init}
+	return {"panel": panel, "marker": marker, "name": name_lbl, "badges": badges, "badges_key": "", "hp": hp, "init": init,
+		"pips": pips, "pip_btns": pip_btns, "move": move_lbl}
 
 
 func _update_row(row: Dictionary, c: CreatureState, is_active: bool) -> void:
@@ -227,7 +272,10 @@ func _update_row(row: Dictionary, c: CreatureState, is_active: bool) -> void:
 		sb.border_width_left = 3
 		sb.border_color = ThemeBuilder.OK if c.id != selected_id else ThemeBuilder.GOLD
 	(row["panel"] as PanelContainer).add_theme_stylebox_override("panel", sb)
-	(row["marker"] as Label).text = "▶" if is_active else ""
+	var st := turns.state_of(c.id) if turns != null and turns.encounter == encounter and turns.in_combat() else {}
+	(row["marker"] as Label).text = "▶" if is_active else ("↺" if bool(st.get("reaction", false)) else "")
+	(row["marker"] as Label).tooltip_text = "" if is_active or st.is_empty() else "Reaction used this round"
+	_update_pips(row, c, st if is_active else {})
 	var name_lbl: Label = row["name"]
 	name_lbl.text = c.name + ("  (roll?)" if pending else "") + ("  (hidden)" if not c.is_visible else "")
 	var col := ThemeBuilder.PC_COLOR if c.is_player else ThemeBuilder.NPC_COLOR
@@ -257,6 +305,34 @@ func _update_row(row: Dictionary, c: CreatureState, is_active: bool) -> void:
 		init.text = _format_init(c)
 	if c.is_dead():
 		name_lbl.text += "  (skipped)"
+
+
+## The active creature's action, bonus action and reaction (pressed = still there; click to mark it used or back),
+## its movement left and Dash.
+func _update_pips(row: Dictionary, c: CreatureState, st: Dictionary) -> void:
+	var pips: HFlowContainer = row["pips"]
+	pips.visible = not st.is_empty()
+	if st.is_empty():
+		return
+	var per := int(st["per_action"])
+	var atk := int(st["attacks"])
+	var action_left := not bool(st["action"]) or (atk > 0 and atk < per)
+	var labels := {TurnEconomy.ACTION: "⚔ Action" + (" %d/%d" % [atk, per] if per > 1 and atk > 0 else ""),
+		TurnEconomy.BONUS: "◆ Bonus", TurnEconomy.REACTION: "↺ Reaction"}
+	var left := {TurnEconomy.ACTION: action_left, TurnEconomy.BONUS: not bool(st["bonus"]),
+		TurnEconomy.REACTION: not bool(st["reaction"])}
+	for what: String in labels:
+		var b: Button = (row["pip_btns"] as Dictionary)[what]
+		b.text = labels[what]
+		b.set_pressed_no_signal(left[what])
+		b.modulate = Color.WHITE if left[what] else Color(1, 1, 1, 0.45)
+		b.tooltip_text = "%s: %s (click to mark it %s)" % [labels[what], "available" if left[what] else "used",
+			"used" if left[what] else "available again"]
+	var move: Label = row["move"]
+	move.text = "👣 %d/%d ft" % [int(st["left"]), int(st["speed"]) * (1 + int(st["dash"]))]
+	move.add_theme_color_override("font_color", ThemeBuilder.WARN if int(st["left"]) <= 0 else ThemeBuilder.OK)
+	move.tooltip_text = "Movement left this turn (%s's speed %d ft%s)" % [c.name, int(st["speed"]),
+		", dashed" if int(st["dash"]) > 0 else ""]
 
 
 func _rebuild_badges(box: HBoxContainer, conditions: Array[String]) -> void:
@@ -364,6 +440,10 @@ func open_row_menu(id: String, screen_pos: Vector2) -> void:
 	m.add_item("Set initiative…", RM_SET)
 	m.add_item("Clear initiative", RM_CLEAR)
 	m.set_item_disabled(m.get_item_index(RM_CLEAR), not c.initiative_rolled)
+	if turns != null and turns.encounter == encounter and turns.in_combat():
+		m.add_separator()
+		m.add_check_item("↺ Reaction used", RM_REACTION)
+		m.set_item_checked(m.get_item_index(RM_REACTION), bool(turns.state_of(id)["reaction"]))
 	m.add_separator()
 	m.add_item("Remove from combat", RM_LEAVE)
 	m.add_item("🗑 Remove from map…", RM_REMOVE)
@@ -391,6 +471,9 @@ func _on_row_menu(id: int, creature_id: String) -> void:
 		RM_LEAVE: encounter.set_in_initiative(creature_id, false)
 		RM_REMOVE: remove_requested.emit(creature_id)
 		RM_SHEET: sheet_requested.emit(creature_id)
+		RM_REACTION:
+			if turns != null:
+				turns.set_spent(creature_id, TurnEconomy.REACTION, not bool(turns.state_of(creature_id)["reaction"]))
 
 
 func _on_combat_pressed() -> void:

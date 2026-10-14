@@ -265,7 +265,7 @@ func _apply_attacks(o: Dictionary) -> String:
 	var total := int(total_spin.value)
 	var summary := "%s: %s" % [attacker.name, "; ".join(parts)]
 	encounter.log_event("attack", summary, {"id": attacker.id, "target": t.id, "attack": o["name"], "damage": total,
-		"missile": AttackMath.missile(o)})
+		"missile": AttackMath.missile(o), "count": results.size(), "bonus_action": bool(o.get("bonus_action", false))})
 	if total > 0:
 		encounter.damage(t.id, total, any_crit)
 	attacked.emit(attacker, o)
@@ -287,7 +287,7 @@ func _apply_saves(o: Dictionary) -> String:
 		parts.append("%s %s (%d)" % [c.name, "saves" if s["save"]["saved"] else "fails", amount])
 	var summary := "%s: %s DC %d %s save — %s" % [attacker.name, o["name"], int(dc_spin.value), o["save"]["ability"],
 		", ".join(parts) if not parts.is_empty() else "no creature"]
-	encounter.log_event("attack", summary, {"id": attacker.id, "attack": o["name"]})
+	encounter.log_event("attack", summary, {"id": attacker.id, "attack": o["name"], "bonus_action": bool(o.get("bonus_action", false))})
 	for id: String in save_results:
 		var amount := int(save_results[id]["amount"])
 		if typed != rolled and rolled > 0:
@@ -372,6 +372,10 @@ func _on_target_changed() -> void:
 	_situation = r["situation"]
 	var cover: String = r["cover"]
 	var notes: PackedStringArray = r["notes"]
+	var turns := TurnEconomy.for_encounter(encounter)
+	if turns != null:
+		for w in turns.attack_warnings(attacker.id, current()):
+			notes.append("⚠ " + w)
 	reasons_label.text = "   ".join(notes)
 	mode_option.select(MODES.find(str(_situation.get("mode", ""))))
 	cover_option.select(maxi(0, COVERS.find(cover if cover != "total" else "three-quarters")))

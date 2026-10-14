@@ -166,7 +166,7 @@ func _test_scene() -> void:
 	t.check(t3.standees.size() == enc.creatures.size() and t3.effect_items.size() == enc.effects.size(),
 		"one standee per creature (%d), one item per effect (%d)" % [t3.standees.size(), t3.effect_items.size()])
 	t.check(not S.is_dirty(), "opening the map writes nothing")
-	t.check(t3.board.grid_visible and t3.hud.toggle_buttons[&"grid"].button_pressed, "grid overlay on, HUD toggle pressed")
+	t.check(not t3.board.grid_visible and not t3.hud.toggle_buttons[&"grid"].button_pressed, "grid overlay off by default, HUD toggle up")
 	var beholder := _by_name("Beholder")
 	var st: StandeeMiniature = t3.standees[beholder.id]
 	t.check(st.position.is_equal_approx(Vector3(13.5, 0.0, 5.5)), "standee stands on its cell center (%s)" % st.position)
@@ -500,9 +500,9 @@ func _test_attack_targeting() -> void:
 func _test_hud_wiring() -> void:
 	t.section("HUD requests reach the 3D controller")
 	t3.hud.toggle_requested.emit(&"grid")
-	t.check(not t3.board.grid_visible and not t3.hud.toggle_buttons[&"grid"].button_pressed, "grid toggle hides the grid")
+	t.check(t3.board.grid_visible and t3.hud.toggle_buttons[&"grid"].button_pressed, "grid toggle shows the grid")
 	_key(KEY_G)
-	t.check(t3.board.grid_visible, "G shows it again")
+	t.check(not t3.board.grid_visible, "G hides it again")
 	var any_st: StandeeMiniature = t3.standees.values()[0]
 	t3.hud.toggle_requested.emit(&"names")
 	t.check(not any_st._name_label.visible and S.get_setting("names_visible") == false, "names toggle hides the name plates and is remembered")

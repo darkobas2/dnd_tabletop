@@ -599,6 +599,28 @@ static func recharge_at(rule: Variant, level: int) -> String:
 	return out
 
 
+## Attacks per Attack action: Extra Attack and its later steps by class level (levels in two classes do not add up).
+func attacks_per_action() -> int:
+	if _memo.has("attacks"):
+		return int(_memo["attacks"])
+	var levels := class_levels()
+	var per_class := {}
+	for fid in db.ids_of("features"):
+		var f := db.feature(fid)
+		var nm := str(f.get("name", ""))
+		if not ("Extra Attack" in nm or nm.ends_with("Extra Attacks")):
+			continue
+		var cid := str(f.get("class", ""))
+		var at: Array = f.get("levels", [])
+		if cid != "" and not at.is_empty() and int(levels.get(cid, 0)) >= int(at[0]):
+			per_class[cid] = int(per_class.get(cid, 1)) + 1
+	var best := 1
+	for cid: String in per_class:
+		best = maxi(best, int(per_class[cid]))
+	_memo["attacks"] = best
+	return best
+
+
 func exhaustion() -> int:
 	return clampi(Coerce.to_int(_dict(data.get("state")).get("exhaustion"), 0), 0, 6)
 

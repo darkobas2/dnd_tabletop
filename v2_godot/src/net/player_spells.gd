@@ -55,6 +55,9 @@ static func check_cast(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 	var tracker: SpellTracker = ctx.get("tracker")
 	if tracker != null and c != null:
 		warnings.append_array(tracker.turn_warnings(c.id, spell, out["option"], db))
+	var turns: TurnEconomy = ctx.get("turns")
+	if turns != null and c != null:
+		warnings.append_array(turns.cast_warnings(c.id, str(spell.get("cast", "action"))))
 	var area := SpellMath.area_of(spell)
 	if not area.is_empty() and c != null and enc != null and enc.geometry != null:
 		var placed := place(ctx, spell, area, msg.get("area"), by_dm)

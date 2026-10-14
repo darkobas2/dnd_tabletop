@@ -177,7 +177,7 @@ func _start_drag() -> void:
 			st.play_pickup()
 			var pf := Session.make_pathfinder(st.creature.id)
 			if pf != null:
-				_c.overlay.show_range(st.creature, pf)
+				_c.overlay.show_range(st.creature, pf, _c.encounter)
 			var ind := _c.drop_indicator
 			(ind.mesh as PlaneMesh).size = Vector2.ONE * (st.footprint - 0.04)
 			ind.position = st.cell_center() + Vector3(0.0, ind.position.y, 0.0)
@@ -241,7 +241,7 @@ func _drop_standee(st: StandeeMiniature, shift: bool) -> void:
 		# it walks there from where it stood, rather than appearing under the cursor
 		var start := Vector2(from) + Vector2(half, half)
 		st.position = Vector3(start.x, StandeeMiniature.ground_y(start.x, start.y), start.y)
-	if _c.encounter.move_creature(c.id, cell) and cell != from:
+	if _c.encounter.move_creature(c.id, cell, &"free" if shift else &"dm") and cell != from:
 		_c.encounter.set_facing(c.id, CreatureState.facing_toward(Vector2(cell - from)))
 	st.place_on(c.position, true)
 

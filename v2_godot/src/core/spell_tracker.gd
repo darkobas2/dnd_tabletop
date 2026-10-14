@@ -11,6 +11,8 @@ extends RefCounted
 signal concentration_check(info: Dictionary)
 ## A spell ran out or a concentration ended on its own (the HUD toasts it).
 signal message(text: String, kind: StringName)
+## [param creature_id] cast a spell taking [param cast] ("action", "bonus_action", "reaction", ...) in a fight.
+signal cast_noted(creature_id: String, cast: String)
 
 const CONDITION := "Concentrating"
 
@@ -213,6 +215,7 @@ func _note_cast(c: CreatureState, spell: Dictionary, option: Dictionary) -> void
 		"bonus": str(spell.get("cast", "")) == "bonus_action",
 		"action_cantrip": Coerce.to_int(spell.get("level"), 0) == 0 and str(spell.get("cast", "")) == "action"})
 	_turn_casts[c.id] = mine
+	cast_noted.emit(c.id, str(spell.get("cast", "action")))
 
 
 ## A copy of [param rec] with the slot of [param option] spent (a cantrip, ritual or free cast spends nothing).

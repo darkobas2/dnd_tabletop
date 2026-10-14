@@ -447,6 +447,9 @@ func _refresh_effect() -> void:
 	if tracker != null:
 		var how := {"kind": "free", "level": lvl} if is_free() else option
 		warn.append_array(tracker.turn_warnings(creature_id, sp, how, db))
+		var turns := TurnEconomy.for_encounter(tracker.encounter)
+		if turns != null:
+			warn.append_array(turns.cast_warnings(creature_id, str(sp.get("cast", "action"))))
 	if Coerce.to_bool(sp.get("concentration"), false):
 		var current := _current_concentration()
 		if current != "":

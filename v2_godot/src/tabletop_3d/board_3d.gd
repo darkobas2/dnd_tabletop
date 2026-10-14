@@ -27,7 +27,7 @@ var map_path := ""
 var board_size := Vector2(20, 20)
 ## Where the map image lies in cells (its top-left is -origin / cell; slivers may stick out of the board).
 var map_rect_cells := Rect2(Vector2.ZERO, Vector2(20, 20))
-var grid_visible := true
+var grid_visible := false
 var map_loaded := false
 
 var _viewport: SubViewport

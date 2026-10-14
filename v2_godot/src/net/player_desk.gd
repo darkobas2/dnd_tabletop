@@ -206,7 +206,7 @@ func attack(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	var src := "player:%s" % seat["id"]
 	enc.log_event("attack", "%s: %s%s" % [ctx["name"], a["text"], " (%s)" % ", ".join(a["warnings"]) if not (a["warnings"] as PackedStringArray).is_empty() else ""],
 		{"id": c.id, "target": a["target"], "attack": a["name"], "damage": a["damage"], "source": src, "manual": a["manual"],
-			"missile": a["missile"]})
+			"missile": a["missile"], "bonus_action": a["bonus_action"]})
 	event_out.emit("attack", {"by": {"seat": seat["id"], "name": ctx["name"]}, "text": "%s — %s" % [ctx["name"], a["public"]],
 		"hit": a["hit"], "crit": a["crit"], "target": a["target"], "damage": a["damage"]}, "", true)
 	PlayerAttacks.draw(ctx, str(a["key"]))
@@ -690,6 +690,7 @@ func _ctx(seat: Dictionary) -> Dictionary:
 	return {"enc": enc, "sync": sync, "creature": creature, "cid": cid, "rec": rec, "name": shown, "who": dm_name(seat, shown),
 		"own": own, "rng": rng, "seat_id": str(seat.get("id", "")), "hp_rolls": spells.hp_rolls,
 		"tracker": session.get("spells") if session != null else null,
+		"turns": session.get("turns") if session != null else null,
 		"diagonal": int(session.call("get_diagonal_rule")) if session != null else TabletopPathfinder.DiagonalRule.FIVE_TEN_FIVE}
 
 

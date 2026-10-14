@@ -4,7 +4,7 @@ extends Node2D
 ## Square tactical grid: the geometry's cols x rows lattice from its origin, clipped to the map. Draw-only.
 
 @export var grid_color: Color = Color(1.0, 1.0, 1.0, 0.22)
-@export var show_grid: bool = true
+@export var show_grid: bool = false
 
 var geometry: GridGeometry = GridGeometry.new()
 

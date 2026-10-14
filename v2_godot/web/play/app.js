@@ -610,6 +610,20 @@
     document.title = name + " · Interactive Tabletop";
   }
 
+  // What is left of the turn: action, bonus action, reaction (struck out once used) and the feet of movement.
+  function turnPips(banner, t, mine) {
+    if (!t) return;
+    var box = add(banner, el("span", "pips"));
+    var pip = function (label, used, tip) { var p = add(box, el("span", "pip" + (used ? " used" : ""), label)); p.title = tip; };
+    if (mine) {
+      var atk = t.per_action > 1 && t.attacks > 0 && t.attacks < t.per_action ? " " + t.attacks + "/" + t.per_action : "";
+      pip("Action" + atk, t.action && t.attacks >= t.per_action || (t.action && t.attacks === 0), "Your action");
+      pip("Bonus", t.bonus, "Your bonus action");
+    }
+    pip("Reaction", t.reaction, "Your reaction, back at the start of your turn");
+    if (mine) pip(t.left + " ft", t.left <= 0, "Movement left this turn (speed " + t.speed + " ft)");
+  }
+
   function renderMapUi() {
     var st = S.state, me = S.me;
     var banner = $("turn-banner");
@@ -618,13 +632,14 @@
       banner.className = "next";
       banner.textContent = "The DM has paused your phone";
     } else if (st && st.combat_started) {
-      if (me && me.my_turn) { banner.className = "mine"; banner.textContent = "Your turn!"; }
+      if (me && me.my_turn) { banner.className = "mine"; banner.textContent = "Your turn!"; turnPips(banner, me.turn, true); }
       else if (me && me.next_up) { banner.className = "next"; banner.textContent = "You're next · Round " + (st.round_number || 1); }
       else {
         var who = activeName();
         banner.className = "";
         banner.textContent = "Round " + (st.round_number || 1) + (who ? " · " + who : "");
       }
+      if (me && !me.my_turn) turnPips(banner, me.turn, false);
     }
     var strip = $("init-strip");
     clear(strip);

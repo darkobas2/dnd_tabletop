@@ -211,6 +211,10 @@ static func character_attacks(model: CharacterModel) -> Array[Dictionary]:
 		out.append(second)
 	out.append_array(rest)
 	out.append(unarmed(model))
+	var per_action := model.attacks_per_action()
+	for o in out:
+		if not bool(o.get("bonus_action", false)):
+			o["count"] = per_action
 	out.append_array(cantrip_options(model))
 	for o in out:
 		if not o.has("hand"):
@@ -353,8 +357,9 @@ static func off_hand_attack(model: CharacterModel, hold: Dictionary) -> Dictiona
 	o["name"] = "%s (off hand)" % o["name"]
 	o["hand"] = "off"
 	o["damage"][0]["dice"] = _plus(str(rec["damage"]), magic + (mod if style or mod < 0 else 0))
-	var notes := PackedStringArray(["bonus action" if not (model.db.edition == "2024" and str(o["mastery"]).to_lower() == "nick")
-		else "Nick: part of the Attack action"])
+	var nick := model.db.edition == "2024" and str(o["mastery"]).to_lower() == "nick"
+	o["bonus_action"] = not nick
+	var notes := PackedStringArray(["bonus action" if not nick else "Nick: part of the Attack action"])
 	if str(o["note"]) != "":
 		notes.append(str(o["note"]))
 	o["note"] = " · ".join(notes)

@@ -48,11 +48,15 @@ static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 			warnings.append("not their turn")
 	if AttackMath.same_side(c, target):
 		warnings.append("%s is on their side" % target.name)
+	var turns: TurnEconomy = ctx.get("turns")
+	if turns != null:
+		warnings.append_array(turns.attack_warnings(c.id, o))
 	var rng: RandomNumberGenerator = ctx.get("rng")
 	var real_d20: Variant = PlayerActions._int_in(msg.get("d20"), 1, 20)
 	var real_dmg: Variant = PlayerActions._int_in(msg.get("damage"), 0, MAX_DAMAGE)
 	var a := {"ok": true, "t": "attack", "target": target.id, "target_name": target.name, "key": key, "name": o["name"],
-		"kind": o["kind"], "warnings": warnings, "manual": real_d20 != null, "missile": AttackMath.missile(o)}
+		"kind": o["kind"], "warnings": warnings, "manual": real_d20 != null, "missile": AttackMath.missile(o),
+		"bonus_action": bool(o.get("bonus_action", false))}
 	if str(o["kind"]) == "save":
 		return _save_attack(a, o, target, rng, real_dmg)
 	var exh := model.exhaustion_effects()

@@ -41,13 +41,13 @@ func _init() -> void:
 
 
 ## Computes and shows the range of [param c] with [param pf] (from Session.make_pathfinder).
-func show_range(c: CreatureState, pf: TabletopPathfinder, geo: GridGeometry) -> void:
+func show_range(c: CreatureState, pf: TabletopPathfinder, geo: GridGeometry, enc: EncounterState = null) -> void:
 	geometry = geo
 	pathfinder = pf
 	footprint = c.get_footprint()
 	start_cell = c.position
 	target_cell = c.position
-	speed_ft = maxi(c.speed, 0)
+	speed_ft = TurnEconomy.budget_for(enc, c) # what is left of its turn in a fight
 	pf.compute(start_cell, speed_ft)
 	_cover.clear()
 	for anchor: Vector2i in pf.get_reachable():

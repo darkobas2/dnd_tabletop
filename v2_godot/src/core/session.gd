@@ -73,6 +73,8 @@ var calibration: Dictionary = {}
 var characters: CharacterSync = CharacterSync.new()
 ## Spells at the open table: casts, Concentration, durations (SpellTracker).
 var spells: SpellTracker = SpellTracker.new()
+## Action, bonus action, reaction and movement per creature per turn (TurnEconomy).
+var turns: TurnEconomy = TurnEconomy.new()
 
 ## Recovery copies written for the open encounter (removed once a save succeeds).
 var _recovery_paths: PackedStringArray = []
@@ -98,6 +100,8 @@ func _ready() -> void:
 	_poll_timer.timeout.connect(_poll_external)
 	_poll_timer.start(EXTERNAL_POLL_INTERVAL)
 	characters.failed.connect(character_sync_failed.emit)
+	spells.cast_noted.connect(turns.note_cast)
+	turns.pathfinder_maker = make_pathfinder
 	load_settings(SETTINGS_PATH)
 	get_tree().scene_changed.connect(_on_scene_changed)
 	get_tree().auto_accept_quit = false
@@ -223,6 +227,7 @@ func _start(p_map_path: String, dims: Vector2i, roster_rows: Array, party_rows: 
 	set_setting("last_category", _category_of(map_path))
 	characters.attach(enc, records)
 	spells.attach(enc, characters)
+	turns.attach(enc, characters)
 	if enc.load_error != "":
 		last_error = enc.load_error
 		load_failed.emit(enc.load_error)
@@ -662,6 +667,7 @@ func _release_encounter() -> void:
 func _close_encounter() -> void:
 	_cancel_detection()
 	spells.detach()
+	turns.detach()
 	characters.detach()
 	if encounter != null and encounter.changed.is_connected(_on_encounter_changed):
 		encounter.changed.disconnect(_on_encounter_changed)

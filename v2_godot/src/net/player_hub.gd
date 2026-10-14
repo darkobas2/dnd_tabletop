@@ -724,6 +724,13 @@ func _move(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	if not r["ok"]:
 		return r
 	var c := enc.get_creature(str(r["id"]))
+	var turns: TurnEconomy = desk.session.get("turns") if desk.session != null else null
+	if c != null and turns != null and turns.encounter == enc:
+		var why := turns.move_refusal(c.id, r["cell"])
+		if why != "":
+			var no := PlayerActions.refuse("too_far")
+			no["msg"] = why
+			return no
 	if c != null and c.position != r["cell"]:
 		enc.move_creature(c.id, r["cell"], &"player")
 		if push_request.is_valid():
@@ -748,6 +755,11 @@ func _send_me(seat_id: String, force: bool, to: PlayerHttpServer.Conn = null) ->
 		(body["character"] as Dictionary)["name"] = _seat_name(seat)
 	body["locked"] = bool(seat.get("locked", false)) or paused
 	body["move"] = "own_turn" if move_own_turn else "free"
+	var turns: TurnEconomy = desk.session.get("turns") if desk.session != null else null
+	if creature != null and turns != null and turns.encounter == enc and turns.in_combat():
+		var st := turns.state_of(creature.id)
+		body["turn"] = {"action": st["action"], "bonus": st["bonus"], "reaction": st["reaction"], "attacks": st["attacks"],
+			"per_action": st["per_action"], "left": turns.movement_left(creature.id), "speed": st["speed"]}
 	body["policy"] = _policy(seat)
 	body["pending"] = desk.pending_for(seat_id)
 	body["requests"] = desk.requests_for(seat_id)

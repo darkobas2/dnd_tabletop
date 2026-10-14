@@ -315,7 +315,7 @@ func begin_token_drag(tok: TokenItem, grab_world: Vector2 = Vector2.INF) -> void
 	_drag_offset = Vector2.ZERO if grab_world == Vector2.INF else tok.position - grab_world
 	ctl.select_creature(tok.creature.id)
 	tok.begin_drag()
-	ctl.range_overlay.show_range(tok.creature, ctl.make_pathfinder(tok.creature.id), ctl.geometry())
+	ctl.range_overlay.show_range(tok.creature, ctl.make_pathfinder(tok.creature.id), ctl.geometry(), ctl.encounter)
 
 
 ## The cursor is at [param world]; the token center follows it (minus the grab offset).
@@ -344,7 +344,7 @@ func drop_token_at(anchor: Vector2i, free_move: bool = false, moved: bool = true
 	var cell := ctl.range_overlay.get_drop_cell(anchor, free_move)
 	ctl.range_overlay.hide_range()
 	tok.end_drag()
-	if not moved or cell == tok.creature.position or not ctl.encounter.move_creature(tok.creature.id, cell):
+	if not moved or cell == tok.creature.position or not ctl.encounter.move_creature(tok.creature.id, cell, &"free" if free_move else &"dm"):
 		tok.hop_to(tok.cell_position()) # unchanged or refused: back to its square
 
 
