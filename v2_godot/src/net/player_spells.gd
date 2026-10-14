@@ -6,12 +6,15 @@ extends RefCounted
 const MAX_ID := 64
 ## Waiting casts with an area a seat may have at once.
 const MAX_AIMED := 2
+## Creatures a cast may name (a spell's own count limits it further).
+const MAX_TARGETS := 24
 const STATE_KEYS: PackedStringArray = ["slots_used", "pact_used", "arcanum_used"]
 const PREPARED_PREFIX := "prepared:"
 
 
 ## {ok, t: "cast", spell, name, level, option, left, class, area, aimed, from_self, concentration, warnings} or a refusal;
-## with ctx["dm"] (the DM approves it) a spent slot and the range only warn.
+## with ctx["dm"] (the DM approves it) a spent slot and the range only warn. A spell aimed at creatures (SpellMath.targets_of)
+## needs msg.targets and adds {targets, hits, text, public}: the saves or spell attacks rolled now (SpellTargets).
 static func check_cast(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 	var rec: Dictionary = ctx.get("rec", {})
 	if rec.is_empty():
@@ -67,7 +70,41 @@ static func check_cast(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 		out["aimed"] = bool(placed["aimed"])
 		out["from_self"] = bool(area["self"])
 		warnings.append_array(placed.get("warnings", PackedStringArray()))
+	if not SpellMath.targets_of(spell, level).is_empty() and c != null and enc != null:
+		var aimed_at := _targets(ctx, msg, model, spell, level, str(ready.get("class", "")), by_dm)
+		if not aimed_at["ok"]:
+			return aimed_at
+		warnings.append_array(aimed_at["warnings"])
+		for k: String in ["targets", "hits", "text", "public"]:
+			out[k] = aimed_at[k]
 	out["warnings"] = warnings
+	return out
+
+
+## The creatures a targeted spell is cast at (msg.targets) and its save or spell attack rolled for each: {ok, targets,
+## hits, text, public, warnings} or a refusal. On approval (ctx.rolled: the request) the rolls made when the phone asked
+## are kept.
+static func _targets(ctx: Dictionary, msg: Dictionary, model: CharacterModel, spell: Dictionary, level: int, class_id: String,
+		by_dm: bool) -> Dictionary:
+	var enc: EncounterState = ctx.get("enc")
+	var c: CreatureState = ctx.get("creature")
+	var given: Array = msg.get("targets") if typeof(msg.get("targets")) == TYPE_ARRAY else []
+	var picked := SpellTargets.pick(enc, c, spell, level, given.slice(0, MAX_TARGETS), by_dm)
+	if not picked["ok"]:
+		return picked
+	var ids: Array = Array(picked["ids"])
+	var out := {"ok": true, "targets": ids, "warnings": picked["warnings"]}
+	var prior: Dictionary = ctx.get("rolled", {})
+	if str(prior.get("spell", "")) == str(spell.get("id", "")) and typeof(prior.get("hits")) == TYPE_ARRAY:
+		out["hits"] = (prior["hits"] as Array).filter(func(h: Dictionary) -> bool: return str(h.get("id", "")) in ids)
+		out["text"] = str(prior.get("text", ""))
+		out["public"] = str(prior.get("public", ""))
+		return out
+	var sc := SpellMath.casting_for(model, str(spell.get("id", "")), class_id)
+	var exh := model.exhaustion_effects()
+	var rng: RandomNumberGenerator = ctx.get("rng")
+	out.merge(SpellTargets.roll(enc, c, spell, level, ids, {"dc": int(sc.get("save_dc", 10)), "attack": int(sc.get("attack", 0)),
+		"penalty": int(exh.get("d20_penalty", 0)), "exhaustion": exh, "ruleset": model.db.id}, rng))
 	return out
 
 
@@ -171,7 +208,8 @@ static func touches(c: CreatureState, shape: String, radius: int, center: Vector
 
 
 ## Casts it (the DM accepted, or the seat may cast at once): the slot is spent and Concentration starts through
-## SpellTracker; the area goes where the phone put it ([param placed]: the DM placed it already). {ok, undo, effect}.
+## SpellTracker; the area goes where the phone put it ([param placed]: the DM placed it already); the targets' damage and
+## conditions land (SpellTargets.apply). {ok, undo, effect}.
 static func apply_cast(ctx: Dictionary, a: Dictionary, placed: MapEffect = null) -> Dictionary:
 	var tracker: SpellTracker = ctx.get("tracker")
 	var sync: CharacterSync = ctx.get("sync")
@@ -202,10 +240,13 @@ static func apply_cast(ctx: Dictionary, a: Dictionary, placed: MapEffect = null)
 		var no := PlayerActions.refuse("no_sheet")
 		no["msg"] = "Not cast: %s" % r.get("error", "")
 		return no
+	var hit: Array = SpellTargets.apply(enc, a.get("hits", [])) if enc != null and typeof(a.get("hits")) == TYPE_ARRAY else []
 	var after := sync.live_record(cid)
 	var info: Dictionary = r.get("info", {})
 	var undo := {"kind": "cast", "character": cid, "creature": c.id if c != null else "", "before": spent_state(before),
 		"after": spent_state(after), "effects": ids, "cast_id": str(info.get("cast_id", "")), "spell": str(a.get("name", ""))}
+	if not hit.is_empty():
+		undo["targets"] = hit
 	if not held.is_empty():
 		var gone: Array = (held["effects"] as Array).filter(func(d: Dictionary) -> bool: return enc.get_effect(str(d.get("id", ""))) == null)
 		var now := SpellTracker.concentration_of(after)
@@ -215,7 +256,8 @@ static func apply_cast(ctx: Dictionary, a: Dictionary, placed: MapEffect = null)
 
 
 ## Takes a cast back while the character's slots still show it: Concentration on it ends, its areas go, the slot comes
-## back, and a concentration it ended returns. {ok, msg}.
+## back, its targets get their HP and conditions back (where nothing changed since), and a concentration it ended
+## returns. {ok, msg}.
 static func undo_cast(ctx: Dictionary, entry: Dictionary) -> Dictionary:
 	var u: Dictionary = entry.get("undo", {})
 	var sync: CharacterSync = ctx.get("sync")
@@ -241,10 +283,14 @@ static func undo_cast(ctx: Dictionary, entry: Dictionary) -> Dictionary:
 	if err != OK:
 		return {"ok": false, "msg": sync.last_error}
 	var back := ""
+	var missed := SpellTargets.undo(enc, u.get("targets", [])) if enc != null and typeof(u.get("targets")) == TYPE_ARRAY \
+		else PackedStringArray()
+	if not missed.is_empty():
+		back += "; %s changed since: not undone on them" % ", ".join(missed)
 	var ended: Dictionary = u.get("ended", {})
 	if not ended.is_empty() and c != null:
 		enc.set_condition(c.id, SpellTracker.CONDITION, true)
-		back = PlayerEdits.restore_ended(ctx, c, ended)
+		back += PlayerEdits.restore_ended(ctx, c, ended)
 	return {"ok": true, "msg": back.trim_prefix("; ")}
 
 
@@ -376,6 +422,19 @@ static func sheet_part(rec: Dictionary, model: CharacterModel) -> Dictionary:
 	return {"ruleset": db.id, "prepare": prepare, "arcanum": arcanum, "concentration_info": info, "custom_spells": custom}
 
 
+## What the phone needs to pick a spell's targets: {kind: "save" | "attack", range_ft, counts (creatures per slot level from
+## the spell's own, counts[0] at its level)}; {} for a spell not aimed at creatures.
+static func target_part(spell: Dictionary) -> Dictionary:
+	var lvl := Coerce.to_int(spell.get("level"), 0)
+	var t := SpellMath.targets_of(spell, lvl)
+	if t.is_empty():
+		return {}
+	var counts: Array = []
+	for l in range(lvl, 10):
+		counts.append(SpellMath.target_count(spell, l))
+	return {"kind": t["kind"], "range_ft": t["range_ft"], "counts": counts}
+
+
 ## The ready-spell entry ({id, class, kind}) of [param spell_id], {} when the character does not have it ready.
 static func ready_entry(model: CharacterModel, spell_id: String) -> Dictionary:
 	for r in SpellMath.ready_spells(model):
@@ -394,14 +453,16 @@ static func option_of(msg: Dictionary) -> Dictionary:
 	return {"kind": "slot", "level": int(slot)} if slot != null else {}
 
 
-## "casts Fireball (3rd level)", "casts Fire Bolt (cantrip)", "casts Detect Magic (ritual)".
+## "casts Fireball (3rd level)", "casts Fire Bolt (cantrip)", "casts Detect Magic (ritual)", "casts Hideous Laughter
+## (1st level) — Goblin fails the DC 13 Wisdom save (7) — Prone, Incapacitated".
 static func cast_text(a: Dictionary) -> String:
 	var how := "cantrip" if int(a.get("level", 0)) == 0 else "%s level" % SpellMath.ordinal(int(a.get("level", 0)))
 	match str((a.get("option", {}) as Dictionary).get("kind", "")):
 		"ritual": how = "ritual"
 		"pact": how = "pact slot, " + how
 		"arcanum": how = "Mystic Arcanum"
-	return "casts %s (%s)" % [a.get("name", ""), how]
+	var said := str(a.get("public", "")).trim_prefix(str(a.get("name", "")) + ": ")
+	return "casts %s (%s)%s" % [a.get("name", ""), how, " — " + said if said != "" else ""]
 
 
 static func db_of(rec: Dictionary) -> RulesDB:

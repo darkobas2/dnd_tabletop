@@ -4,7 +4,8 @@ extends ConfirmationDialog
 ## Casting a spell: the character's ready spells (or every spell of its lists: a warning, never a block — D6), or any SRD
 ## spell for a monster (the DM gives its save DC and attack); the slot it spends (upcasting, pact slots, Mystic Arcanum, a
 ## ritual), what it does at that level and the Concentration it ends. Cast goes through SpellTracker; an area spell is
-## placed on the map next.
+## placed on the map next; a spell aimed at creatures (SpellMath.targets_of) has them picked here, and its saves or spell
+## attacks are rolled and applied on Cast (SpellTargets).
 
 signal cast_done(result: Dictionary)
 signal message(text: String, kind: StringName)
@@ -38,6 +39,11 @@ var free_dc: SpinBox
 var free_attack: SpinBox
 var effect_label: Label
 var warn_label: Label
+var targets_caption: Label
+var targets_scroll: ScrollContainer
+var targets_box: VBoxContainer
+## The creatures picked for a targeted spell (ids); more than it allows, or out of range, only warns.
+var targets: PackedStringArray = []
 
 var _group := ButtonGroup.new()
 var _rows: Array[Dictionary] = []
@@ -148,9 +154,31 @@ func cast() -> Dictionary:
 		last_error = str(r.get("error", ""))
 		message.emit("Not cast: %s" % last_error, &"error")
 		return r
+	_roll_targets(r)
 	cast_done.emit(r)
 	hide()
 	return r
+
+
+## The picked targets' saves or spell attacks, rolled and applied (r.targets: SpellTargets.roll's result).
+func _roll_targets(r: Dictionary) -> void:
+	var enc: EncounterState = tracker.encounter if tracker != null else null
+	var caster: CreatureState = enc.get_creature(creature_id) if enc != null and creature_id != "" else null
+	var sp := db.spell(selected)
+	var info: Dictionary = r.get("info", {})
+	var lvl := int(info.get("level", sp.get("level", 0)))
+	if caster == null or targets.is_empty() or SpellMath.targets_of(sp, lvl).is_empty():
+		return
+	var picked := SpellTargets.pick(enc, caster, sp, lvl, Array(targets), true)
+	var exh := model.exhaustion_effects() if model != null else {}
+	var res := SpellTargets.roll(enc, caster, sp, lvl, Array(picked["ids"]), {"dc": int(info.get("dc", 13)),
+		"attack": int(info.get("attack", 5)), "penalty": int(exh.get("d20_penalty", 0)), "exhaustion": exh, "ruleset": db.id})
+	if (res["hits"] as Array).is_empty():
+		return
+	SpellTargets.apply(enc, res["hits"])
+	enc.log_event("spell", "%s: %s" % [caster_name, res["text"]], {"id": caster.id, "spell": selected, "targets": Array(picked["ids"])})
+	r["targets"] = res
+	message.emit(str(res["text"]), &"info")
 
 
 func _build() -> void:
@@ -234,6 +262,16 @@ func _build() -> void:
 	effect_label.custom_minimum_size = Vector2(400, 0)
 	effect_label.add_theme_color_override("font_color", ThemeBuilder.OK)
 	right.add_child(effect_label)
+	targets_caption = SheetUI.caption("Targets")
+	targets_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	right.add_child(targets_caption)
+	targets_scroll = ScrollContainer.new()
+	targets_scroll.custom_minimum_size = Vector2(400, 96)
+	targets_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(targets_scroll)
+	targets_box = VBoxContainer.new()
+	targets_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	targets_scroll.add_child(targets_box)
 	warn_label = Label.new()
 	warn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	warn_label.custom_minimum_size = Vector2(400, 0)
@@ -456,7 +494,65 @@ func _refresh_effect() -> void:
 			warn.append("ends %s's concentration on %s" % [caster_name, current])
 	if not area.is_empty() and not at_table:
 		warn.append("not on an open map: the area is not placed")
+	warn.append_array(_refresh_targets(sp, lvl))
 	warn_label.text = "⚠ " + "\n⚠ ".join(warn) if not warn.is_empty() else ""
+
+
+## The creature list of a targeted spell at [param lvl] (hidden for any other spell or away from the map): the
+## warnings about the picks.
+func _refresh_targets(sp: Dictionary, lvl: int) -> PackedStringArray:
+	var aim := SpellMath.targets_of(sp, lvl)
+	var enc: EncounterState = tracker.encounter if tracker != null else null
+	var caster: CreatureState = enc.get_creature(creature_id) if enc != null and creature_id != "" else null
+	targets_caption.visible = not aim.is_empty() and caster != null
+	targets_scroll.visible = targets_caption.visible
+	SheetUI.clear(targets_box)
+	var warn := PackedStringArray()
+	if not targets_caption.visible:
+		return warn
+	var count := int(aim["count"])
+	var reach := int(aim["range_ft"])
+	targets_caption.text = "%s — up to %d creature%s within %d ft (%s)" % ["Who must save" if aim["kind"] == "save" else "Target",
+		count, "" if count == 1 else "s", reach, "save, rolled on Cast" if aim["kind"] == "save" else "spell attack, rolled on Cast"]
+	var others := enc.creatures.filter(func(c: CreatureState) -> bool: return c != caster and not c.is_dead())
+	others.sort_custom(func(a: CreatureState, b: CreatureState) -> bool:
+		return AttackMath.distance_ft(caster, a) < AttackMath.distance_ft(caster, b))
+	var keep := PackedStringArray()
+	for c: CreatureState in others:
+		var ft := AttackMath.distance_ft(caster, c)
+		var b := CheckBox.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = "%s — %d ft%s%s" % [c.name, ft, " (out of range)" if ft > reach else "", "" if c.is_visible else " (hidden)"]
+		b.set_meta("id", c.id)
+		if ft > reach:
+			b.add_theme_color_override("font_color", ThemeBuilder.TEXT_FAINT)
+		b.button_pressed = c.id in targets
+		var cid := c.id
+		b.toggled.connect(func(on: bool) -> void:
+			if on and not cid in targets:
+				targets.append(cid)
+			elif not on and cid in targets:
+				targets.remove_at(targets.find(cid))
+			_refresh_effect())
+		targets_box.add_child(b)
+		if c.id in targets:
+			keep.append(c.id)
+			if ft > reach:
+				warn.append("%s is %d ft away; %s reaches %d ft" % [c.name, ft, sp.get("name", ""), reach])
+	targets = keep
+	if others.is_empty():
+		targets_box.add_child(SheetUI.dim("Nobody else is on the map."))
+	if targets.is_empty():
+		warn.append("no target picked: cast without rolling a save or attack")
+	elif targets.size() > count:
+		warn.append("%s targets %d creature%s at this level; %d picked" % [sp.get("name", ""), count, "" if count == 1 else "s", targets.size()])
+	return warn
+
+
+## Picks [param ids] as the spell's targets (tests).
+func select_targets(ids: PackedStringArray) -> void:
+	targets = ids.duplicate()
+	_refresh_effect()
 
 
 func _current_concentration() -> String:

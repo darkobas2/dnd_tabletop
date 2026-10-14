@@ -57,6 +57,7 @@ const MESSAGES := {
 	"bad_option": "Your character cannot cast it that way.",
 	"bad_area": "Place the spell's area on the map first.",
 	"out_of_range": "That is out of the spell's range.",
+	"too_many_targets": "That spell cannot target that many creatures at this level.",
 	"no_prepare": "Your class does not prepare spells from a list.",
 	"not_on_list": "That spell is not one your class can prepare.",
 	"full": "You have prepared as many as you can; unprepare one first.",

@@ -24,7 +24,7 @@ const REQUEST_KINDS: PackedStringArray = ["skill", "ability", "save"]
 const REQUEST_VIS: PackedStringArray = ["public", "dm", "blind"]
 ## What a waiting request keeps of the phone's action.
 const KEPT_KEYS: PackedStringArray = ["t", "op", "amount", "base", "base_rev", "name", "on", "key", "delta", "patch", "ready",
-	"delay", "d20", "vis", "real", "announced", "turn", "spell", "option", "slot", "class", "area", "plan"]
+	"delay", "d20", "vis", "real", "announced", "turn", "spell", "option", "slot", "class", "area", "plan", "targets"]
 
 var enc: EncounterState = null
 var sync: CharacterSync = null
@@ -108,9 +108,30 @@ func handle(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	# An area the phone placed waits for the DM, who sees where it lands.
 	if a.get("t") == "cast" and bool(a.get("aimed", false)):
 		mode = PlayerPolicy.APPROVE
-	if mode == PlayerPolicy.APPROVE:
-		return _propose(seat, ctx, a, msg)
-	return _apply(seat, ctx, a, false)
+	var aimed_at: Array = a.get("hits", []) if a.get("t") == "cast" and typeof(a.get("hits")) == TYPE_ARRAY else []
+	if not aimed_at.is_empty():
+		_announce_hits(seat, ctx, a)
+	var res := _propose(seat, ctx, a, msg) if mode == PlayerPolicy.APPROVE else _apply(seat, ctx, a, false)
+	if res["ok"] and not aimed_at.is_empty():
+		res["text"] = str(a.get("public", ""))
+	return res
+
+
+## A cast's saves or spell attacks were rolled when the phone asked: logged and shown to every phone at once (like an
+## attack), so a cast taken back and sent again does not roll anew.
+func _announce_hits(seat: Dictionary, ctx: Dictionary, a: Dictionary) -> void:
+	var c: CreatureState = ctx["creature"]
+	var hits: Array = a["hits"]
+	var src := "player:%s" % seat["id"]
+	var warn: PackedStringArray = a.get("warnings", PackedStringArray())
+	enc.log_event("spell", "%s: %s%s" % [ctx["name"], a.get("text", ""), " (%s)" % ", ".join(warn) if not warn.is_empty() else ""],
+		{"id": c.id if c != null else "", "spell": a["spell"], "targets": a.get("targets", []), "source": src})
+	var landed := hits.filter(func(h: Dictionary) -> bool: return bool(h.get("hit", false)) or h.get("saved") == false)
+	var total := 0
+	for h: Dictionary in hits:
+		total += int(h.get("damage", 0))
+	event_out.emit("attack", {"by": {"seat": seat["id"], "name": ctx["name"]}, "text": "%s — %s" % [ctx["name"], a.get("public", "")],
+		"hit": not landed.is_empty(), "crit": false, "target": str(hits[0].get("id", "")), "damage": total}, "", true)
 
 
 ## A roll from the sheet or the dice, an answer to a roll request ("rid"), a death save or initiative.
@@ -292,8 +313,9 @@ func approve(pid: String) -> Dictionary:
 		return {"ok": false, "msg": "%s has no seat any more." % e["name"]}
 	var ctx := _ctx(seat)
 	ctx["dm"] = true
+	ctx["rolled"] = e["a"]
 	# Checked again: the table may have changed since the phone asked (an absolute value then is stale). An attack was
-	# rolled when it was made: only its target is checked.
+	# rolled when it was made: only its target is checked; a cast keeps the saves and spell attacks it rolled.
 	var a := PlayerAttacks.recheck(ctx, e["a"]) if str((e["a"] as Dictionary).get("t", "")) == "attack" \
 		else PlayerEdits.check(ctx, e["msg"])
 	var fresh := fresh_warnings(e, a)

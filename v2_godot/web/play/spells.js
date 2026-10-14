@@ -2,7 +2,8 @@
 // The Spells tab: save DC and spell attack, slots, the concentration, prepared spells to change, and the character's
 // spells by level with their text from the SRD catalog (/app/data/spells.json; the DM's own spells come with the
 // sheet). Casting picks the slot (upcasting too) and goes to the DM; a spell with an area is aimed on the map first,
-// and only the caster and the DM see it until the DM accepts it.
+// and only the caster and the DM see it until the DM accepts it; a spell aimed at creatures (the sheet's "target")
+// has them picked from a list or on the map, and the table rolls their saves or the spell attacks.
 (function () {
   var A = window.App;
   if (!A || A.TV) return;
@@ -14,7 +15,8 @@
     illusion: "#a78bfa", necromancy: "#6d28d9", transmutation: "#4ade80", divination: "#e2e8f0" };
   var KIND_TAGS = { always: "always prepared", spellbook: "in the spellbook, not prepared", ritual: "ritual only",
     arcanum: "Mystic Arcanum", extra: "Magical Secrets" };
-  var SP = window.__spells = { catalog: null, loading: false, failed: false, aim: null, open: "", prep: "" };
+  var SP = window.__spells = { catalog: null, loading: false, failed: false, aim: null, open: "", prep: "",
+    targets: { spell: "", ids: [] }, picking: null };
 
   function pol(key) { return A.policy()[key] || "off"; }
   function locked() { return !!(S.me && S.me.locked); }
@@ -282,6 +284,9 @@
     if (!pick) pick = opts[0];
     var warn = add(panel, el("div", "warn"));
     var go = null;
+    var tg = entry.target && onMap() && A.myCreature && A.myCreature() ? entry.target : null;
+    if (SP.targets.spell !== id) SP.targets = { spell: id, ids: [] };
+    var tbox = null;
     var refresh = function () {
       var w = [];
       if (pick && pick.left === 0) w.push("No " + (pick.kind === "arcanum" ? "Mystic Arcanum" : A.ordinal(pick.level) + "-level slot") + " left" +
@@ -289,8 +294,12 @@
       var conc = (A.sheet().concentration_info || {}).name;
       if (sp.concentration && conc) w.push("Ends your concentration on " + conc + ".");
       if (area && !onMap()) w.push("Your character is not on this map: the area is not placed.");
+      var count = tg ? countAt(tg, sp, pick) : 0;
+      if (tg && tbox) drawTargets(tbox, sp, tg, count, refresh);
+      var n = SP.targets.ids.length;
+      if (tg && n > count) w.push("At this level " + sp.name + " targets " + count + ": pick fewer.");
       warn.textContent = w.join(" ");
-      if (go) go.disabled = !pick || pick.left === 0;
+      if (go) go.disabled = !pick || pick.left === 0 || (!!tg && (n === 0 || n > count));
     };
     add(panel, el("div", "caption", "Cast with"));
     if (opts.length > 1) {
@@ -302,15 +311,17 @@
     } else if (pick) {
       add(panel, el("div", "castwith", pick.label));
     }
+    if (tg) tbox = add(panel, el("div", ""));
     var aim = area && onMap() && aimed(area);
     var label = aim ? "🎯 Aim on the map" : (area && area.shape === "emanation" && onMap() ? "✨ Cast it around you" : "✨ Cast " + sp.name);
     go = add(panel, button("primary wide", label, function () {
       if (!pick) return;
       if (aim) { A.closeSheet(); startAim(sp, entry, pick, area); return; }
-      send(sp, pick, null);
+      send(sp, pick, null, tg ? SP.targets.ids.slice() : null);
       A.closeSheet();
     }));
     add(panel, el("p", "muted", aim ? "You place it; the DM sees where and accepts it." :
+      (tg ? "The table rolls " + (tg.kind === "save" ? "the saves" : "the spell attack") + " now. " : "") +
       (pol("cast") === "apply" ? "Cast at once; the DM can undo it." : "The DM confirms it; the slot is spent then.")));
     refresh();
   }
@@ -326,17 +337,121 @@
     return min + " minute" + (min === 1 ? "" : "s");
   }
 
-  function send(sp, pick, area) {
+  function send(sp, pick, area, targets) {
     var msg = { t: "cast", spell: sp.id, option: { kind: pick.kind, level: pick.level } };
     if (area) msg.area = area;
+    if (targets) msg.targets = targets;
     msg.cb = function (a) {
       if (a.ok) {
         stopAim();
-        A.toast(a.pid ? "Sent to the DM: " + sp.name + "." : "Cast: " + sp.name + ".", a.pid ? "" : "good");
+        if (targets) SP.targets = { spell: "", ids: [] };
+        var what = a.text ? a.text : sp.name + ".";
+        A.toast(a.pid ? "Sent to the DM: " + what : "Cast: " + what, a.pid ? "" : "good", a.text ? 6000 : undefined);
       }
       return false;
     };
     A.act(msg);
+  }
+
+  // Creatures [sp] targets when cast with [pick] (the sheet's counts per slot level from the spell's own).
+  function countAt(tg, sp, pick) {
+    var c = tg.counts || [1], i = Math.max(0, (pick ? pick.level : sp.level || 0) - (sp.level || 0));
+    return c[Math.min(i, c.length - 1)] || 1;
+  }
+
+  // Everyone else on the map, nearest first (allies after foes at the same distance); the dead left out.
+  function others() {
+    var me = A.myCreature();
+    var list = ((S.state && S.state.creatures) || []).filter(function (c) {
+      return (!me || c.id !== me.id) && (c.conditions || []).indexOf("Dead") < 0;
+    });
+    if (me) list.sort(function (a, b) {
+      var d = A.creatureDistance(me, a) - A.creatureDistance(me, b);
+      return d !== 0 ? d : (A.friendly(a) ? 1 : 0) - (A.friendly(b) ? 1 : 0);
+    });
+    return list;
+  }
+
+  // A tap picks or drops a target: one at a time for a single-target spell, up to [count] otherwise.
+  function toggleTarget(id, count) {
+    var ids = SP.targets.ids, i = ids.indexOf(id);
+    if (i >= 0) ids.splice(i, 1);
+    else if (count === 1) SP.targets.ids = [id];
+    else if (ids.length < count) ids.push(id);
+    else A.toast("Up to " + count + " at this level: drop one first.", "warn");
+  }
+
+  function drawTargets(box, sp, tg, count, changed) {
+    clear(box);
+    var me = A.myCreature(), list = others();
+    SP.targets.ids = SP.targets.ids.filter(function (id) { return list.some(function (c) { return c.id === id; }); });
+    var c = card(box, (tg.kind === "save" ? "Who must save" : "Target") + " — " + (count > 1 ? "up to " + count + ", " : "") + tg.range_ft + " ft");
+    if (A.board) add(c, button("ghost", "🎯 Pick on the map", function () { startPick(sp, tg, count); })).style.marginBottom = "6px";
+    if (!list.length) add(c, el("p", "muted", "Nobody else is on the map."));
+    list.forEach(function (o) {
+      var d = me ? A.creatureDistance(me, o) : 0, far = d > tg.range_ft, on = SP.targets.ids.indexOf(o.id) >= 0;
+      var b = add(c, button("rowbtn spellrow" + (far ? " dim" : "") + (on ? " on" : ""), null, function () {
+        toggleTarget(o.id, count);
+        changed();
+      }));
+      b.dataset.target = o.id;
+      add(b, el("span", "lbl", (on ? "✓ " : "") + o.name + (A.friendly(o) ? " (ally)" : "")));
+      add(b, el("span", "src", d + " ft" + (far ? " · out of range" : "")));
+    });
+  }
+
+  // Taps on the map pick the targets (rings: green in range, red out of it; ✓ on a picked one); Done goes back.
+  function startPick(sp, tg, count) {
+    var me = A.myCreature();
+    if (!me || !A.board) return;
+    if (SP.aim) stopAim();
+    A.closeSheet();
+    A.showTab("map");
+    SP.picking = { sp: sp, tg: tg, count: count };
+    document.body.classList.add("aim-on");
+    A.board.target = {
+      from: me.id,
+      status: function (c) {
+        var d = A.creatureDistance(me, c);
+        return { ok: d <= tg.range_ft, far: false, label: (SP.targets.ids.indexOf(c.id) >= 0 ? "✓ " : "") + d + " ft" };
+      },
+      onPick: function (c) {
+        if (!c || c.id === me.id) return;
+        toggleTarget(c.id, count);
+        A.board.dirty = true;
+        if (count === 1) { stopPick(true); return; }
+        pickBar();
+      }
+    };
+    A.board.dirty = true;
+    pickBar();
+  }
+
+  function pickBar() {
+    var st = SP.picking, bar = A.$("aimbar");
+    if (!st) return;
+    clear(bar);
+    bar.classList.remove("hidden");
+    var head = add(bar, el("div", "aimhead"));
+    add(head, el("span", "nm", "🎯 " + st.sp.name + ": tap " + (st.count > 1 ? "up to " + st.count + " creatures" : "who it targets")));
+    add(head, el("span", "muted", SP.targets.ids.length + " picked"));
+    add(bar, el("div", "aimhelp", "Green: in range (" + st.tg.range_ft + " ft) · red: out of range. Two fingers move the map."));
+    var row = add(bar, el("div", "row"));
+    add(row, button("primary grow", "Done", function () { stopPick(true); }));
+    add(row, button("ghost", "Cancel", function () { stopPick(false); }));
+    A.stripRoom();
+  }
+
+  function stopPick(reopen) {
+    var st = SP.picking;
+    if (!st) return;
+    SP.picking = null;
+    A.board.target = null;
+    A.board.dirty = true;
+    document.body.classList.remove("aim-on");
+    A.$("aimbar").classList.add("hidden");
+    A.renderMapUi();
+    if (reopen) openSpell(st.sp.id);
   }
 
   // The template on the map: a finger moves it (or turns a cone or line from the caster); the bar sends it to the DM.
@@ -476,10 +591,12 @@
   A.on("tab", function (name) {
     if (name === "spells") render();
     if (name !== "map" && SP.aim) stopAim();
+    if (name !== "map" && SP.picking) stopPick(false);
   });
   A.on("welcome", function () { render(); });
   A.on("reset", function () {
     stopAim();
+    stopPick(false);
     SP.prep = "";
     A.board.setGhosts([]);
   });

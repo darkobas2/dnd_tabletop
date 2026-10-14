@@ -11,8 +11,23 @@ const SCHOOL_COLORS := {"evocation": "#fb923c", "conjuration": "#facc15", "abjur
 	"enchantment": "#f472b6", "illusion": "#a78bfa", "necromancy": "#6d28d9", "transmutation": "#4ade80",
 	"divination": "#e2e8f0"}
 const READY_KINDS: PackedStringArray = ["cantrip", "known", "prepared", "always", "extra", "arcanum"]
+## Spells with a save or an attack but no creature picked on the cast: walls, summons, objects, rays or bolts that
+## split, and spells usually cast on willing creatures.
+const NOT_TARGETED: PackedStringArray = ["wall-of-fire", "wall-of-stone", "wall-of-thorns", "wind-wall", "prismatic-wall",
+	"blade-barrier", "forcecage", "flaming-sphere", "conjure-animals", "conjure-elemental", "arcane-hand", "arcane-sword",
+	"faithful-hound", "guardian-of-faith", "sanctuary", "telekinesis", "heat-metal", "dream", "scorching-ray",
+	"chain-lightning", "animal-messenger", "enlarge-reduce", "enlargereduce", "levitate", "polymorph", "true-polymorph",
+	"plane-shift", "seeming"]
+## Targeted spells whose damage comes later (a curse, a broken geas), not on the cast.
+const NO_CAST_DAMAGE: PackedStringArray = ["bestow-curse", "dream", "geas"]
+const _NUMBER_WORDS := {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+	"ten": 10, "eleven": 11, "twelve": 12, "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6,
+	"seventh": 7, "eighth": 8, "ninth": 9}
 
 static var _dice_rx: RegEx = null
+static var _more_rx: RegEx = null
+static var _up_to_rx: RegEx = null
+static var _fail_rx: RegEx = null
 
 
 ## The dice of [param roll] (a spell's "rolls" entry) cast with a slot of [param slot_level]: per_slot is added for every
@@ -113,6 +128,84 @@ static func damage_after_save(total: int, saved: bool, success: String) -> int:
 	if not saved:
 		return total
 	return floori(total / 2.0) if success == "half" else 0
+
+
+## The creatures [param spell] cast with a slot of [param slot_level] is aimed at: {count, range_ft, kind: "save" |
+## "attack"}; {} for a cantrip, an area, a spell from the caster (Self) or one with neither a save nor a spell attack.
+## count: one, or the text's "up to three creatures", plus the higher-level text's "one additional creature for each
+## slot level above N".
+static func targets_of(spell: Dictionary, slot_level: int = 0) -> Dictionary:
+	var lvl := Coerce.to_int(spell.get("level"), 0)
+	var reach := Coerce.to_int(spell.get("range_ft"), -1)
+	if lvl < 1 or typeof(spell.get("area")) == TYPE_DICTIONARY or reach <= 0 or str(spell.get("range", "")).begins_with("Self") \
+			or str(spell.get("id", "")) in NOT_TARGETED:
+		return {}
+	var kind := ""
+	if str(spell.get("attack", "")) in ["melee", "ranged"]:
+		kind = "attack"
+	elif typeof(spell.get("save")) == TYPE_DICTIONARY and not (spell["save"] as Dictionary).is_empty():
+		kind = "save"
+	else:
+		return {}
+	return {"count": target_count(spell, slot_level), "range_ft": reach, "kind": kind}
+
+
+## How many creatures [param spell] targets at [param slot_level] (targets_of's count).
+static func target_count(spell: Dictionary, slot_level: int) -> int:
+	if _more_rx == null:
+		_more_rx = RegEx.create_from_string("(?i)(?:one|an) additional (?:creature|humanoid|beast|target)s? for each (?:spell )?"
+			+ "(?:slot )?level(?: of \\w+)? (?:above|beyond) (?:the )?(\\w+)")
+		_up_to_rx = RegEx.create_from_string("(?i)\\b(?:up to (\\w+)|(\\w+) or fewer) (?:creatures|targets)\\b")
+	var lvl := Coerce.to_int(spell.get("level"), 0)
+	var count := 1
+	var up := _up_to_rx.search(str(spell.get("text", "")))
+	if up != null:
+		count = maxi(1, _number_of(up.get_string(1) + up.get_string(2), 1))
+	var more := _more_rx.search(str(spell.get("higher", "")))
+	if more != null:
+		count += maxi(0, slot_level - _number_of(more.get_string(1), lvl))
+	return count
+
+
+## The conditions (ConditionCatalog names) a target of [param spell] gets on a failed save, as the text says ("On a failed
+## save, it has the Prone and Incapacitated conditions", "must succeed on a Wisdom saving throw or be paralyzed"). A
+## choice ("blinded or deafened (your choice)") gives the first; none when the text names none plainly.
+static func fail_conditions(spell: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if typeof(spell.get("save")) != TYPE_DICTIONARY:
+		return out
+	if _fail_rx == null:
+		_fail_rx = RegEx.create_from_string("(?i)(?:on a failed save|if (?:it|the target|the creature) fails(?: the saving throw|"
+			+ " the save| its save)?,|(?:saving throw|save)(?: of \\w+)?,? or)([^.;]*)")
+	var known := ConditionCatalog.names()
+	for m in _fail_rx.search_all(str(spell.get("text", "")).replace("**", "")):
+		var clause := m.get_string(1).to_lower()
+		var choice := clause.contains("either") or clause.contains("your choice")
+		for stop: String in [" until ", " for ", " while ", " unless ", " if ", " when ", " and unable", " and can't", " (",
+				" as long", " instead", ":"]:
+			var at := clause.find(stop)
+			if at >= 0:
+				clause = clause.left(at)
+		var found := PackedStringArray()
+		for w in RegEx.create_from_string("[a-z]+").search_all(clause):
+			var cond := w.get_string().capitalize()
+			if cond in known and not cond in ["Concentrating", "Dead", "Stable", "Exhaustion"] and not cond in found:
+				found.append(cond)
+		if choice and found.size() > 1:
+			found = found.slice(0, 1)
+		for cond in found:
+			if not cond in out:
+				out.append(cond)
+	return out
+
+
+## "3", "three", "1st", "fifth" -> the number; [param fallback] for anything else.
+static func _number_of(word: String, fallback: int) -> int:
+	var w := word.to_lower()
+	var digits := w.trim_suffix("st").trim_suffix("nd").trim_suffix("rd").trim_suffix("th")
+	if digits.is_valid_int():
+		return digits.to_int()
+	return int(_NUMBER_WORDS.get(w, fallback))
 
 
 ## The map area of [param spell]: {shape: MapEffect shape, radius (squares), width (squares, lines), self (it starts at the

@@ -118,8 +118,12 @@ static func sheet(rec: Dictionary) -> Dictionary:
 	var spells: Array = []
 	for s in SpellMath.ready_spells(m):
 		var sp := db.spell(str(s["id"]))
-		spells.append({"id": str(s["id"]), "name": str(sp.get("name", CharacterRecord.display_name(str(s["id"])))),
-			"level": Coerce.to_int(sp.get("level"), 0), "kind": str(s["kind"]), "class": str(s["class"])})
+		var entry := {"id": str(s["id"]), "name": str(sp.get("name", CharacterRecord.display_name(str(s["id"])))),
+			"level": Coerce.to_int(sp.get("level"), 0), "kind": str(s["kind"]), "class": str(s["class"])}
+		var aim := PlayerSpells.target_part(sp)
+		if not aim.is_empty():
+			entry["target"] = aim
+		spells.append(entry)
 	var conc := _dict(st.get("concentration"))
 	var bg := _dict(rec.get("background"))
 	var revs := {}

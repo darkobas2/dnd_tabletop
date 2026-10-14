@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## The token menu's Cast a spell… (a character's ready spells, any SRD spell for a monster), the cast dialog (slots,
-## upcasting, warnings), placing the area (2D tool), Resolve on a placed spell, the Concentration panel after damage, the
+## upcasting, warnings, the targets of a spell aimed at creatures rolled and applied on Cast), placing the area (2D tool), Resolve on a placed spell, the Concentration panel after damage, the
 ## level-up wizard from the sheet (class, hit points rolled and logged, choices, spells, review, take, undo) for a 2024
 ## wizard, a 2014 fighter's ASI and a multiclass with a warning, and the wizard in the launcher.
 
@@ -29,6 +29,7 @@ func run(p_t) -> void:
 	await _frames(3)
 	await _test_token_menu()
 	await _test_cast_dialog()
+	await _test_cast_targets()
 	await _test_resolve()
 	await _test_resolve_rules()
 	await _test_concentration_panel()
@@ -217,6 +218,36 @@ func _test_cast_dialog() -> void:
 		"an emanation is placed around the Cultist at once; it concentrates")
 	S.spells.end_concentration(cultist.id)
 	t.check(enc.get_effect(sg.id) == null, "its end takes the area away")
+
+
+func _test_cast_targets() -> void:
+	t.section("the cast dialog: a spell aimed at creatures")
+	var cultist := _by_name("Cultist")
+	var rat := _by_name("Giant Rat")
+	await _press(await _menu_item(cultist.id, "Cast a spell…"))
+	var d := hud.current_dialog() as CastSpellDialog
+	d.select_spell("fireball")
+	t.check(not d.targets_caption.visible, "an area spell lists no targets")
+	d.select_spell("hideous-laughter")
+	d.free_level.value = 1
+	t.check(d.targets_caption.visible and d.targets_caption.text.contains("up to 1 creature within 30 ft")
+		and d.targets_box.get_child_count() >= 2 and d.warn_label.text.contains("no target picked"),
+		"Hideous Laughter lists the creatures on the map: %s" % d.targets_caption.text)
+	d.select_targets(PackedStringArray([rat.id, _by_name("Beholder").id]))
+	t.check(d.warn_label.text.contains("targets 1 creature at this level; 2 picked"), "too many only warns")
+	d.select_targets(PackedStringArray([rat.id]))
+	var r := d.cast()
+	await _frames(2)
+	var res: Dictionary = r.get("targets", {})
+	var h: Dictionary = (res.get("hits", [{}]) as Array)[0]
+	t.check(h.get("id") == rat.id and h.get("dc") == 13 and _logs_with("Cultist: Hideous Laughter: Giant Rat") == 1,
+		"rolled against the DM's DC 13 and logged: %s" % res.get("text", ""))
+	var failed := not bool(h.get("saved", true))
+	t.check(rat.has_condition("Prone") == failed and rat.has_condition("Incapacitated") == failed,
+		"a failed save lands Prone and Incapacitated, a made one nothing (%s)" % ("failed" if failed else "saved"))
+	enc.set_condition(rat.id, "Prone", false)
+	enc.set_condition(rat.id, "Incapacitated", false)
+	S.spells.end_concentration(cultist.id)
 
 
 func _test_resolve() -> void:

@@ -2,7 +2,8 @@ extends "res://tests/lib/assertions.gd"
 
 ## Spells and level-ups on the phone in a real headless Chromium at 390x844 against the PlayerView server: the Spells tab
 ## (save DC and attack, slots, the prepared count, spells by level, the SRD attribution), a spell's text and slot, a
-## cast waiting for the DM and the slot spent on approval, Fireball aimed with a finger and kept dashed for the caster
+## cast waiting for the DM and the slot spent on approval, Hideous Laughter's target picked from a list (the save rolled
+## at once and told on the phone), Fireball aimed with a finger and kept dashed for the caster
 ## until the DM accepts it, the range shown while aiming, a cone turned on the caster and rejected, the concentration
 ## banner ending a spell, prepared spells changed, and level-ups filled in step by step (a Wizard's spells; a Fighter's
 ## Ability Score Improvement and Weapon Mastery), sent and approved; a waiting cast counted in the slots, a Cleric's long
@@ -46,6 +47,7 @@ func _run() -> void:
 		await _test_tab()
 		await _test_template_rule()
 		await _test_spell_and_cast()
+		await _test_targets()
 		await _test_aim()
 		await _test_cone_and_range()
 		await _test_concentration_and_prepared()
@@ -226,6 +228,47 @@ func _test_spell_and_cast() -> void:
 	check(_used(1) == 1 and await _toast_has("The DM approved: casts Magic Missile (1st level)."), "approved: the slot is spent, the phone told")
 	check(await b.wait("document.getElementById('spells').textContent.indexOf('3 of 4 slots left') >= 0 && !document.querySelector('#spells .waitchip')", 5.0),
 		"the tab shows the slot gone")
+
+
+func _test_targets() -> void:
+	section("a spell aimed at a creature: the target picked on the phone")
+	var cu: CreatureState = S.encounter.creatures.filter(func(x: CreatureState) -> bool: return x.name == "Cultist")[0]
+	var was := cu.position
+	var learn := func(on: bool) -> void:
+		S.characters.edit(cid, func(x: Dictionary) -> Dictionary:
+			for k: String in ["spellbook", "prepared"]:
+				var l: Array = x["spells"]["wizard"][k]
+				if on:
+					l.append("hideous-laughter")
+				else:
+					l.erase("hideous-laughter")
+			return x)
+	learn.call(true)
+	check(await b.wait("Array.prototype.some.call(document.querySelectorAll('#spells .spellrow'),function(x){return x.textContent.indexOf('Hideous Laughter')>=0;})", 9.0),
+		"Mira prepares Hideous Laughter")
+	S.encounter.move_creature(cu.id, pc.position + Vector2i(2, 0))
+	check(await b.wait("(__app.state.creatures||[]).some(function(c){return c.name==='Cultist'&&c.position[0]===%d;})" % (pc.position.x + 2), 5.0),
+		"the Cultist stands 10 ft from Mira")
+	check(await _click("#spells .spellrow", "Hideous Laughter") and await _sheet_open("spell"), "Hideous Laughter opens")
+	var t := await _text("#rollsheet")
+	check(t.contains("Who must save — 30 ft") and t.contains("Cultist") and t.contains("10 ft")
+		and await _js("document.querySelector('#rollsheet button.primary.wide').disabled") == true,
+		"its targets, nearest first; Cast waits for a pick")
+	check(await _click("#rollsheet [data-target]", "Cultist") and await b.wait(
+		"!document.querySelector('#rollsheet button.primary.wide').disabled && document.querySelector('#rollsheet [data-target].on').textContent.indexOf('Cultist')>=0", 3.0),
+		"the Cultist picked: Cast is enabled")
+	await _shot("phone_spell_target_390x844")
+	check(await _click("#rollsheet button.primary.wide", "Cast Hideous Laughter"), "✨ Cast")
+	check(await _toast_has("Sent to the DM: Hideous Laughter: Cultist") and await _toast_has("Wisdom save"),
+		"the phone hears the save at once")
+	check(await _wait_frames_until(func() -> bool: return PV.requests.waiting().size() == 1)
+		and str(PV.requests.waiting()[0]["text"]).contains("Cultist") and str(PV.requests.waiting()[0]["text"]).contains("DC 14"),
+		"the DM has it with the save: %s" % (PV.requests.waiting()[0]["text"] if not PV.requests.waiting().is_empty() else ""))
+	PV.requests.deny(str(PV.requests.waiting()[0]["id"]))
+	S.encounter.move_creature(cu.id, was)
+	learn.call(false)
+	check(await b.wait("!document.querySelector('#spells .waitchip') && !Array.prototype.some.call(document.querySelectorAll('#spells .spellrow'),"
+		+ "function(x){return x.textContent.indexOf('Hideous Laughter')>=0;})", 9.0), "declined; Hideous Laughter unprepared again")
 
 
 func _test_aim() -> void:

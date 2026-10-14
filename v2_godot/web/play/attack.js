@@ -56,6 +56,10 @@
   }
 
   function friendly(c) { return !!(c && (c.is_player || c.summoned_by || c.ally)); }
+  // spells.js picks a spell's targets the same way
+  A.myCreature = myCreature;
+  A.creatureDistance = distance;
+  A.friendly = friendly;
 
   function openAttack(key) {
     if (!canAttack()) return;

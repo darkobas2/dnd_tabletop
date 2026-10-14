@@ -7,7 +7,8 @@ extends "res://tests/lib/assertions.gd"
 ## placing the area anew (Adjust), reject, cancel, two aimed casts at most, expiry, the "apply" policy with Undo (a
 ## concentration a cast ended comes back), prepared spells toggled under their own policy, and a character away from
 ## the map, casts waiting for the DM counted against the slots (and the DM told of a cast with none left), and a
-## prepare waiting for the DM shown once. Every change logged with data.source = player:<seat>.
+## prepare waiting for the DM shown once, and a spell aimed at a creature (its spell attack rolled and logged when the
+## phone asks, the damage landing as rolled on approval). Every change logged with data.source = player:<seat>.
 ## Run: godot --headless --path . -s res://tests/net/test_phone_spells.gd
 
 const Fixture := preload("res://tests/launcher/fixture_builder.gd")
@@ -34,6 +35,7 @@ func _run() -> void:
 	PV = root.get_node("PlayerView")
 	_setup()
 	await _test_catalog_and_sheet()
+	await _test_targets()
 	await _test_cast_waits()
 	await _test_refusals()
 	await _test_aimed_area()
@@ -526,6 +528,31 @@ func _test_prepared() -> void:
 	check((await _act(a, {"t": "prepare", "class": "wizard", "spell": "sleep", "on": false})).get("code") == "not_allowed", "\"Not from the phone\"")
 	PV.requests.set_seat_policy(_seat("mira"), "prepared", "")
 	await _close_all([a, b])
+
+
+func _test_targets() -> void:
+	section("a spell aimed at a creature")
+	var b := await _phone("tova")
+	var gb: Array = (_me(b)["character"]["sheet"]["spells"] as Array).filter(func(x: Dictionary) -> bool: return x["id"] == "guiding-bolt")
+	check(gb.size() == 1 and (gb[0].get("target", {}) as Dictionary).get("kind") == "attack" and gb[0]["target"]["range_ft"] == 120
+		and gb[0]["target"]["counts"][0] == 1, "the sheet tells the phone Guiding Bolt targets one creature within 120 ft")
+	var none := await _act(b, {"t": "cast", "spell": "guiding-bolt", "slot": 1})
+	check(none.get("code") == "no_target", "without a target: refused (%s)" % none.get("msg"))
+	var cu: CreatureState = S.encounter.creatures.filter(func(x: CreatureState) -> bool: return x.name == "Cultist")[0]
+	var hp := cu.hp
+	var r := await _act(b, {"t": "cast", "spell": "guiding-bolt", "slot": 1, "targets": [cu.id]})
+	check(r.get("ok") == true and r.has("pid") and str(r.get("text", "")).begins_with("Guiding Bolt: Cultist: ")
+		and not str(r["text"]).contains("AC"), "waits for the DM; the phone learns hit or miss: %s" % r.get("text"))
+	var logged := _logs_with("Tova: Guiding Bolt: Cultist: ")
+	check(logged.size() == 1 and str(logged[0]["data"].get("source")) == "player:" + _seat("tova") and cu.hp == hp,
+		"rolled and logged at once (with the AC); nothing lands before the DM approves")
+	var ok: Dictionary = PV.requests.approve(str(r["pid"]))
+	var hit := not str(r["text"]).contains("miss")
+	check(ok["ok"] and (cu.hp < hp) == hit and _logs_with("Tova: Guiding Bolt: Cultist: ").size() == 1 and _used("tova", 1) == 1,
+		"approved: the damage lands as rolled (%s), not rolled again" % ("hit" if hit else "miss"))
+	var u: Dictionary = PV.requests.undo(str(PV.requests.changes(_seat("tova"))[0]["uid"]))
+	check(u["ok"] and cu.hp == hp and _used("tova", 1) == 0, "Undo: the HP and the slot are back")
+	await _close_all([b])
 
 
 func _test_away() -> void:
