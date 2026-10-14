@@ -471,7 +471,7 @@ SUBST = [
     ("nature/stone_large", ["boulder_01", "rock_07", "rock_09"]), ("nature/stone_small", ROCKS),
     ("nature/campfire", ["stone_fire_pit"]), ("nature/log", ["dead_tree_trunk"]), ("nature/stump", ["tree_stump_01"]),
 ]
-LIGHTED = set(CANDLES) | {"Lantern_01", "wooden_lantern_01"}
+LIGHTED = set(CANDLES)
 
 
 PH_TEX = os.path.join(os.path.dirname(PH_DIR), "polyhaven_tex")
@@ -519,11 +519,8 @@ WALL_CLUTTER = {
 }
 SMALL_LITTER = [("coin", 0.12), ("bottle_B_brown", 0.13), ("bottle_C_green", 0.13), ("plate_small", 0.18), ("candle_thin", 0.12),
                 ("key", 0.12)]
-RUG_ROLES = {"hall": (0.28, 0.05, 0.04), "barracks": (0.08, 0.12, 0.18), "shrine": (0.22, 0.15, 0.04), "guard": (0.16, 0.08, 0.05)}
 PROTO = {}
 LIGHT_AT = []
-RUGS = False
-GRIME = False
 
 
 def place(path, x, y, fit, yaw, lift=0.0, wood=None, stone=None, dim=1.0, rng=None):
@@ -637,60 +634,6 @@ def blot(name, rgba, rough, seed, edge=0.35):
     return mat
 
 
-def rug(name, colour, border):
-    """A woven rug: a field, a border band and a fringe pattern."""
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    nt = mat.node_tree
-    b = nt.nodes["Principled BSDF"]
-    b.inputs["Roughness"].default_value = 1.0
-    uv = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(uv.outputs["UV"], sep.inputs["Vector"])
-
-    def edge_dist(axis):
-        m = nt.nodes.new("ShaderNodeMath")
-        m.operation = "PINGPONG"
-        m.inputs[1].default_value = 0.5
-        nt.links.new(sep.outputs[axis], m.inputs[0])
-        return m
-
-    mn = nt.nodes.new("ShaderNodeMath")
-    mn.operation = "MINIMUM"
-    nt.links.new(edge_dist("X").outputs[0], mn.inputs[0])
-    nt.links.new(edge_dist("Y").outputs[0], mn.inputs[1])
-    band = nt.nodes.new("ShaderNodeValToRGB")
-    band.color_ramp.interpolation = "CONSTANT"
-    band.color_ramp.elements[0].color = (*border, 1)
-    band.color_ramp.elements[1].position = 0.06
-    band.color_ramp.elements[1].color = (*colour, 1)
-    e = band.color_ramp.elements.new(0.1)
-    e.color = (*border, 1)
-    e2 = band.color_ramp.elements.new(0.12)
-    e2.color = (*colour, 1)
-    nt.links.new(mn.outputs[0], band.inputs["Fac"])
-    wave = nt.nodes.new("ShaderNodeTexWave")
-    wave.inputs["Scale"].default_value = 40
-    wave.inputs["Distortion"].default_value = 2
-    nt.links.new(uv.outputs["UV"], wave.inputs["Vector"])
-    mul = nt.nodes.new("ShaderNodeMixRGB")
-    mul.blend_type = "MULTIPLY"
-    mul.inputs["Fac"].default_value = 0.25
-    nt.links.new(band.outputs["Color"], mul.inputs["Color1"])
-    nt.links.new(wave.outputs["Color"], mul.inputs["Color2"])
-    wear = nt.nodes.new("ShaderNodeTexNoise")
-    wear.inputs["Scale"].default_value = 6.0
-    wear.inputs["Detail"].default_value = 8.0
-    nt.links.new(uv.outputs["UV"], wear.inputs["Vector"])
-    worn = nt.nodes.new("ShaderNodeMixRGB")
-    worn.blend_type = "MULTIPLY"
-    worn.inputs["Fac"].default_value = 0.6
-    nt.links.new(mul.outputs["Color"], worn.inputs["Color1"])
-    nt.links.new(wear.outputs["Color"], worn.inputs["Color2"])
-    nt.links.new(worn.outputs["Color"], b.inputs["Base Color"])
-    return mat
-
-
 def dress(d, rng, wood, stone):
     kit = d.get("kit_dir", "")
     if not kit:
@@ -726,15 +669,12 @@ def dress(d, rng, wood, stone):
               0, wood, stone, 1.0, rng)
         used.add(c)
 
-    # fallen stone at the foot of the walls, damp grime along them
+    # fallen stone at the foot of the walls
     rubble = [os.path.join(kit, "rubble_half.glb"), os.path.join(kit, "rubble_large.glb")]
-    grime = blot("wallgrime", (0.02, 0.018, 0.015, 0.55), 1.0, 3.0, 0.25)
     for c in floor:
         for sx, sy in sides:
             if (c[0] + sx, c[1] + sy) not in walls:
                 continue
-            gx, gy = c[0] + 0.5 + sx * 0.38, c[1] + 0.5 + sy * 0.38
-            if GRIME: decal("wallgrime", gx, gy, 1.2 if sy else 0.7, 0.7 if sy else 1.2, 0, grime, 0.002)
             if rng.random() < 0.3 and c not in near_door:
                 place(rng.choice(rubble), c[0] + 0.5 + sx * 0.33 + rng.uniform(-0.3, 0.3) * (sy != 0),
                       c[1] + 0.5 + sy * 0.33 + rng.uniform(-0.3, 0.3) * (sx != 0), rng.uniform(0.25, 0.45),
@@ -759,14 +699,6 @@ def dress(d, rng, wood, stone):
                 place(os.path.join(nat, rng.choice(["stone_smallA", "stone_smallC", "stone_smallE"]) + ".glb"),
                       c[0] + rng.uniform(0.05, 0.95), c[1] + rng.uniform(0.05, 0.95), rng.uniform(0.05, 0.14),
                       rng.uniform(0, 6.28), 0, None, None, 0.35, rng)
-
-    # rugs down the middle of some rooms
-    for x0, y0, w, h, role in d.get("rooms", []):
-        if RUGS and role == "hall" and w >= 4 and h >= 4 and rng.random() < 0.4:
-            long_x = w >= h
-            rw, rh = (w - 2.2, min(h - 2.2, 2.2)) if long_x else (min(w - 2.2, 2.2), h - 2.2)
-            col = RUG_ROLES[role]
-            decal("rug", x0 + w / 2, y0 + h / 2, rw, rh, 0, rug("rug_" + role, col, (0.3, 0.22, 0.1)), 0.006)
 
     # stains, puddles, soot
     for i, c in enumerate(rng.sample(floor, min(len(floor), len(floor) // 9))):
@@ -934,12 +866,6 @@ def main():
     sc.view_settings.look = "AgX - Medium High Contrast"
     sc.render.image_settings.file_format = "PNG"
 
-    if a.get("dry"):
-        for ob in sc.objects:
-            if ob.name.startswith("door"):
-                print("DRY", ob.name, tuple(round(v, 2) for v in ob.location), tuple(round(v, 2) for v in ob.dimensions),
-                      round(math.degrees(ob.rotation_euler.z)))
-        return
     if not a["frames"]:
         sc.render.filepath = a["out"]
         bpy.ops.render.render(write_still=True)

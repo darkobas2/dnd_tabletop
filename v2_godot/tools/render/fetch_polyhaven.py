@@ -1,23 +1,24 @@
 """Downloads the Poly Haven (CC0) models the map renderer dresses rooms with, as 1k glTF, into
-BASE/_render_assets/polyhaven/<id>/ (git-ignored):  python3 fetch_polyhaven.py [id ...]"""
+BASE/_render_assets/polyhaven/<id>/, and its floor textures into polyhaven_tex/ (git-ignored):
+  python3 fetch_polyhaven.py [id ...]"""
 import json
 import os
 import sys
 import urllib.request
 
 MODELS = [
-    "barrel_03", "wine_barrel_01", "wooden_barrels_01", "wooden_crate_01", "wooden_crate_02", "CheeseBox_01",
-    "treasure_chest", "WoodenTable_01", "WoodenTable_02", "round_wooden_table_01", "small_wooden_table_01",
+    "wine_barrel_01", "wooden_crate_01", "wooden_crate_02", "treasure_chest", "WoodenTable_01", "small_wooden_table_01",
     "WoodenChair_01", "wooden_stool_01", "wooden_stool_02", "folding_wooden_stool", "GothicBed_01", "old_bed_frame",
-    "wooden_bookshelf_worn", "GothicCabinet_01", "wooden_candlestick", "brass_candleholders", "Lantern_01",
-    "wooden_lantern_01", "wooden_bucket_01", "wooden_bucket_02", "wicker_basket_01", "ceramic_pot",
-    "antique_ceramic_vase_01", "brass_goblets", "wooden_bowl_01", "metal_jug", "wine_bottles_01", "kite_shield",
-    "ornate_medieval_dagger", "ornate_medieval_mace", "ornate_war_hammer", "antique_estoc", "wooden_axe", "rock_07",
-    "rock_09", "stone_01", "namaqualand_stones_01", "rock_moss_set_01", "boulder_01", "gothic_statue", "marble_bust_01",
-    "stone_fire_pit", "tree_stump_01", "decorative_book_set_01", "dead_tree_trunk",
+    "wooden_bookshelf_worn", "GothicCabinet_01", "wooden_candlestick", "wooden_bucket_01", "wooden_bucket_02",
+    "wicker_basket_01", "ceramic_pot", "brass_goblets", "wooden_bowl_01", "kite_shield", "ornate_medieval_dagger",
+    "ornate_medieval_mace", "ornate_war_hammer", "antique_estoc", "wooden_axe", "rock_07", "rock_09", "stone_01",
+    "boulder_01", "stone_fire_pit", "tree_stump_01", "dead_tree_trunk",
 ]
+# floor textures (2k): <id>_diff / _nor_gl / _rough.jpg in polyhaven_tex/
+TEXTURES = ["medieval_blocks_05", "pavement_01", "cobblestone_floor_001"]
 BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 OUT = os.path.join(BASE, "_render_assets", "polyhaven")
+TEX_OUT = os.path.join(BASE, "_render_assets", "polyhaven_tex")
 UA = {"User-Agent": "dnd-tabletop-map-renderer"}
 
 
@@ -43,9 +44,22 @@ def fetch(mid):
     return "ok"
 
 
+def fetch_texture(tid):
+    files = json.loads(get("https://api.polyhaven.com/files/" + tid))
+    os.makedirs(TEX_OUT, exist_ok=True)
+    got = "have"
+    for key, suffix in (("Diffuse", "_diff.jpg"), ("nor_gl", "_nor_gl.jpg"), ("Rough", "_rough.jpg")):
+        path = os.path.join(TEX_OUT, tid + suffix)
+        if not os.path.exists(path):
+            with open(path, "wb") as f:
+                f.write(get(files[key]["2k"]["jpg"]["url"]))
+            got = "ok"
+    return got
+
+
 if __name__ == "__main__":
-    for mid in sys.argv[1:] or MODELS:
+    for mid in sys.argv[1:] or MODELS + TEXTURES:
         try:
-            print(mid, fetch(mid), flush=True)
+            print(mid, (fetch_texture if mid in TEXTURES else fetch)(mid), flush=True)
         except Exception as e:  # one missing model never stops the rest
             print(mid, "FAILED", e, flush=True)
