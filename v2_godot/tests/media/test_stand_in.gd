@@ -3,13 +3,12 @@ extends "res://tests/lib/campaign_checks.gd"
 ## AI stand-in maps without paid calls: the prices, the grid plan (aspect ratios, whole squares), the grid check on
 ## synthetic pictures (no lines, lines at the planned size off the corner, other lines) with the crop and pad, the prompt,
 ## the job files, every gate of the pipeline against the local mock, a picture saved into a campaign encounter with its
-## exact grid (map, variant, encounter.json, campaigns/config.json, what V1's scanner sees), layout pictures (the DM's
-## sketch, a draft, a transparent drawing), refusals without retries, another encounter opened during a grid check, the
+## exact grid (map, variant, encounter.json, campaigns/config.json), layout pictures (the DM's sketch, a draft, a
+## transparent drawing), refusals without retries, another encounter opened during a grid check, the
 ## save locking the picture and its grid, the per-map rights for Veo and the API key never on disk.
 
 const Mock := preload("res://tests/media/gemini_mock.gd")
 const JOBS := "user://test_sandbox/stand_in_jobs"
-const PROBE := "res://tests/io/v1_campaign_probe.py"
 const NB2 := "gemini-3.1-flash-image"
 const LITE := "gemini-3.1-flash-lite-image"
 const PRO := "gemini-3-pro-image"
@@ -52,7 +51,6 @@ func _run() -> void:
 		mock.call("stop")
 	_test_transparent_sketch()
 	_test_rights()
-	_test_v1()
 	_test_key_never_written()
 	ConfigManager.base_dir_override = ""
 	StandInJobs.dir_override = ""
@@ -664,25 +662,6 @@ func _test_rights() -> void:
 		"map_source": {"kind": "ai"}}, "a.jpg") and not CampaignStore.ai_made({"variants": "junk"}, "a.jpg"), "ai_made reads the main map and variants")
 
 
-func _test_v1() -> void:
-	section("V1's scanner on the campaign with AI maps")
-	var v1 := _v1_root()
-	if v1 == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its scanner did not run")
-		return
-	var out := _python(PROBE, [v1, base])
-	if not check(not out.is_empty() and (out["folders"] as Dictionary).has("campaigns"), "V1's scanner ran on the sandbox"):
-		return
-	var folder: Dictionary = out["folders"]["campaigns"]
-	var maps := {}
-	for m: Dictionary in folder["maps"]:
-		maps[str(m["name"])] = m
-	var main: Dictionary = maps.get("WWR 1.2 Crowfoot Path - 30x20.jpg", {})
-	check(not main.is_empty() and int(main["w"]) == 30 and int(main["h"]) == 20 and maps.has("WWR 1.2 Crowfoot Path (AI) - 30x20.jpg")
-		and not (folder["tokens"] as Array).any(func(t: String) -> bool: return t.contains("Crowfoot")),
-		"V1 lists the AI maps as maps with their 30 × 20 grid, never as tokens")
-
-
 func _test_key_never_written() -> void:
 	section("the API key is never on disk")
 	if key == "":
@@ -750,24 +729,3 @@ func _dark_column(img: Image, x: int) -> bool:
 		if dark * 17 > img.get_height() * 0.8:
 			return true
 	return false
-
-
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "scanner.py", "core/game_state.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
-
-
-func _python(script: String, args: Array) -> Dictionary:
-	var argv := PackedStringArray(["-B", ProjectSettings.globalize_path(script)])
-	for a: Variant in args:
-		argv.append(str(a))
-	var out := []
-	OS.execute("python3", argv, out, true)
-	var lines := str(out[0] if out.size() > 0 else "").strip_edges().split("\n")
-	var v: Variant = JSON.parse_string(lines[lines.size() - 1]) if not lines.is_empty() else null
-	return v if typeof(v) == TYPE_DICTIONARY else {}

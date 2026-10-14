@@ -2,11 +2,9 @@ extends "res://tests/lib/assertions.gd"
 
 ## The character sheet's writes through the Session (CharacterSync.edit): slots, pact slots, Hit Point Dice, resources,
 ## Exhaustion, entered numbers and texts reach the character file and the creature's V1 mirror at once; unwritten table
-## state is kept; edits away from a table and the next launch; the party's rests and awards at the table; V1's own loader,
-## viewer save and sheet dialog on the files (python3 + V1's code, else SKIP).
+## state is kept; edits away from a table and the next launch; the party's rests and awards at the table.
 
 const Fixture := preload("res://tests/launcher/fixture_builder.gd")
-const PROBE := "res://tests/io/v1_config_probe.py"
 const FOREST_MAP := "Forest/Witchs Herbgarden - 32x22.jpg"
 const NINE_ZERO := [0, 0, 0, 0, 0, 0, 0, 0, 0]
 
@@ -31,7 +29,6 @@ func _run() -> void:
 	_test_away_and_relaunch()
 	_test_rests()
 	_test_awards()
-	_test_v1()
 	S.end_encounter()
 	ConfigManager.base_dir_override = ""
 	reset_sandbox()
@@ -239,54 +236,3 @@ func _test_awards() -> void:
 	check(Advancement.levels_available(b, CharacterModel.new(b)) == 1 and Advancement.available_text(b, CharacterModel.new(b)) == "Level 4 available",
 		"a milestone: Bram may take level 4")
 	check(_pc("bram").character_sheet["level"] == 3, "the level itself waits for the level-up")
-
-
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "viewer/viewer_2d.py", "core/game_state.py", "ui/widgets/character_sheet.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
-
-
-func _probe(args: Array) -> Dictionary:
-	var argv := PackedStringArray(["-B", ProjectSettings.globalize_path(PROBE), _v1_root()])
-	for a: Variant in args:
-		argv.append(str(a))
-	var out := []
-	var code := OS.execute("python3", argv, out, true)
-	var parsed := JsonCodec.parse(str(out[0] if out.size() > 0 else "").strip_edges().split("\n")[-1])
-	if code != 0 or not parsed["ok"] or typeof(parsed["data"]) != TYPE_DICTIONARY:
-		print("  v1 probe (exit %d): %s" % [code, str(out).left(600)])
-		return {}
-	return parsed["data"]
-
-
-func _test_v1() -> void:
-	section("V1's own code on the files the sheet wrote")
-	if _v1_root() == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its loader, viewer save and sheet dialog did not run")
-		return
-	_edit("mira", func(x: Dictionary) -> Dictionary: return CharacterEdits.with_slots_used(x, 1, 3, CharacterModel.new(x)))
-	_edit("mira", func(x: Dictionary) -> Dictionary: return CharacterEdits.with_hit_dice_used(x, "d6", 2, CharacterModel.new(x)))
-	var mira_id := _pc("mira").id
-	S.flush_save()
-	S.end_encounter()
-	var forest := lib.path_join("Forest")
-	var r := _probe([forest])
-	var sheet: Dictionary = r.get("sheets", {}).get(mira_id, {})
-	check(int(r.get("creatures", 0)) == 9 and sheet.get("spell_slots_used") == [3, 0, 0, 0, 0, 0, 0, 0, 0] and int(sheet.get("hit_dice_used", -1)) == 2
-		and sheet.get("character_id") == ids["mira"], "V1's loader reads the sheet's slots and hit dice, character_id included")
-	r = _probe([forest, JSON.stringify(JsonCodec.parse(read_text(forest.path_join("config.json")))["data"].get("walls", []))])
-	check((r.get("sheets", {}).get(mira_id, {}) as Dictionary).get("character_id") == ids["mira"], "V1's viewer save keeps it")
-	var edits := sandbox_abs("v1_sheet_edits.json")
-	write_text(edits, JSON.stringify({"spell_slots_used": [1, 1, 0, 0, 0, 0, 0, 0, 0], "hit_dice_used": 0}))
-	r = _probe(["--sheet-dialog", forest, mira_id, "@" + edits])
-	check((r.get("sheets", {}).get(mira_id, {}) as Dictionary).keys() == Array(CharacterLink.V1_SHEET_KEYS),
-		"a player spends slots in V1's sheet dialog (it drops character_id)")
-	_launch()
-	var st: Dictionary = _rec("mira")["state"]
-	check(st["slots_used"] == [1, 1, 0, 0, 0, 0, 0, 0, 0] and st["hit_dice_used"] == {} and CharacterLink.sheet_id(_pc("mira")) == ids["mira"],
-		"the next launch takes V1's slots and hit dice into the character (the sheet shows them) and restores the mirror")

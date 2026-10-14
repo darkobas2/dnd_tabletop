@@ -1,7 +1,7 @@
 extends "res://tests/lib/assertions.gd"
 
 ## Shared by the campaign tests: a sandbox base with tokens, map-like pictures, JSON reads, checklist items, the
-## ready-made campaigns' library maps linked into a sandbox, and V1's own code run on it.
+## ready-made campaigns' library maps linked into a sandbox.
 
 const Fixture := preload("res://tests/launcher/fixture_builder.gd")
 
@@ -99,26 +99,3 @@ func _link_maps(base: String, library: String) -> bool:
 				return false
 	return true
 
-
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "scanner.py", "launcher.py", "core/game_state.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
-
-
-func _python(script: String, args: Array) -> Dictionary:
-	var argv := PackedStringArray(["-B", ProjectSettings.globalize_path(script)])
-	for a: Variant in args:
-		argv.append(str(a))
-	var out := []
-	var code := OS.execute("python3", argv, out, true)
-	var lines := str(out[0] if out.size() > 0 else "").strip_edges().split("\n")
-	var parsed := JsonCodec.parse(lines[-1])
-	if code != 0 or not parsed["ok"] or typeof(parsed["data"]) != TYPE_DICTIONARY:
-		print("  v1 probe (exit %d): %s" % [code, str(out).left(600)])
-		return {}
-	return parsed["data"]

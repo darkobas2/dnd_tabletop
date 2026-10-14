@@ -1,10 +1,9 @@
 extends "res://tests/lib/assertions.gd"
 
-## Per-map walls (walls_by_map) next to V1's folder-wide "walls", with V1's own code on the files and V1's launcher
-## rewrites; the 2D / 3D tables run in tests/suites/walls_by_map_suite.gd. Sandbox only.
+## Per-map walls (walls_by_map) next to V1's folder-wide "walls" and V1's launcher rewrites; the 2D / 3D tables run in
+## tests/suites/walls_by_map_suite.gd. Sandbox only.
 
 const FIXTURE := "res://tests/data/v1_synthetic_config.json"
-const PROBE := "res://tests/io/v1_config_probe.py"
 const KEY := EncounterState.WALLS_BY_MAP
 const COPY := EncounterState.WALLS_COPY
 const MAP_A := "Keep A - 22x16.jpg"
@@ -35,7 +34,6 @@ func _run() -> void:
 	_test_isolation()
 	_test_inherited()
 	_test_explicit_empty()
-	_test_v1_code()
 	_test_concurrent_v1()
 	_test_concurrent_v2()
 	_test_poll()
@@ -44,7 +42,6 @@ func _run() -> void:
 	_test_dropped_key()
 	_test_root_maps()
 	_test_root_inherited()
-	_test_v1_launcher()
 	_test_erased_stroke()
 	_test_without_map()
 	_test_animated()
@@ -252,67 +249,6 @@ func _test_explicit_empty() -> void:
 	check_eq(_cfg(folder)[KEY], {MAP_A: [], MAP_B: []}, "B's entry is an explicit empty list")
 	check_eq(_top(_text(folder), "walls"), _top(original, "walls"), "V1's \"walls\" is byte-identical")
 	_session.end_encounter()
-
-
-## V1's code next to the project (or DND_V1_ROOT); "" when absent.
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "viewer/viewer_2d.py", "core/game_state.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
-
-
-## tests/io/v1_config_probe.py with V1's root and [param args]: {creatures, effects, walls, keys}, {} on failure.
-func _run_v1(v1_dir: String, args: Array) -> Dictionary:
-	var argv := PackedStringArray(["-B", ProjectSettings.globalize_path(PROBE), v1_dir])
-	for a: Variant in args:
-		argv.append(str(a))
-	var out := []
-	var code := OS.execute("python3", argv, out, true)
-	var lines := str(out[0] if out.size() > 0 else "").strip_edges().split("\n")
-	var parsed := JsonCodec.parse(lines[-1])
-	if code != 0 or not parsed["ok"] or typeof(parsed["data"]) != TYPE_DICTIONARY:
-		print("  v1 probe (exit %d): %s" % [code, str(out).left(400)])
-		return {}
-	return parsed["data"]
-
-
-## V1's loader on [param dir] (after its viewer save of [param save_walls] when given).
-func _v1_probe(v1_dir: String, dir: String, save_walls: Variant = null) -> Dictionary:
-	return _run_v1(v1_dir, [dir] if save_walls == null else [dir, JSON.stringify(save_walls)])
-
-
-## V1's launcher rewrite of the folder config [param lib] (a direct subfolder of the base) with [param map] selected,
-## then V1's loader on it.
-func _v1_launcher(v1_dir: String, lib: String, map: String) -> Dictionary:
-	return _run_v1(v1_dir, ["--launcher", lib.get_base_dir(), lib.get_file(), map])
-
-
-func _test_v1_code() -> void:
-	section("V1's own loader and viewer save on a file with walls_by_map")
-	var v1_dir := _v1_root()
-	if v1_dir == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT to V1's folder): its loader and viewer save did not run")
-		return
-	var dir := _folder("v1code", null, {KEY: {MAP_A: [[1, 1], [2, 1]], MAP_B: []}})
-	var a := ConfigManager.load_encounter(dir, MAP_A)
-	a.paint_walls([Vector2i(3, 1)], true)
-	check_eq(ConfigManager.save_encounter(a), OK, "V2 saved a stroke on A")
-	var r := _v1_probe(v1_dir, dir)
-	check(not r.is_empty() and int(r["creatures"]) == 6 and int(r["effects"]) == 4, "V1's loader reads the file (6 creatures, 4 effects): " + str(r))
-	check_eq(r.get("walls"), LEGACY, "V1's viewer loads its own folder-wide walls")
-	var by_map := _top(_text(dir), KEY)
-	var v1_walls := _sorted(LEGACY + [[9, 9]])
-	r = _v1_probe(v1_dir, dir, v1_walls)
-	check_eq(r.get("walls"), v1_walls, "V1's viewer saved a wall edit")
-	check(by_map != "" and _top(_text(dir), KEY) == by_map, "V1's read-modify-write save keeps walls_by_map byte-identical")
-	var res := ConfigManager.check_external(a)
-	check(int(res.get("walls_changed", 0)) == 0 and _list(a) == [[1, 1], [2, 1], [3, 1]], "A keeps its own walls after V1's save")
-	check_eq(_list(ConfigManager.load_encounter(dir, MAP_C)), v1_walls, "a map without an entry shows V1's new list")
-	check(ConfigManager.load_encounter(dir, MAP_B).walls.is_empty(), "B's empty entry stays empty")
 
 
 func _test_concurrent_v1() -> void:
@@ -526,33 +462,6 @@ func _test_root_inherited() -> void:
 	var b_walls := _sorted(LEGACY + [[1, 1]])
 	check(c.get("walls") == LEGACY and c.get(KEY) == {ROOT_B: b_walls} and _copy_of(lib, ROOT_B) == b_walls,
 		"a first stroke meanwhile: V1's list is written back and B's own entry and copy are seeded from it")
-	_session.end_encounter()
-	ConfigManager.base_dir_override = ""
-
-
-func _test_v1_launcher() -> void:
-	section("V1's own launcher rewrite of map_library/config.json")
-	var v1_dir := _v1_root()
-	if v1_dir == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT to V1's folder): its launcher rewrite did not run")
-		return
-	var lib := _root_library("v1launch")
-	_session.start_encounter(lib.path_join(ROOT_A), Vector2i.ZERO)
-	_session.encounter.paint_walls([Vector2i(1, 1)], true)
-	_session.start_encounter(lib.path_join(ROOT_B), Vector2i.ZERO)
-	var b: EncounterState = _session.encounter
-	var a_walls := _sorted(LEGACY + [[1, 1]])
-	var r := _v1_launcher(v1_dir, lib, MAP_A)
-	check(r.get("keys") == ["maps", "tokens", "player_sprites", "creatures"] and _copy_of(lib, ROOT_A) == a_walls,
-		"V1 launching a map of map_library keeps only maps / tokens / player_sprites / creatures and passes the copy through: %s" % str(r.get("keys")))
-	_session.check_external_now()
-	check(_list(b) == LEGACY and _session.is_dirty(), "B keeps showing V1's list; its restore is scheduled")
-	check_eq(_session.end_encounter(), OK, "B closes")
-	r = _v1_probe(v1_dir, lib)
-	check(int(r.get("creatures", 0)) == 6 and int(r.get("effects", 0)) == 4 and r.get("walls") == LEGACY,
-		"V1 reads the restored file: its creatures, effects and walls: %s" % str(r))
-	_session.start_encounter(lib.path_join(ROOT_A), Vector2i.ZERO)
-	check_eq(_list(_session.encounter), a_walls, "A reopens with its walls from the copy")
 	_session.end_encounter()
 	ConfigManager.base_dir_override = ""
 

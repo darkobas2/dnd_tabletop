@@ -2,12 +2,9 @@ extends "res://tests/lib/campaign_checks.gd"
 
 ## Campaign hosting (BASE/campaigns, ROADMAP §8): the campaign / encounter / progress formats with atomic writes and
 ## backups, the .gitignore guard (git's own answer, else the rules), the scanner, the readiness checklist, Prepare /
-## Reset / Keep as the starting setup, the run's progress and summary, the party's rows, the rights gate (Veo start and
-## resume), and V1's own scanner, loader and launcher on the result. Map import: tests/test_campaign_import.gd.
+## Reset / Keep as the starting setup, the run's progress and summary, the party's rows and the rights gate (Veo start
+## and resume). Map import: tests/test_campaign_import.gd.
 ## The Campaign tab itself: tests/launcher/test_campaign_ui.gd.
-
-const PROBE := "res://tests/io/v1_campaign_probe.py"
-const CONFIG_PROBE := "res://tests/io/v1_config_probe.py"
 
 
 func _initialize() -> void:
@@ -27,7 +24,6 @@ func _run() -> void:
 	_test_run_progress()
 	_test_party_rows()
 	_test_rights()
-	_test_v1()
 	ConfigManager.base_dir_override = ""
 	reset_sandbox()
 	finish()
@@ -485,103 +481,3 @@ func _test_rights() -> void:
 			"resume() of a job still to send (%s) for a private map is refused before anything is sent" % state)
 	root.remove_child(pipeline)
 	pipeline.free()
-
-
-## V1's code next to the project (or DND_V1_ROOT); "" when absent.
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "scanner.py", "launcher.py", "core/game_state.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
-
-
-func _python(script: String, args: Array) -> Dictionary:
-	var argv := PackedStringArray(["-B", ProjectSettings.globalize_path(script)])
-	for a: Variant in args:
-		argv.append(str(a))
-	var out := []
-	var code := OS.execute("python3", argv, out, true)
-	var lines := str(out[0] if out.size() > 0 else "").strip_edges().split("\n")
-	var parsed := JsonCodec.parse(lines[-1])
-	if code != 0 or not parsed["ok"] or typeof(parsed["data"]) != TYPE_DICTIONARY:
-		print("  v1 probe (exit %d): %s" % [code, str(out).left(600)])
-		return {}
-	return parsed["data"]
-
-
-func _test_v1() -> void:
-	section("V1's own scanner, loader, viewer save and launcher on campaign folders")
-	var v1 := _v1_root()
-	if v1 == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT to V1's folder): its scanner and loader did not run")
-		return
-	var base := _use_base("v1")
-	var src := sandbox_abs("v1_src")
-	_map_png(src.path_join("01 Goblin Ambush (Gridded).jpg"), 640, 448, 32.0)
-	_map_png(src.path_join("01 Goblin Ambush (Gridless).jpg"), 640, 448, 0.0)
-	_map_png(src.path_join("01 Goblin Ambush (Player).jpg"), 640, 448, 0.0, 4)
-	_map_png(src.path_join("02 Hideout.jpg"), 512, 384, 0.0, 6)
-	var scan := CampaignImport.scan_folder(src)
-	var dir := CampaignStore.create_campaign({"title": "Witchwood Road", "code": "WWR"})
-	var g: Array = scan["groups"]
-	for gr: Dictionary in g: # the import dialog's detection
-		var source := CampaignImport.detection_source(gr)
-		var cal := MapCalibration.detect_job(source["image"], source["px"], CampaignImport.hint_for(gr), sandbox_abs("grid_cache"))
-		if cal.get("source") == "detected":
-			gr["cal"] = cal
-	var res := CampaignImport.run(dir, g, {"kind": "map-pack", "code": "WWR"})
-	var enc_dir: String = res["encounters"][0]
-	CampaignStore.update_encounter(enc_dir, {"creatures": [{"token": "Goblin.png", "name": "Goblin", "count": 2, "hp": 7, "ac": 15,
-		"positions": [[3, 4], [5, 4]], "hidden": true}]})
-	var s := CampaignScanner.scan(dir)
-	var enc := CampaignScanner.encounters(s)[0]
-	CampaignRun.prepare(enc)
-	# a party creature linked to a character, as a run leaves it
-	var st := ConfigManager.load_encounter(enc_dir, str(enc["map_file"]))
-	var pc := CreatureState.create("Mira", 21)
-	pc.is_player = true
-	pc.token_path = base.path_join("player_sprites/Elf_Cleric2.png")
-	pc.character_sheet = {"character_id": "c_12345678"}
-	st.add_creature(pc)
-	st.paint_walls([Vector2i(2, 2)], true)
-	ConfigManager.save_encounter(st)
-	var out := _python(PROBE, [v1, base, enc_dir])
-	if not check(not out.is_empty(), "V1's scanner and loader ran on the sandbox"):
-		return
-	var folders: Dictionary = out["folders"]
-	check(folders.has("campaigns") and not folders.has("_characters") and not folders.has("monster_tokens"),
-		"V1 lists campaigns/ as one folder (its launcher's folder list)")
-	var maps := {}
-	for mp: Dictionary in folders["campaigns"]["maps"]:
-		maps[mp["name"]] = mp
-	check(maps.has("WWR 1.1 Goblin Ambush.jpg") and maps.has("WWR 1.1 Goblin Ambush (gridded).jpg") and maps.has("WWR 1.2 Hideout.jpg"),
-		"every imported map is a V1 map (%s)" % ", ".join(maps.keys()))
-	var main: Dictionary = maps.get("WWR 1.1 Goblin Ambush.jpg", {})
-	check(main.get("w") == 20 and main.get("h") == 14 and main.get("scan_data_keys") == ["v2_grid"]
-		and str(main.get("path")) == "campaigns/Witchwood Road/01 Chapter 1/01 Goblin Ambush/WWR 1.1 Goblin Ambush.jpg",
-		"…with the detected grid as its size (%s)" % JSON.stringify(main))
-	check(maps.has("WWR 1.1 Goblin Ambush.player.jpg") and maps["WWR 1.1 Goblin Ambush.player.jpg"]["w"] == 20
-		and (folders["campaigns"]["tokens"] as Array).is_empty(), "the player version is a V1 map with the same grid; no image is taken for a token")
-	var loaded: Dictionary = out["encounters"].get(enc_dir, {})
-	var cs: Array = loaded.get("creatures", [])
-	check(cs.size() == 3 and cs[0]["name"] == "Goblin 1" and cs[0]["is_visible"] == false and cs[0]["position"] == [3, 4]
-		and cs[2]["is_player"] == true, "V1's loader (DNDApp._load_encounter) reads the prepared goblins (hidden, placed) and the PC")
-	# V1's viewer save keeps encounter.json and V2's keys; its launcher rewrite keeps campaigns/config.json's maps
-	var before_enc := read_text(enc_dir.path_join("encounter.json"))
-	var saved := _python(CONFIG_PROBE, [v1, enc_dir, "[[2, 2], [9, 9]]"])
-	var cfg := _json(enc_dir.path_join("config.json"))
-	check(not saved.is_empty() and saved["creatures"] == 3 and read_text(enc_dir.path_join("encounter.json")) == before_enc
-		and cfg.has("walls_by_map") and (cfg["creatures"][2]["character_sheet"] as Dictionary).get("character_id") == "c_12345678",
-		"V1's viewer save: encounter.json untouched, walls_by_map and the character link kept")
-	var lr := _python(CONFIG_PROBE, [v1, "--launcher", base, "campaigns", "WWR 1.1 Goblin Ambush.jpg"])
-	var adv := _json(base.path_join("campaigns/config.json"))
-	check(not lr.is_empty() and adv["maps"]["WWR 1.1 Goblin Ambush.jpg"]["scan_data"].has("v2_grid")
-		and adv["maps"]["WWR 1.1 Goblin Ambush.jpg"]["w"] == 20 and Array(adv.keys()).all(func(k: String) -> bool:
-			return k in ["maps", "tokens", "player_sprites", "creatures"]),
-		"V1's launcher rewrites campaigns/config.json keeping the maps and their grids (keys: %s)" % ", ".join(adv.keys()))
-	var again := _python(PROBE, [v1, base, enc_dir])
-	check(not again.is_empty() and (again["encounters"][enc_dir]["creatures"] as Array).size() == 3,
-		"…and V1's loader still reads them (its viewer then keeps only its own launcher rows: the checklist warns, Reset restores)")

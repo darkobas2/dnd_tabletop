@@ -642,7 +642,7 @@ func _wait_tools(media: MediaService) -> void:
 
 
 func _test_animate_and_misc() -> void:
-	t.section("Animate button, Classic V1 command")
+	t.section("Animate button")
 	S.set_setting("launcher_last_map", "")
 	S.set_setting("last_map_path", "")
 	var l := _open()
@@ -671,11 +671,6 @@ func _test_animate_and_misc() -> void:
 	t.check(l.selected_map != null and l.selected_map.path == new_map and l.selected_map.is_video and l.map_tab.cards.has(new_map),
 		"map_generated: the library is rescanned and the new map selected")
 	t.check(l.width_spin.value == 20 and l.height_spin.value == 20 and l.tab_container.current_tab == 0, "its grid entry is used; the Maps tab is shown")
-	var cmd := LauncherUI.classic_v1_command("/some/root")
-	t.check(cmd["exe"] == "bash" and cmd["args"][0] == "-c" and cmd["args"][1].contains("cd \"$1\"") and cmd["args"][1].contains("exec python3 main.py")
-		and cmd["args"][3] == "/some/root", "Classic V1 starts through bash with the project root as working directory")
-	l._launch_classic_v1()
-	t.check(l.status_label.text.contains("no main.py"), "without main.py the button reports an error instead of starting anything")
 
 
 func _test_characters() -> void:

@@ -2,14 +2,13 @@ extends "res://tests/lib/campaign_checks.gd"
 
 ## Ready-made campaigns with their own maps, tokens and characters (tests/lib/template_fixtures.gd, made in a sandbox from
 ## shipped templates): the checks, the rules engine on the characters, installing into a sandbox BASE (own maps linked
-## with the library map beside them, template tokens, the characters as the party with sprites of their own), V1's
-## scanner and loader on the result, the table, the phones' lobby, the 📚 picker and Install all
-## (tests/suites/template_packs_suite.gd), and the art tools against the local Gemini mock and a sandbox spend ledger.
+## with the library map beside them, template tokens, the characters as the party with sprites of their own), the
+## table, the phones' lobby, the 📚 picker and Install all (tests/suites/template_packs_suite.gd), and the art tools
+## against the local Gemini mock and a sandbox spend ledger.
 
 const Fx := preload("res://tests/lib/template_fixtures.gd")
 const Mock := preload("res://tests/media/gemini_mock.gd")
 const SUITE := "res://tests/suites/template_packs_suite.gd"
-const PROBE := "res://tests/io/v1_campaign_probe.py"
 const RUNNER := "res://tools/campaign_templates/template_art_run.gd"
 const LEDGER := "res://tests/media/spend_ledger.py"
 
@@ -40,7 +39,6 @@ func _run() -> void:
 	var md5 := _md5_of([fx["own"], fx["own_lodge"], fx["token"], fx["library"]])
 	_test_install()
 	_test_characters_installed()
-	_test_v1()
 	await run_suite(SUITE)
 	check(_md5_of([fx["own"], fx["own_lodge"], fx["token"], fx["library"]]) == md5,
 		"the template's own map and token and the library map keep their MD5 (nothing is written through a link)")
@@ -351,40 +349,6 @@ func _test_characters_installed() -> void:
 	check((three["characters"] as PackedStringArray).size() == 3 and (none["characters"] as PackedStringArray).is_empty()
 		and (CampaignScanner.scan(str(none["dir"]))["party"] as PackedStringArray).is_empty(),
 		"the party size decides how many are added; without the option none are")
-
-
-func _test_v1() -> void:
-	section("V1's own scanner and loader on the own maps")
-	var v1 := _v1_root()
-	if v1 == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its scanner and loader did not run")
-		return
-	var dirs := []
-	var expect := {}
-	for id: String in installs:
-		var r: Dictionary = installs[id]
-		if not r["ok"]:
-			continue
-		for e in CampaignScanner.encounters(CampaignScanner.scan(str(r["dir"]))):
-			dirs.append(str(e["path"]))
-			expect[str(e["path"])] = ConfigManager.load_encounter(str(e["path"]), str(e["map_file"])).creatures.size()
-	var out := _python(PROBE, [v1, base] + dirs)
-	if not check(not out.is_empty(), "V1's scanner and loader ran on the sandbox"):
-		return
-	var maps := {}
-	for mp: Dictionary in out["folders"].get("campaigns", {}).get("maps", []):
-		maps[mp["name"]] = mp
-	var adv := ConfigManager.load_adventure(CampaignStore.root_dir())
-	var listed := true
-	for f: String in adv["maps"]:
-		listed = listed and maps.has(f) and maps[f]["w"] == adv["maps"][f]["w"] and maps[f]["h"] == adv["maps"][f]["h"]
-	check(listed and maps.size() == (adv["maps"] as Dictionary).size() and maps.keys().any(func(k: String) -> bool: return k.ends_with(" - 23x15.jpg")),
-		"V1 lists every own map and library variant with its grid (%d maps)" % maps.size())
-	check((out["folders"].get("campaigns", {}).get("tokens", []) as Array).is_empty(), "…and no template token as a token or map of its own")
-	var ok := true
-	for d: String in dirs:
-		ok = ok and (out["encounters"].get(d, {}).get("creatures", []) as Array).size() == int(expect[d])
-	check(ok, "V1's loader reads the creatures of all %d encounters" % dirs.size())
 
 
 func _test_art_texts() -> void:

@@ -6,7 +6,6 @@ extends "res://tests/lib/assertions.gd"
 ## backups first; adoption from a V1 sheet the DM filled in; notes stay out of config.json.
 
 const Fixture := preload("res://tests/launcher/fixture_builder.gd")
-const PROBE := "res://tests/io/v1_config_probe.py"
 const FOREST_MAP := "Forest/Witchs Herbgarden - 32x22.jpg"
 const CASTLE_MAP := "Castle/Keep - 20x14.jpg"
 const COAST_MAP := "Coast/Cove - 20x14.jpg"
@@ -261,23 +260,6 @@ func _test_v1_dialog_quirks() -> void:
 	var a2 := _asked(str(_rec("Elf_Cleric2.png")["id"]))
 	check(a2.has("hp") and a2["hp"]["kind"] == "ask" and _pc("Elf_Cleric2.png").hp == 1 and int(_rec("Elf_Cleric2.png")["state"]["hp"]) == 0,
 		"0 → 1 HP after V1's dialog (its spin box minimum) is asked, never taken over unseen")
-	var v1 := _v1_root()
-	if v1 == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its real sheet dialog on the Artificer did not run")
-		_close()
-		return
-	S.resolve_character_choices({str(_rec("Elf_Cleric2.png")["id"]): {"hp": false}})
-	_close()
-	var edits := sandbox_abs("v1_edits.json")
-	write_text(edits, JSON.stringify({"spell_slots_used": [0, 1, 0, 0, 0, 0, 0, 0, 0]}))
-	var out := []
-	var code := OS.execute("python3", ["-B", ProjectSettings.globalize_path(PROBE), v1, "--sheet-dialog", lib.path_join("Forest"),
-		art.id, "@" + edits], out, true)
-	var sheet: Variant = JsonCodec.parse(str(out[0]).strip_edges().split("\n")[-1])["data"].get("sheets", {}).get(art.id) if code == 0 else null
-	check(typeof(sheet) == TYPE_DICTIONARY and (sheet as Dictionary).get("character_class") == "Barbarian", "V1's real dialog saved Barbarian")
-	_launch(FOREST_MAP)
-	check(not _asked(aid).has("character_class") and _rec("Artificer.png")["classes"][0]["id"] == "artificer"
-		and _rec("Artificer.png")["state"]["slots_used"] == [0, 1, 0, 0, 0, 0, 0, 0, 0], "…and the Artificer stays one, with V1's slots")
 	_close()
 
 
@@ -305,17 +287,6 @@ func _test_answers_line_by_line() -> void:
 		"Keep: the map gets the character's AC 12")
 	check(ConfigManager.list_backups(_cfg_path(FOREST_MAP)).size() == cfg_backups + 1, "config.json was backed up before")
 	_close()
-
-
-## V1's own code next to the project (or DND_V1_ROOT); "" when absent.
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "viewer/viewer_2d.py", "core/game_state.py", "ui/widgets/character_sheet.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
 
 
 func _test_adopt_v1_sheet() -> void:

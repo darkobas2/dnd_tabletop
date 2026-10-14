@@ -1,12 +1,11 @@
 extends "res://tests/lib/campaign_checks.gd"
 
-## A ready-made campaign through a whole night with phones (tests/suites/template_night_suite.gd), V1's own scanner and
-## loader on it afterwards, and every template installed once under each ruleset. The DM's library is only read: the
-## sandbox links to its maps, and every library map behind a link keeps its MD5.
+## A ready-made campaign through a whole night with phones (tests/suites/template_night_suite.gd), and every template
+## installed once under each ruleset. The DM's library is only read: the sandbox links to its maps, and every library
+## map behind a link keeps its MD5.
 ## Run: godot --headless --path . -s res://tests/test_template_night.gd
 
 const SUITE := "res://tests/suites/template_night_suite.gd"
-const PROBE := "res://tests/io/v1_campaign_probe.py"
 
 var library := ""
 var base := ""
@@ -33,7 +32,6 @@ func _run() -> void:
 		return
 	var md5s := _library_md5s()
 	await run_suite(SUITE)
-	_test_v1()
 	_test_every_template()
 	check(_library_md5s() == md5s, "every map and token behind a link keeps its MD5 (%d files)" % md5s.size())
 	ConfigManager.base_dir_override = ""
@@ -54,35 +52,6 @@ func _library_md5s() -> Dictionary:
 				if p != "":
 					out[p] = FileAccess.get_md5(p)
 	return out
-
-
-func _test_v1() -> void:
-	section("V1's own scanner and loader on the campaign played")
-	var v1 := _v1_root()
-	if v1 == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its scanner and loader did not run")
-		return
-	var c := CampaignScanner.campaigns().filter(func(x: Dictionary) -> bool: return x["folder"] == "The Witchwood Road")
-	if not check(not c.is_empty(), "The Witchwood Road is installed"):
-		return
-	var dirs := []
-	var expect := {}
-	for e in CampaignScanner.encounters(CampaignScanner.scan(str(c[0]["dir"]))):
-		dirs.append(str(e["path"]))
-		expect[str(e["path"])] = ConfigManager.load_encounter(str(e["path"]), str(e["map_file"])).creatures.size()
-	var out := _python(PROBE, [v1, base] + dirs)
-	if not check(not out.is_empty(), "V1's scanner and loader ran"):
-		return
-	var listed := {}
-	for mp: Dictionary in out["folders"].get("campaigns", {}).get("maps", []):
-		listed[mp["name"]] = true
-	var adv := ConfigManager.load_adventure(CampaignStore.root_dir())
-	check((adv["maps"] as Dictionary).keys().all(func(f: String) -> bool: return listed.has(f)),
-		"V1 lists every map of campaigns/, the AI stand-in and the linked library maps (%d)" % listed.size())
-	var ok := true
-	for d: String in dirs:
-		ok = ok and (out["encounters"].get(d, {}).get("creatures", []) as Array).size() == int(expect[d])
-	check(ok, "V1's loader reads each of the %d encounters with the creatures V2 saved" % dirs.size())
 
 
 func _test_every_template() -> void:

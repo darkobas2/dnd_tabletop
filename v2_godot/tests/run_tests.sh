@@ -20,11 +20,6 @@ export DND_ASSETS_READONLY=1
 # Tests never reach Google: no API key, and the Gemini and Veo APIs on a closed local port (the mocks set their own).
 unset GEMINI_API_KEY
 export GEMINI_BASE_URL="http://127.0.0.1:9/v1beta" VEO_BASE_URL="http://127.0.0.1:9/v1beta"
-# V1's code next to the project: tests run its config code (read-only) on sandbox files; without it they print SKIP.
-if [[ -z "${DND_V1_ROOT:-}" && -f "$DIR/../main.py" ]]; then
-	DND_V1_ROOT="$(cd "$DIR/.." && pwd)"
-	export DND_V1_ROOT
-fi
 
 # Refresh the global class cache so new class_name scripts resolve.
 timeout 300 "$GODOT_BIN" --headless --path "$DIR" --import >/dev/null 2>&1

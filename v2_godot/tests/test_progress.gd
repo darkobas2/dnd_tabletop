@@ -3,11 +3,10 @@ extends "res://tests/lib/campaign_checks.gd"
 ## Progress and sessions (ROADMAP §8 progress.json, decisions D35, D36, D39): the in-game calendar, loot and coin splits, quests / NPCs / flags, game sessions
 ## with their timeline and sessions/NNN <date>.md (Notes and Recap edited by hand are kept), the encounter runs' lines,
 ## handouts (pictures re-encoded without metadata, in a folder the classic app skips), player versions of maps, the
-## store's guards, and V1's own scanner on the result. The phones' side: tests/net/test_handouts.gd; the windows:
+## store's guards. The phones' side: tests/net/test_handouts.gd; the windows:
 ## tests/ui/test_progress_ui.gd.
 
 const Fx := preload("res://tests/media/portrait_fixtures.gd")
-const PROBE := "res://tests/io/v1_campaign_probe.py"
 
 
 func _initialize() -> void:
@@ -27,7 +26,6 @@ func _run() -> void:
 	_test_handouts_store()
 	_test_player_versions()
 	_test_guards()
-	_test_v1()
 	ConfigManager.base_dir_override = ""
 	reset_sandbox()
 	finish()
@@ -435,49 +433,3 @@ func _test_guards() -> void:
 	check(CampaignTracker.start_session(c["dir"], PackedStringArray(), "2026-10-03") == ERR_UNAUTHORIZED
 		and not DirAccess.dir_exists_absolute(c["dir"].path_join("sessions")) and CampaignHandouts.add_text(c["dir"], "x", "y").is_empty(),
 		"a public checkout that does not ignore campaigns/: no session, no handout is written")
-
-
-func _test_v1() -> void:
-	section("V1's own scanner on a campaign with sessions, handouts and a player version")
-	var v1 := _v1_root()
-	if v1 == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its scanner did not run")
-		return
-	var c := _campaign("v1")
-	var dir: String = c["dir"]
-	CampaignStore.register_map("Ambush.jpg", Vector2i(20, 14))
-	CampaignTracker.start_session(dir, PackedStringArray([c["mira"]]), "2026-10-03")
-	var src := sandbox_abs("v1_src/Treasure map.png")
-	_map_png(src, 300, 200, 0.0)
-	CampaignHandouts.add_image(dir, src, "Treasure map")
-	var good := sandbox_abs("v1_src/clean.jpg")
-	_map_png(good, 640, 448, 0.0, 12)
-	PlayerMaps.add(c["enc_dir"], "Ambush.jpg", good)
-	var out := _python(PROBE, [v1, c["base"]])
-	if not check(not out.is_empty() and (out["folders"] as Dictionary).has("campaigns"), "V1's scanner ran on the sandbox"):
-		return
-	var folder: Dictionary = out["folders"]["campaigns"]
-	var maps: Array = folder["maps"].map(func(m: Dictionary) -> String: return str(m["name"]))
-	check(maps.has("Ambush.jpg") and maps.has("Ambush.player.jpg") and (folder["tokens"] as Array).is_empty(),
-		"V1 sees the map and its player version as maps, no handout picture as a token or map %s / %s" % [str(maps), str(folder["tokens"])])
-
-
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "scanner.py", "core/game_state.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
-
-
-func _python(script: String, args: Array) -> Dictionary:
-	var argv := PackedStringArray(["-B", ProjectSettings.globalize_path(script)])
-	for a: Variant in args:
-		argv.append(str(a))
-	var out := []
-	OS.execute("python3", argv, out, true)
-	var lines := str(out[0] if out.size() > 0 else "").strip_edges().split("\n")
-	var v: Variant = JSON.parse_string(lines[lines.size() - 1]) if not lines.is_empty() else null
-	return v if typeof(v) == TYPE_DICTIONARY else {}

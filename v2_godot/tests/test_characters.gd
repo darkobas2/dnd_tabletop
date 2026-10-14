@@ -343,27 +343,3 @@ func _test_mirror() -> void:
 		"the DM's line lists only the abilities that differ")
 	var plain_elf := CharacterRecord.create("c_2", {"species": {"id": "elf", "lineage": ""}})
 	check(CharacterLink.mirror(plain_elf, CharacterModel.new(plain_elf, db))["race"] == "Custom", "an Elf without a lineage: V1's \"Custom\"")
-	var v1_dir := _v1_root()
-	if v1_dir == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its race, class and skill lists were not compared")
-		return
-	var out := []
-	OS.execute("python3", ["-B", ProjectSettings.globalize_path("res://tests/io/v1_config_probe.py"), v1_dir, "--v1-tables"], out, true)
-	var t: Variant = JsonCodec.parse(str(out[0]).strip_edges().split("\n")[-1])["data"]
-	check(typeof(t) == TYPE_DICTIONARY and t["sheet_keys"] == Array(CharacterLink.V1_SHEET_KEYS) and t["races"] == Array(CharacterLink.V1_RACES)
-		and t["classes"] == Array(CharacterLink.V1_CLASSES), "the sheet keys, races and classes are V1's own")
-	var names := []
-	for sid in db.skill_ids():
-		names.append(db.skill_name(sid))
-	names.sort()
-	check(typeof(t) == TYPE_DICTIONARY and t["skills"] == names, "the ruleset's skill names are V1's")
-
-
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "core/character.py", "core/game_state.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir

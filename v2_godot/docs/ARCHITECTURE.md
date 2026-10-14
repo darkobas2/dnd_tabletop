@@ -210,8 +210,7 @@ an `added` entry so it is written back.
 ### Per-map walls (`WALLS_BY_MAP` = `"walls_by_map"`)
 V1 keeps one folder-wide `walls` list per map directory, so every map of a folder shared it. V2 keeps each map's
 walls in a top-level object of the map-dir config, `"walls_by_map": {"<map file name>": [[gx, gy], ...]}` (sorted
-like V1's list). V1's viewer preserves unknown keys on its read-modify-write saves (verified by running its code,
-`tests/io/v1_config_probe.py`) and keeps showing its own `walls`; V2 only reads that list:
+like V1's list). V1 (removed 2026-10-14) kept unknown keys on its saves and its own `walls`; V2 only reads that list:
 - **Load:** the map's entry when present — an explicit `[]` means "no walls on this map" — else its copy (below),
   else, for an animated version of a map (`<stem> (animated).mp4` / `(animated N)`, the Animate dialog's names,
   `EncounterState.animated_stem`), the entry or copy of its image `<stem>.<ext>` in the same folder, else V1's
@@ -1018,7 +1017,7 @@ Keep it at 0 ("no new warnings").
 
 ## 15. Tests
 `tests/run_tests.sh [filter]` runs every `tests/**/test_*.gd` headless (env `GODOT`, `TEST_TIMEOUT`; it
-exports `DND_ASSETS_READONLY=1`, see §13, and `DND_V1_ROOT` when V1's `main.py` is next to the project; it unsets
+exports `DND_ASSETS_READONLY=1`, see §13; it unsets
 `GEMINI_API_KEY` and points `GEMINI_BASE_URL` / `VEO_BASE_URL` at a closed local port, MEDIA.md),
 prints one line per script (plus the script's `SKIP` lines: `skip(what)` reports checks that cannot run on this
 machine, they are not passes) and a summary, and exits non-zero when any script fails (non-zero exit, a
@@ -1032,9 +1031,7 @@ import, Start fresh, a generated token, job and cache pruning, the installer's c
 and the campaign, and deleting the whole sandbox (`SafeFiles`, §13.4). `tests/test_walls_by_map.gd` covers the per-map walls (isolation, the inherited
 list and its seeding, empty entries, V1's `walls` byte-identical, merge-on-save and the poll with concurrent V1 /
 V2 edits, recovery copies, wrong shapes, launcher rewrites of maps directly in map_library — the copies, the
-restore, V1's list back on inheriting maps —, animated versions) and runs V1's own loader, viewer save and
-launcher rewrite on the files through `tests/io/v1_config_probe.py` (python3 -B, read-only; V1's code next to the
-project or `DND_V1_ROOT`, else SKIP lines); its suite `walls_by_map_suite.gd` switches maps through the launcher on the 2D / 3D tables.
+restore, V1's list back on inheriting maps —, animated versions); its suite `walls_by_map_suite.gd` switches maps through the launcher on the 2D / 3D tables.
 Write tests as `extends "res://tests/lib/assertions.gd"` with `_initialize() -> _run.call_deferred()`, `section()`, `check()`, `check_eq()` (deep, strict types),
 `finish()`. Files go to `user://test_sandbox` (`sandbox_abs()`, `reset_sandbox()`, `copy_file()`);
 the real asset tree is read-only (`world_file()` / `asset_file()`). Fixtures generated from V1 Python live in
@@ -1066,13 +1063,11 @@ heights per size class, Mini size), the settings, the bytes `/token/<id>` serves
 `tests/test_characters.gd` covers the character store (paths, ids, rev, the exact round trip, unknown keys and number
 literals kept, unreadable / newer / foreign files never written, the .gitignore guard, off during test runs), the record
 basics, adoption of the frozen party rows and of a copy of the live `map_library/config.json`, creature matching, the roster
-merge of character rows and the V1 sheet mirror (V1's own sheet keys, race, class and skill names through
-`v1_config_probe.py --v1-tables`); `tests/test_character_sync.gd` the Session side: linking without duplicates, the first
+merge of character rows and the V1 sheet mirror; `tests/test_character_sync.gd` the Session side: linking without duplicates, the first
 table seeding the state, carry-over between two maps (HP, temp HP, 0 HP / Unconscious, Dead, Exhaustion; other conditions
 stay), the DM's edits at the table, V1's sheet dialog stripping the mirror (re-link by sprite, live fields taken over,
 level / AC asked, apply and discard), start fresh / resume, a newer-format file only read, a read-only file reported once,
-and every live config (sandbox copies) linked and read back by V1's loader; with V1's code (`DND_V1_ROOT`) also V1's viewer
-save, its real sheet dialog (`--sheet-dialog`) and launcher rewrite. `tests/test_character_v1.gd` the classic app next to
+and every live config (sandbox copies) linked and read back. `tests/test_character_v1.gd` the classic app next to
 the characters: a session played only in V1 (HP, death, death saves) taken into the characters, asked when the character
 was played elsewhere since or on a map not opened before, never reverted; an unwritable character file holding the exit and
 the next launch taking the map's values; V1's sheet dialog quirks (the Barbarian / Aasimar combo fallback, its 1 HP minimum);
@@ -1118,9 +1113,7 @@ first; Delete).
 when unchanged, rolling backups), unreadable / foreign / newer files never written, the .gitignore guard (also for maps and the
 import; re-includes, and git's own answer in a real checkout), the store off during test runs, the scanner's order, the
 readiness checklist, Prepare / Keep setup (other keys of the starting rows kept) / Reset, the summary (summons not counted), a
-run's progress, the party's rows, the rights gate (Veo start and resume refuse a private map) and V1's own scanner, loader,
-viewer save and launcher rewrite on the result
-(`tests/io/v1_campaign_probe.py` + `v1_config_probe.py`). `tests/test_campaign_import.gd` covers map import: the file-name
+run's progress, the party's rows and the rights gate (Veo start and resume refuse a private map). `tests/test_campaign_import.gd` covers map import: the file-name
 parser, the import of a folder (chapters, variants, map-pack layouts — Gridded/ and Gridless/, Day/ and Night/, DM and player
 versions, files named by variant words —, the gridded twin's detected grid, unique names across campaigns, V1 keys only in
 `campaigns/config.json`) and adding a map or a library stand-in (shared helpers: `tests/lib/campaign_checks.gd`).
@@ -1184,8 +1177,7 @@ variant saved into an encounter (the file, campaigns/config.json with V1's keys 
 the table's and V1's grid, Veo's rights gate and the wall suggester on the saved grid), the DM's sketch (a private campaign map
 refused, 1536 px, no EXIF, confirmed before it goes; a transparent one on white), a draft as the layout of the final, refusals
 counted and never retried, another encounter opened during a grid check (nothing of the picture reaches it), the save keeping
-its picture and grid while everything else waits, jobs pruned 7 days after their last change, the per-map rights, V1's
-scanner on the result (`v1_campaign_probe.py`) and the key never on disk; `tests/ui/test_stand_in_ui.gd`
+its picture and grid while everything else waits, jobs pruned 7 days after their last change, the per-map rights and the key never on disk; `tests/ui/test_stand_in_ui.gd`
 (+ `stand_in_suite.gd`) drives the dialog from the Campaign tab: the description from the encounter, the plan, the price and
 the approval, the review, Use this map (not twice; the review locked while it saves), Animate, the sketch's confirmation (in
 view at 1280 × 720), a picture with its own grid lines, and while a call runs: Run and another encounter's dialog waiting,

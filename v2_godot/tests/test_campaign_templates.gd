@@ -1,9 +1,8 @@
 extends "res://tests/lib/campaign_checks.gd"
 
 ## Ready-made campaigns: the templates against the SRD data and the DM's library, the encounter math, installing into a
-## sandbox BASE, the installed encounters at the table (template_suite.gd) and V1 reading them.
+## sandbox BASE, and the installed encounters at the table (template_suite.gd).
 
-const PROBE := "res://tests/io/v1_campaign_probe.py"
 const SUITE := "res://tests/suites/template_suite.gd"
 
 var library := ""
@@ -30,7 +29,6 @@ func _run() -> void:
 		var base := _test_install()
 		if base != "":
 			await run_suite(SUITE)
-			_test_v1(base)
 		_test_store_off()
 	ConfigManager.base_dir_override = ""
 	reset_sandbox()
@@ -506,38 +504,6 @@ func _check_party_start(enc: Dictionary) -> void:
 	CampaignRun.capture_setup(enc)
 	var kept: Dictionary = _json(str(enc["path"]).path_join("encounter.json"))["party_start"]
 	check(kept.get("c_a") == [10, 12] and kept.get("*") == starts["*"], "Keep setup records the character's place and keeps the template's cells")
-
-
-func _test_v1(base: String) -> void:
-	section("V1's own scanner and loader on the installed campaigns")
-	var v1 := _v1_root()
-	if v1 == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its scanner and loader did not run on the installed campaigns")
-		return
-	var dirs := []
-	var expect := {}
-	for c in CampaignScanner.campaigns():
-		for e in CampaignScanner.encounters(CampaignScanner.scan(str(c["dir"]))):
-			dirs.append(str(e["path"]))
-			expect[str(e["path"])] = ConfigManager.load_encounter(str(e["path"]), str(e["map_file"])).creatures.size()
-	var out := _python(PROBE, [v1, base] + dirs)
-	if not check(not out.is_empty(), "V1's scanner and loader ran on the sandbox"):
-		return
-	var folder: Dictionary = out["folders"].get("campaigns", {})
-	var maps := {}
-	for mp: Dictionary in folder.get("maps", []):
-		maps[mp["name"]] = mp
-	var adv := ConfigManager.load_adventure(CampaignStore.root_dir())
-	var all_listed := true
-	for f: String in adv["maps"]:
-		all_listed = all_listed and maps.has(f) and maps[f]["w"] == adv["maps"][f]["w"] and maps[f]["h"] == adv["maps"][f]["h"]
-	check(all_listed and maps.size() == (adv["maps"] as Dictionary).size(), "V1 lists every linked map with its grid (%d maps)" % maps.size())
-	check((folder.get("tokens", []) as Array).is_empty(), "…and takes no generated token for a token or map of its own")
-	var loaded_ok := true
-	for d: String in dirs:
-		var enc: Dictionary = out["encounters"].get(d, {})
-		loaded_ok = loaded_ok and (enc.get("creatures", []) as Array).size() == int(expect[d])
-	check(loaded_ok, "V1's loader reads the starting creatures of all %d encounters" % dirs.size())
 
 
 func _test_store_off() -> void:

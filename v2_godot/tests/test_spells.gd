@@ -4,12 +4,11 @@ extends "res://tests/lib/assertions.gd"
 ## width, walls, emanations around the caster), upcast and cantrip dice, the ways to cast (slots, pact, Mystic Arcanum,
 ## rituals), ready spells, and at a sandbox table: casting (slots spent in the file and the V1 mirror), resolving an area,
 ## Concentration (the save after damage, its DC per edition, a new spell ending the old, 0 HP, incapacitating
-## conditions), durations by round (also across fights), emanations following their creature, and V1's loader and viewer
-## save on the effects V2 wrote.
+## conditions), durations by round (also across fights), emanations following their creature, and the effects V2 writes
+## in V1's format.
 
 const Rules := preload("res://tests/test_rules.gd")
 const Fixture := preload("res://tests/launcher/fixture_builder.gd")
-const PROBE := "res://tests/io/v1_config_probe.py"
 const FOREST_MAP := "Forest/Witchs Herbgarden - 32x22.jpg"
 
 var db24: RulesDB
@@ -564,7 +563,7 @@ func _test_turn_limits() -> void:
 
 
 func _test_v1_files() -> void:
-	section("V1 reads the effects V2 wrote")
+	section("the effects V2 wrote in V1's format")
 	var enc: EncounterState = S.encounter
 	var bram := _pc("bram")
 	var r: Dictionary = S.spells.cast({"creature_id": bram.id, "spell": "spirit-guardians", "ruleset": "srd-5.1",
@@ -580,46 +579,4 @@ func _test_v1_files() -> void:
 	check(sg.get("shape") == "circle" and sg.get("emanation", {}).get("creature") == bram.id and sg.has("spell")
 		and Array(sg.keys()).slice(0, 10) == Array(MapEffect.V1_KEYS), "the file: V1's keys in V1's order, a circle, then the V2 keys")
 	check(by_name.get("Gust of Wind", {}).get("width") == 2, "the line's width is in the file")
-	if _v1_root() == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT): its loader and viewer save did not run")
-		return
-	var forest := lib.path_join("Forest")
-	var v1 := _probe([forest])
-	var shapes := {}
-	for d: Dictionary in v1.get("effect_dicts", []):
-		shapes[d["name"]] = [d["shape"], d["radius"]]
-	check(shapes.get("Spirit Guardians") == ["circle", 3] and shapes.get("Gust of Wind") == ["line", 12],
-		"V1 loads them: the emanation as a circle of 3 squares, the gust as a line (%s)" % shapes)
-	S.end_encounter()
-	var saved := _probe([forest, JSON.stringify(cfg.get("walls", []))])
-	check(saved.get("effects", 0) == cfg["effects"].size(), "V1's viewer saves them back")
-	var after: Dictionary = JsonCodec.parse(read_text(forest.path_join("config.json")))["data"]
-	var back := {}
-	for d: Dictionary in after["effects"]:
-		back[d["name"]] = MapEffect.from_dict(d)
-	check((back["Spirit Guardians"] as MapEffect).shape == "circle" and not (back["Spirit Guardians"] as MapEffect).extra.has("spell")
-		and (back["Gust of Wind"] as MapEffect).width == 1, "after V1's save: a plain circle and a V1 line (V1 drops the V2 keys)")
 	check(r["ok"], "cast")
-
-
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "viewer/viewer_2d.py", "core/game_state.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
-
-
-func _probe(args: Array) -> Dictionary:
-	var argv := PackedStringArray(["-B", ProjectSettings.globalize_path(PROBE), _v1_root()])
-	for a: Variant in args:
-		argv.append(str(a))
-	var out := []
-	var code := OS.execute("python3", argv, out, true)
-	var parsed := JsonCodec.parse(str(out[0] if out.size() > 0 else "").strip_edges().split("\n")[-1])
-	if code != 0 or not parsed["ok"] or typeof(parsed["data"]) != TYPE_DICTIONARY:
-		print("  v1 probe (exit %d): %s" % [code, str(out).left(600)])
-		return {}
-	return parsed["data"]

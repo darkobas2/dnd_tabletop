@@ -237,12 +237,6 @@ func _build_header(column: Control) -> void:
 	cave_btn.focus_mode = Control.FOCUS_NONE
 	cave_btn.pressed.connect(generate_dungeon.bind(-1, Vector2i(30, 22), true))
 	bar.add_child(cave_btn)
-	var v1_btn := Button.new()
-	v1_btn.text = "🗂 Open Classic V1"
-	v1_btn.tooltip_text = "Start the PySide6 app (python3 main.py) in the project folder"
-	v1_btn.focus_mode = Control.FOCUS_NONE
-	v1_btn.pressed.connect(_launch_classic_v1)
-	bar.add_child(v1_btn)
 
 
 const GENERATED_CATEGORY := "Generated"
@@ -1259,29 +1253,6 @@ func _on_map_generated(path: String) -> void:
 		return
 	tab_container.current_tab = 0
 	show_status("%s is in the library and selected" % path.get_file(), &"success")
-
-
-## Command that starts V1 with the working directory set to the project root (OS.create_process
-## has no cwd argument, so a shell does the cd).
-static func classic_v1_command(root: String) -> Dictionary:
-	return {"exe": "bash", "args": PackedStringArray(["-c", "cd \"$1\" && exec python3 main.py", "_", root])}
-
-
-func _launch_classic_v1() -> void:
-	var root := scanner.base_dir
-	if not FileAccess.file_exists(root.path_join("main.py")):
-		show_status("Classic V1 not found: no main.py in " + root, &"error")
-		return
-	var out := []
-	if OS.execute("bash", ["-c", "command -v python3"], out, false) != 0:
-		show_status("python3 was not found on PATH — install Python 3 to run the classic V1 app", &"error")
-		return
-	var cmd := classic_v1_command(root)
-	var pid := OS.create_process(cmd["exe"], cmd["args"])
-	if pid <= 0:
-		show_status("Could not start the classic V1 app", &"error")
-		return
-	show_status("Classic V1 started in " + root, &"success")
 
 
 ## Message in the bottom bar; kinds tip / info / success / warning / error.

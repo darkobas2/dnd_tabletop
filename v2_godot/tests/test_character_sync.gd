@@ -3,11 +3,9 @@ extends "res://tests/lib/assertions.gd"
 ## Characters at the table (ROADMAP §5.3) through the Session: the launch links the adopted party's creatures (no
 ## duplicates, V1 sheet mirror with character_id, the first table seeds the state), live state goes back to the store
 ## and the next map starts from it, the DM's edits of a character's fields, V1's sheet dialog stripping the mirror
-## (re-link by sprite, live fields taken over, the rest asked: apply or discard), read-only and failing stores, and V1's
-## own loader / viewer save / sheet dialog / launcher rewrite on the files (python3 + V1's code, else SKIP).
+## (re-link by sprite, live fields taken over, the rest asked: apply or discard), and read-only and failing stores.
 
 const Fixture := preload("res://tests/launcher/fixture_builder.gd")
-const PROBE := "res://tests/io/v1_config_probe.py"
 const FOREST_MAP := "Forest/Witchs Herbgarden - 32x22.jpg"
 const CASTLE_MAP := "Castle/Keep - 20x14.jpg"
 const READ_ONLY := 292 # 0444
@@ -32,7 +30,6 @@ func _run() -> void:
 	_test_carry_over()
 	_test_table_edits()
 	_test_v1_dialog()
-	_test_v1_code()
 	_test_fresh_and_resume()
 	_test_read_only_and_failures()
 	_test_every_config()
@@ -283,90 +280,6 @@ func _test_v1_dialog() -> void:
 	S.flush_save()
 
 
-## V1's code next to the project (or DND_V1_ROOT); "" when absent.
-func _v1_root() -> String:
-	var v1_dir := OS.get_environment("DND_V1_ROOT")
-	if v1_dir == "":
-		v1_dir = ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
-	for f in ["main.py", "viewer/viewer_2d.py", "core/game_state.py", "ui/widgets/character_sheet.py"]:
-		if not FileAccess.file_exists(v1_dir.path_join(f)):
-			return ""
-	return v1_dir
-
-
-func _probe(args: Array) -> Dictionary:
-	var argv := PackedStringArray(["-B", ProjectSettings.globalize_path(PROBE), _v1_root()])
-	for a: Variant in args:
-		argv.append(str(a))
-	var out := []
-	var code := OS.execute("python3", argv, out, true)
-	var parsed := JsonCodec.parse(str(out[0] if out.size() > 0 else "").strip_edges().split("\n")[-1])
-	if code != 0 or not parsed["ok"] or typeof(parsed["data"]) != TYPE_DICTIONARY:
-		print("  v1 probe (exit %d): %s" % [code, str(out).left(600)])
-		return {}
-	return parsed["data"]
-
-
-func _test_v1_code() -> void:
-	section("V1's own code: loader, viewer save, sheet dialog, launcher rewrite")
-	if _v1_root() == "":
-		skip("V1's code is not next to the project (set DND_V1_ROOT to V1's folder): its loader, viewer save, sheet dialog and launcher rewrite did not run")
-		return
-	S.end_encounter()
-	var forest := lib.path_join("Forest")
-	var r := _probe([forest])
-	var ids := {}
-	for rec in CharacterStore.list():
-		ids[rec["id"]] = true
-	var named := 0
-	for cid: String in r.get("sheets", {}):
-		var sh: Variant = r["sheets"][cid]
-		if typeof(sh) == TYPE_DICTIONARY and ids.has(str((sh as Dictionary).get("character_id", ""))):
-			named += 1
-	check(int(r.get("creatures", 0)) == 9 and named == 5, "V1's loader reads the 9 creatures; 5 sheets name a character (%d)" % named)
-	r = _probe([forest, JSON.stringify(_file("Forest").get("walls", []))])
-	named = 0
-	for cid: String in r.get("sheets", {}):
-		var sh: Variant = r["sheets"][cid]
-		if typeof(sh) == TYPE_DICTIONARY and ids.has(str((sh as Dictionary).get("character_id", ""))):
-			named += 1
-	check(named == 5, "V1's viewer save keeps every character_id")
-	var ec2 := CreatureState.from_dict(_file_pc("Forest", "Elf_Cleric2.png"))
-	var id2: String = _rec("Elf_Cleric2.png")["id"]
-	var edits := sandbox_abs("v1_dialog_edits.json")
-	write_text(edits, JSON.stringify({"level": 3, "hit_dice_used": 1, "ac": 14}))
-	r = _probe(["--sheet-dialog", forest, ec2.id, "@" + edits])
-	var rebuilt: Variant = r.get("sheets", {}).get(ec2.id)
-	check(typeof(rebuilt) == TYPE_DICTIONARY and (rebuilt as Dictionary).keys() == Array(CharacterLink.V1_SHEET_KEYS),
-		"V1's sheet dialog rebuilt the sheet with its 11 keys (character_id gone)")
-	_launch(FOREST_MAP)
-	var c2 := _pc("Elf_Cleric2.png")
-	var mine: Array = S.pending_character_edits().filter(func(p: Dictionary) -> bool: return p["character_id"] == id2)
-	var keys := []
-	if mine.size() == 1:
-		for ch: Dictionary in mine[0]["changes"]:
-			keys.append(ch["key"])
-	keys.sort()
-	check(S.encounter.creatures.size() == 9 and S.characters.character_of(c2.id) == id2, "re-linked by sprite after V1's real dialog")
-	check(keys == ["ac", "level"] and _rec("Elf_Cleric2.png")["state"]["hit_dice_used"] == {"d8": 1},
-		"its level and AC are asked, its hit die is taken over (%s)" % str(keys))
-	S.resolve_character_edits(true, id2)
-	S.flush_save()
-	S.end_encounter()
-	copy_file(lib.path_join(FOREST_MAP), lib.path_join("Root Hall - 20x14.jpg"))
-	_launch("Root Hall - 20x14.jpg")
-	S.flush_save()
-	S.end_encounter()
-	var before: Dictionary = _file(".")
-	r = _probe(["--launcher", base, "map_library", "Root Hall - 20x14.jpg"])
-	var after: Dictionary = _file(".")
-	check(not r.is_empty() and after.get("creatures") == before.get("creatures"), "V1's launcher rewrite keeps the creatures and their sheets verbatim")
-	var rows_ok := true
-	for f: Variant in after.get("player_sprites", {}):
-		rows_ok = rows_ok and (after["player_sprites"][f] as Dictionary).keys() == ["enabled", "name", "level", "hp", "ac", "size", "familiar"]
-	check(rows_ok, "the party rows keep V1's 7 keys")
-
-
 func _test_fresh_and_resume() -> void:
 	section("start fresh and resume")
 	S.end_encounter()
@@ -409,10 +322,10 @@ func _test_read_only_and_failures() -> void:
 	check(int(_rec("Artificer.png")["state"]["hp"]) == art.hp, "the next save catches up")
 
 
-## The live configs of every folder (a sandbox copy): adopted, every folder launched with the party, V1's loader reads
-## every creature back and no creature gained a key.
+## The live configs of every folder (a sandbox copy): adopted, every folder launched with the party, and no creature
+## gained a key V1 does not know.
 func _test_every_config() -> void:
-	section("every live config: V2 links, V1 still reads every creature")
+	section("every live config: V2 links, no creature gains a key")
 	var world := world_file("map_library")
 	if not FileAccess.file_exists(world.path_join("config.json")):
 		skip("no map_library next to the project")
@@ -433,7 +346,6 @@ func _test_every_config() -> void:
 		before[f] = _creature_keys(_file(f))
 	var made: Array = CharacterStore.adopt_party(lib)["created"]
 	check(not made.is_empty(), "the live party adopted (%d characters)" % made.size())
-	var v1 := _v1_root() != ""
 	for f: String in folders:
 		var map := ("Probe Map - 20x14.jpg" if f == "." else f.path_join("Probe Map - 20x14.jpg"))
 		S.start_encounter(lib.path_join(map), Vector2i.ZERO, [], [], true)
@@ -448,11 +360,6 @@ func _test_every_config() -> void:
 				only_v1 = only_v1 and (k in CreatureState.V1_KEYS or k in before[f].get(cid, []))
 		check(now.size() == n and now.keys() == before[f].keys() and only_v1,
 			"%s: %d creatures, %d linked, no creature gained a key V1 does not know" % [f, n, linked])
-		if v1:
-			var r := _probe([lib.path_join(f)])
-			check(int(r.get("creatures", -1)) == n, "%s: V1's loader reads all %d" % [f, n])
-	if not v1:
-		skip("V1's code is not next to the project (set DND_V1_ROOT): V1's loader was not run on the live configs")
 
 
 ## creature id -> its keys (sorted).
