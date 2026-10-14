@@ -21,6 +21,8 @@ WALL_H = 1.0
 TORCH_COLOR = (1.0, 0.68, 0.42)
 TORCH_W = 150
 FLAME = None
+FLAME_CORE = None
+GLOW = None
 FLOOR_TINT = {"dirt": (0.5, 0.47, 0.45)}
 FLOOR_SCALE = {"stone": 0.3, "wood": 0.4, "dirt": 0.4}
 
@@ -170,6 +172,60 @@ def flat(name, rgba, rough=0.9, emit=None):
     if emit:
         b.inputs["Emission Color"].default_value = (*emit[0], 1)
         b.inputs["Emission Strength"].default_value = emit[1]
+    return mat
+
+
+def flame_at(pieces, x, z, y):
+    """Where a light's flame burns: on its torch's head (the kit puts a wall torch's light out in the room)."""
+    best = None
+    for p in pieces:
+        if not p.get("stem", "").startswith("torch"):
+            continue
+        dist = math.hypot(p["at"][0] - x, p["at"][2] - z)
+        if dist < 0.5 and (best is None or dist < best[0]):
+            best = (dist, p)
+    if best is None:
+        return x, z, y - 0.1
+    p = best[1]
+    if p["stem"] == "torch_mounted":
+        dx, dz = x - p["at"][0], z - p["at"][2]
+        n = math.hypot(dx, dz) or 1.0
+        return p["at"][0] + dx / n * 0.08, p["at"][2] + dz / n * 0.08, p["at"][1] + p["fit"][1] * 0.55
+    return p["at"][0], p["at"][2], p["at"][1] + p["fit"][1]
+
+
+def glow(name, color, strength):
+    """Additive light that fades out from the centre of a plane (a flame's halo)."""
+    mat = bpy.data.materials.new(name)
+    nt = mat.node_tree
+    nt.nodes.clear()
+    n = nt.nodes.new
+    out = n("ShaderNodeOutputMaterial")
+    coord = n("ShaderNodeTexCoord")
+    centre = n("ShaderNodeVectorMath")
+    centre.operation = "MULTIPLY_ADD"
+    centre.inputs[1].default_value = (2, 2, 0)
+    centre.inputs[2].default_value = (-1, -1, 0)
+    grad = n("ShaderNodeTexGradient")
+    grad.gradient_type = "SPHERICAL"
+    fall = n("ShaderNodeMath")
+    fall.operation = "POWER"
+    fall.inputs[1].default_value = 2.5
+    amount = n("ShaderNodeMath")
+    amount.operation = "MULTIPLY"
+    amount.inputs[1].default_value = strength
+    emit = n("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = (*color, 1)
+    add = n("ShaderNodeAddShader")
+    clear = n("ShaderNodeBsdfTransparent")
+    nt.links.new(coord.outputs["Generated"], centre.inputs[0])
+    nt.links.new(centre.outputs[0], grad.inputs["Vector"])
+    nt.links.new(grad.outputs["Fac"], fall.inputs[0])
+    nt.links.new(fall.outputs[0], amount.inputs[0])
+    nt.links.new(amount.outputs[0], emit.inputs["Strength"])
+    nt.links.new(clear.outputs[0], add.inputs[0])
+    nt.links.new(emit.outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], out.inputs["Surface"])
     return mat
 
 
@@ -415,16 +471,26 @@ def height_grid(hf, res, z_of):
 STONE_MAT = {}
 
 
+IRON_MAT = {}
+
+
 def import_piece(path, xf, nature, wood=None, stone=None):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
     holder = bpy.data.objects.new("piece", None)
     bpy.context.scene.collection.objects.link(holder)
+    torch = os.path.basename(path).startswith("torch")
     for o in new:
         if o.parent is None:
             o.parent = holder
-        if wood and not nature and o.type == "MESH":
+        if torch and o.type == "MESH":
+            # the kit's pale torch reads as a lamp from above: blackened iron and charred wood
+            if "m" not in IRON_MAT:
+                IRON_MAT["m"] = flat("torch_iron", (0.035, 0.03, 0.026, 1), 0.55)
+            for slot in o.material_slots:
+                slot.material = IRON_MAT["m"]
+        elif wood and not nature and o.type == "MESH":
             for slot in o.material_slots:
                 if not slot.material:
                     continue
@@ -804,8 +870,10 @@ def main():
             xf = [k * math.cos(ang), 0, -k * math.sin(ang), 0, k, 0, k * math.sin(ang), 0, k * math.cos(ang), x + ox, 0, y + oy]
             import_piece(rng.choice(stones), xf, True)
 
-    global FLAME
-    FLAME = flat("flame", (1, 0.6, 0.2, 1), 0.5, ((1.0, 0.55, 0.15), 12.0))
+    global FLAME, FLAME_CORE, GLOW
+    FLAME = flat("flame", (0, 0, 0, 1), 0.5, ((1.0, 0.32, 0.04), 1.6))
+    FLAME_CORE = flat("flame_core", (0, 0, 0, 1), 0.5, ((1.0, 0.62, 0.22), 3.0))
+    GLOW = glow("torch_glow", (1.0, 0.45, 0.12), 0.9)
     lights = []
     for x, y, z in d["lights"]:
         ld = bpy.data.lights.new("torch", "POINT")
@@ -813,13 +881,26 @@ def main():
         ld.energy = TORCH_W
         ld.shadow_soft_size = 0.15
         ob = bpy.data.objects.new("torch", ld)
+        ob.visible_camera = False  # a sized light shows as a white disc from above
         ob.location = (x, -z, y + 0.5)  # above the pillar tops, so they catch the light
         sc.collection.objects.link(ob)
         lights.append(ob)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.04, location=(x, -z, y - 0.12))
-        flame = bpy.context.active_object
-        flame.data.materials.append(FLAME)
-        flame.visible_shadow = False
+        fx, fz, fy = flame_at(d["pieces"], x, z, y)
+        # a few uneven tongues and a soft glow around them, not one hard bright disc
+        frng = random.Random(len(lights))
+        for r, mat in ((0.05, FLAME), (0.04, FLAME), (0.035, FLAME), (0.025, FLAME_CORE)):
+            off = (frng.uniform(-0.03, 0.03), frng.uniform(-0.03, 0.03))
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(fx + off[0], -fz + off[1], fy + r))
+            flame = bpy.context.active_object
+            flame.scale = (1.0, 0.8, 1.8)
+            flame.data.materials.append(mat)
+            flame.visible_shadow = False
+        bpy.ops.mesh.primitive_plane_add(size=0.7, location=(fx, -fz, fy + 0.2))
+        halo = bpy.context.active_object
+        halo.data.materials.append(GLOW)
+        halo.visible_shadow = False
+        halo.visible_diffuse = False
+        halo.visible_glossy = False
 
     for x, y, z in LIGHT_AT:
         ld = bpy.data.lights.new("candle", "POINT")
@@ -827,6 +908,7 @@ def main():
         ld.energy = 12
         ld.shadow_soft_size = 0.05
         ob = bpy.data.objects.new("candle", ld)
+        ob.visible_camera = False
         ob.location = (x, y, z + 0.1)
         sc.collection.objects.link(ob)
 
