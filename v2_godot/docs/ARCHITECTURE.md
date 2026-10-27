@@ -2223,3 +2223,10 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
 - Launcher tabs: 🧝 Party (`PartyTab`) shows only this map's party rows (cards, ✕ Remove, double-click = sheet, Party ▾
   rests and awards); 📜 Characters has ➕ Add to party for the selected character (`add_to_party_requested`,
   `set_in_party`) and folds the stock player sprites (`Launcher.sprite_library`, a `TokenLibraryTab`) under them.
+- `Vision` (`src/vision/vision.gd`, static): the map's lighting `maps[file].lighting` (bright / dim / dark; maps in
+  `Generated` default to dark; the 2D top bar's lighting button and Shift+V cycle it, dim or dark turns the fog on),
+  the light a creature carries (`extra.light_source`: torch, lantern, light cantrip, candle; token menu 🔦 Light) and
+  its darkvision (a character's species or lineage, a party sprite's file-name race, else `extra.darkvision`).
+  `sight(c, lighting, darkvision_ft, sight_ft)` sizes `FogOfWarManager`'s lights: in bright light the vision radius;
+  in the dark the carried light (bright core, dim rim) plus a grey `DarkvisionLight`; in dim light darkvision sees
+  normally.

@@ -143,6 +143,7 @@ func _build_scene_hierarchy() -> void:
 	_layer(ProposalLayer.new(), "Proposals", 8)
 	fog = FogOfWarManager.new()
 	fog.vision_radius_ft = int(Session.get_setting("vision_radius_ft"))
+	fog.darkvision_of = _darkvision_of
 	board.add_child(fog)
 
 
@@ -284,6 +285,8 @@ func _relayout() -> void:
 	grid_overlay.setup(geo)
 	wall_layer.setup(geo, encounter.walls)
 	fog.build_occluders(encounter.get_walls(), geo)
+	fog.set_lighting(Vision.lighting_of(Session.get_map_settings(), Session.map_path))
+	hud.set_lighting(fog.lighting)
 	map_layer.set_grid_info(geo.cols, geo.rows, geo.cell_px)
 	range_overlay.geometry = geo
 	ruler_overlay.geometry = geo
@@ -600,6 +603,8 @@ func _on_toggle_requested(what: StringName) -> void:
 			hud.set_toggle_state(&"grid", grid_overlay.show_grid)
 		&"fog":
 			_set_fog(not fog.enabled)
+		&"lighting":
+			_set_lighting(Vision.next_lighting(fog.lighting))
 		&"names":
 			_set_names_visible(not names_visible)
 		&"walls":
@@ -642,6 +647,36 @@ func _set_fog(on: bool) -> void:
 		fog.update_light(t)
 	map_layer.set_light_energy_scale(2.5 if on else 1.0) # fire lights show through the darkness
 	hud.set_toggle_state(&"fog", on)
+
+
+## The map's lighting (kept in its settings); dim or dark turns the fog on, since that is where it shows.
+func _set_lighting(value: String) -> void:
+	fog.set_lighting(value)
+	if Session.set_map_setting(Vision.LIGHTING_SETTING, fog.lighting) != OK:
+		hud.show_toast("The lighting could not be saved: " + Session.last_error, &"warning")
+	hud.set_lighting(fog.lighting)
+	if fog.lighting != "bright" and not fog.enabled:
+		_set_fog(true)
+	else:
+		for t: TokenItem in tokens.values():
+			fog.update_light(t)
+	hud.show_toast("Lighting: %s" % Vision.LIGHTING_LABELS[fog.lighting], &"info")
+
+
+## A linked character's darkvision (species or lineage), else the creature's own.
+func _darkvision_of(c: CreatureState) -> int:
+	var own := Vision.creature_darkvision(c)
+	var cid := Session.characters.character_of(c.id) if Session.characters != null else ""
+	if cid == "":
+		# A party sprite without a character: its file name's race ("Elf_Cleric2.png").
+		var file := c.token_path.get_file()
+		if not c.is_player or file.get_basename() == "":
+			return own
+		var race := str(PartyCatalog.parse(file).get("race", "")).to_lower().replace(" ", "-")
+		var db := RulesDB.load_ruleset(Session.spells.table_ruleset())
+		return maxi(own, Vision.record_darkvision({"species": {"id": race}}, db)) if race != "" else own
+	var rec := Session.characters.record(cid)
+	return maxi(own, Vision.record_darkvision(rec, CharacterModel.new(rec).db))
 
 
 ## Remembered for both tables; the walls tool shows them regardless.
@@ -755,7 +790,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				return
 			hud.targeting_to_list()
 			set_tool(&"select")
-		KEY_V: _on_toggle_requested(&"fog")
+		KEY_V: _on_toggle_requested(&"lighting" if k.shift_pressed else &"fog")
 		KEY_N: _on_toggle_requested(&"names")
 		KEY_L: _on_toggle_requested(&"living")
 		KEY_F: _on_toggle_requested(&"fullscreen")

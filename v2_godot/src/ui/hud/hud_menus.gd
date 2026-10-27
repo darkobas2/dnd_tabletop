@@ -64,6 +64,20 @@ static func fill_token_menu(hud: TabletopHUD, m: PopupMenu, c: CreatureState) ->
 		turn.id_pressed.connect(handle_token.bind(hud, c.id))
 		m.add_child(turn)
 		m.add_submenu_node_item("🔄 Turn  (Shift+Q / E: 15°)", turn, hud.non_action_id(m))
+	var light := PopupMenu.new()
+	light.name = "Light"
+	var carried := str(c.extra.get(Vision.LIGHT_KEY, ""))
+	light.add_radio_check_item("No light", TabletopHUD.TM_LIGHT_NONE)
+	light.set_item_checked(0, carried == "")
+	for i in Vision.LIGHT_ORDER.size():
+		var spec: Dictionary = Vision.LIGHTS[Vision.LIGHT_ORDER[i]]
+		light.add_radio_check_item("%s  (%d + %d ft)" % [spec["name"], int(spec["bright"]), int(spec["dim"])],
+			TabletopHUD.TM_LIGHT_NONE + 1 + i)
+		light.set_item_checked(i + 1, carried == Vision.LIGHT_ORDER[i])
+	light.id_pressed.connect(handle_token.bind(hud, c.id))
+	m.add_child(light)
+	var lit := Vision.light_of(c)
+	m.add_submenu_node_item("🔦 Light: %s" % (lit["name"] if not lit.is_empty() else "none"), light, hud.non_action_id(m))
 	m.add_item("👁 Show to players" if not c.is_visible else "🙈 Hide from players", TabletopHUD.TM_VISIBILITY)
 	var init := PopupMenu.new()
 	init.name = "Initiative"
@@ -149,6 +163,9 @@ static func handle_token(id: int, hud: TabletopHUD, creature_id: String) -> void
 		TabletopHUD.TM_TURN_LEFT: enc.turn_creature(creature_id, TabletopHUD.TURN_STEP)
 		TabletopHUD.TM_TURN_RIGHT: enc.turn_creature(creature_id, -TabletopHUD.TURN_STEP)
 		TabletopHUD.TM_FACE_SOUTH: enc.set_facing(creature_id, 0.0)
+		_ when id >= TabletopHUD.TM_LIGHT_NONE and id <= TabletopHUD.TM_LIGHT_NONE + Vision.LIGHT_ORDER.size():
+			var key: Variant = null if id == TabletopHUD.TM_LIGHT_NONE else Vision.LIGHT_ORDER[id - TabletopHUD.TM_LIGHT_NONE - 1]
+			enc.update_creature(creature_id, {Vision.LIGHT_KEY: key})
 		TabletopHUD.TM_INITIATIVE: enc.set_in_initiative(creature_id, not enc.is_in_initiative(creature_id))
 		TabletopHUD.TM_INIT_ROLL:
 			var res := enc.roll_initiative(creature_id)

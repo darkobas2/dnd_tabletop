@@ -3,12 +3,12 @@ extends SceneTree
 ## Developer screenshots of the launcher and the 2D/3D tabletops on a fixture copy in user://capture_fixture (the
 ## real map_library and settings are never written). Needs a display (Xvfb on a headless machine):
 ##   godot --path . -s res://tools/capture/capture.gd -- [launcher|monsters|party|characters|character_edit|
-##     character_question|preview|tabletop|tabletop_3d ...] [--out=<dir>]
+##     character_question|preview|tabletop|tabletop_3d|tabletop_dark ...] [--out=<dir>]
 ## capture_suite.gd does the work: an -s script is compiled before the autoloads exist and must not reference
 ## classes that use `Session`.
 
 const ALL_SHOTS: PackedStringArray = ["launcher", "monsters", "party", "characters", "character_edit", "character_question",
-	"preview", "tabletop", "tabletop_3d"]
+	"preview", "tabletop", "tabletop_3d", "tabletop_dark"]
 
 
 func _initialize() -> void:

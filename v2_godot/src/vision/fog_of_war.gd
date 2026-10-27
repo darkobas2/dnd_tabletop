@@ -2,21 +2,32 @@ class_name FogOfWarManager
 extends Node2D
 
 ## Fog of war for the DM: translucent darkness over the table, wall cells as light occluders and a
-## vision light on every living PC / summon (radius from the vision_radius_ft setting, 60 ft by
-## default). Lights are children of their tokens, so they move with them.
+## vision light on every living PC / summon. In bright light it reaches the vision_radius_ft setting (60 ft by
+## default); in dim or dark light (Vision) it is the creature's carried light (bright core, dim rim) plus a grey
+## darkvision light. Lights are children of their tokens, so they move with them.
 
 signal fog_toggled(enabled: bool)
 
 const DM_DARKNESS := Color(0.40, 0.42, 0.50, 1.0)
+## A dark map stays readable for the DM, only deeper.
+const DM_DARKNESS_DARK := Color(0.24, 0.25, 0.31, 1.0)
+const LIGHT_WARM := Color(1.0, 0.97, 0.90)
+const DARKVISION_GREY := Color(0.72, 0.76, 0.86)
 const LIGHT_TEXTURE_PX := 256
 
 var enabled: bool = false
 var vision_radius_ft: int = 60
 var cell_px: float = 64.0
+## Vision.LIGHTINGS
+var lighting: String = "bright"
+## (CreatureState) -> int darkvision in feet; unset = the creature's own extra value.
+var darkvision_of: Callable = Callable()
 
 var _modulate: CanvasModulate
 var _occluders: Node2D
 var _light_texture: GradientTexture2D
+var _dv_lights: Dictionary = {} # TokenItem -> PointLight2D
+var _cores: Dictionary = {} # bright share (percent) -> GradientTexture2D
 
 
 func _init() -> void:
@@ -47,6 +58,11 @@ func set_enabled(on: bool) -> void:
 	enabled = on
 	_modulate.visible = on
 	fog_toggled.emit(on)
+
+
+func set_lighting(value: String) -> void:
+	lighting = value if value in Vision.LIGHTINGS else "bright"
+	_modulate.color = DM_DARKNESS_DARK if lighting == "dark" else DM_DARKNESS
 
 
 func toggle() -> void:
@@ -82,7 +98,7 @@ func attach_light(token: TokenItem) -> void:
 		light.shadow_enabled = true
 		light.shadow_filter = Light2D.SHADOW_FILTER_PCF5
 		light.shadow_filter_smooth = 2.0
-		light.color = Color(1.0, 0.97, 0.90)
+		light.color = LIGHT_WARM
 		light.energy = 0.62
 		light.enabled = false
 		token.light = light
@@ -90,10 +106,64 @@ func attach_light(token: TokenItem) -> void:
 	update_light(token)
 
 
-## Enabled only while fog is on and the creature gives vision; radius = vision_radius_ft in cells.
+## Enabled only while fog is on and the creature gives vision; sized by Vision.sight for the map's lighting.
 func update_light(token: TokenItem) -> void:
 	if token.light == null:
 		return
-	token.light.enabled = enabled and has_vision(token.creature)
-	var radius_px := float(vision_radius_ft) / GridGeometry.FEET_PER_CELL * cell_px
-	token.light.texture_scale = maxf(0.01, radius_px / (LIGHT_TEXTURE_PX * 0.5))
+	var c := token.creature
+	var on := enabled and has_vision(c)
+	var dv := int(darkvision_of.call(c)) if darkvision_of.is_valid() else Vision.creature_darkvision(c)
+	var s := Vision.sight(c, lighting, dv, vision_radius_ft)
+	token.light.enabled = on
+	token.light.energy = float(s["sight_energy"])
+	var bright := int(s["bright_ft"])
+	token.light.texture = _core_texture(float(bright) / float(bright + int(s["dim_ft"]))) if bright > 0 else _light_texture
+	token.light.texture_scale = _scale_for(int(s["sight_ft"]))
+	var dv_light := _darkvision_light(token)
+	dv_light.enabled = on and int(s["darkvision_ft"]) > 0
+	dv_light.texture_scale = _scale_for(int(s["darkvision_ft"]))
+	dv_light.energy = 0.62 if lighting == "dim" else 0.48
+
+
+func _scale_for(feet: int) -> float:
+	var radius_px := float(feet) / GridGeometry.FEET_PER_CELL * cell_px
+	return maxf(0.01, radius_px / (LIGHT_TEXTURE_PX * 0.5))
+
+
+func _darkvision_light(token: TokenItem) -> PointLight2D:
+	var l: PointLight2D = _dv_lights.get(token)
+	if l != null and is_instance_valid(l):
+		return l
+	l = PointLight2D.new()
+	l.name = "DarkvisionLight"
+	l.texture = _light_texture
+	l.shadow_enabled = true
+	l.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+	l.shadow_filter_smooth = 2.0
+	l.color = DARKVISION_GREY
+	l.enabled = false
+	token.add_child(l)
+	_dv_lights[token] = l
+	token.tree_exiting.connect(func() -> void: _dv_lights.erase(token), CONNECT_ONE_SHOT)
+	return l
+
+
+## A light full out to [param share] of its radius (the bright part), fading over the rest (the dim part).
+func _core_texture(share: float) -> GradientTexture2D:
+	var key := clampi(roundi(share * 100.0), 1, 99)
+	if _cores.has(key):
+		return _cores[key]
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	grad.add_point(key / 100.0, Color(1, 1, 1, 0.95))
+	grad.add_point(minf(0.99, key / 100.0 + 0.04), Color(1, 1, 1, 0.5))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = LIGHT_TEXTURE_PX
+	tex.height = LIGHT_TEXTURE_PX
+	_cores[key] = tex
+	return tex

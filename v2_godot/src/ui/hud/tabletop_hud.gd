@@ -32,6 +32,7 @@ signal calibration_preview_changed(cal: Dictionary)
 ## "⚔ Attack…": the table switches to its target tool (AttackTargeting) for [param attacker_id].
 signal targeting_started(attacker_id: String)
 
+const LIGHTING_TIP := "The map's lighting for the fog of war (Shift+V): bright, dim or dark. In the dark a character sees by the light it carries (🔦 in its menu) and its darkvision"
 const TOP_BAR_HEIGHT := HudTopBar.HEIGHT
 const MARGIN := 8.0
 const NO_CELL := Vector2i(-1, -1)
@@ -57,6 +58,8 @@ const TM_ASK_ROLL := 41
 const TM_TURN_LEFT := 42
 const TM_TURN_RIGHT := 43
 const TM_FACE_SOUTH := 44
+## TM_LIGHT_NONE, then one id per Vision.LIGHT_ORDER entry.
+const TM_LIGHT_NONE := 60
 ## Token menu: "⚔ Attack…" (this creature attacks) and "⚔ <acting> attacks this…".
 const TM_ATTACK := 46
 const TM_ATTACKED := 47
@@ -251,6 +254,11 @@ func set_active_tool(tool: StringName) -> void:
 		(tool_buttons[t] as Button).set_pressed_no_signal(t == tool)
 
 
+## The map's lighting on its button (Vision.LIGHTINGS).
+func set_lighting(value: String) -> void:
+	top_bar.set_text(&"lighting", Vision.LIGHTING_LABELS.get(value, Vision.LIGHTING_LABELS["bright"]))
+
+
 ## Shows the state of a toggle (&"grid", &"fog", &"names", &"living", &"fullscreen", &"dock").
 func set_toggle_state(what: StringName, on: bool) -> void:
 	match what:
@@ -289,6 +297,7 @@ func set_view_mode(mode: StringName) -> void:
 	top_bar.set_text(&"view", "🎲 3D" if to_3d else "🗺 2D")
 	top_bar.set_tooltip(&"view", "Switch to the 3D table (same encounter)" if to_3d else "Switch to the 2D table (same encounter)")
 	top_bar.set_available(&"fog", view_mode == &"2d", "Fog of war / vision is available on the 2D table")
+	top_bar.set_available(&"lighting", view_mode == &"2d", "The map's lighting shows in the 2D table's fog of war")
 	if view_mode == &"2d":
 		top_bar.set_tooltip(&"fog", "Fog of war / vision (V)")
 	elif not _smart_names_item:
@@ -822,6 +831,8 @@ func _build_top_bar() -> void:
 		func() -> void: toggle_requested.emit(&"grid"), true, 6)
 	toggle_buttons[&"fog"] = top_bar.add_button(&"fog", "🌫 Fog", "Fog of war / vision (V)",
 		func() -> void: toggle_requested.emit(&"fog"), true, 7)
+	top_bar.add_button(&"lighting", Vision.LIGHTING_LABELS["bright"], LIGHTING_TIP,
+		func() -> void: toggle_requested.emit(&"lighting"), false, 7)
 	toggle_buttons[&"names"] = top_bar.add_button(&"names", "🏷 Names", "Show/hide token names (N)",
 		func() -> void: toggle_requested.emit(&"names"), true, 8)
 	toggle_buttons[&"living"] = top_bar.add_button(&"living", "✨ Living",

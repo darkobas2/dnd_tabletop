@@ -44,6 +44,8 @@ func run(p_tree: SceneTree, shots: PackedStringArray, p_out_dir: String) -> bool
 			ok = await _tabletop_shot() and ok
 		elif shot == "tabletop_3d":
 			ok = await _tabletop_3d_shot() and ok
+		elif shot == "tabletop_dark":
+			ok = await _tabletop_dark_shot() and ok
 	session.end_encounter()
 	ConfigManager.base_dir_override = prev_override
 	session.load_settings(prev_settings)
@@ -175,6 +177,26 @@ func _tabletop_shot() -> bool:
 	var ok := await _save("tabletop")
 	t2.tools.cancel_gesture()
 	return ok
+
+
+## The fog on a dark map: one PC with a torch, one with darkvision only, the rest in the dark.
+func _tabletop_dark_shot() -> bool:
+	if not _open_encounter():
+		return false
+	session.goto_tabletop_2d()
+	await _frames(20)
+	var t2 := tree.current_scene as TabletopController
+	if t2 == null:
+		return false
+	var enc: EncounterState = session.encounter
+	var pcs := enc.creatures.filter(func(c: CreatureState) -> bool: return c.is_player)
+	if pcs.size() > 0:
+		enc.update_creature((pcs[0] as CreatureState).id, {Vision.LIGHT_KEY: "torch"})
+	if pcs.size() > 1:
+		enc.update_creature((pcs[1] as CreatureState).id, {Vision.DARKVISION_KEY: 60})
+	t2.call("_set_lighting", "dark")
+	await _frames(15)
+	return await _save("tabletop_dark")
 
 
 func _tabletop_3d_shot() -> bool:

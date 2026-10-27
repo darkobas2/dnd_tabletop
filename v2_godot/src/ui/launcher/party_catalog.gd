@@ -13,6 +13,8 @@ const RACE_DISPLAY := {"HalfElf": "Half-Elf", "HalfOrc": "Half-Orc"}
 static func parse(filename: String) -> Dictionary:
 	var stem := filename.get_basename()
 	var parts := stem.split("_", false)
+	if parts.is_empty():
+		return {"race": "", "class": "", "variant": 1}
 	var rx := RegEx.create_from_string("^([A-Za-z]+)(\\d*)$")
 	var words := PackedStringArray()
 	var variant := 1
