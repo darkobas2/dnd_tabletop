@@ -22,7 +22,9 @@ var tab_container: TabContainer
 var map_tab: MapLibraryTab
 var encounter_tab: EncounterTab
 var monster_tab: TokenLibraryTab
-var party_tab: TokenLibraryTab
+var party_tab: PartyTab
+## The stock player sprites, folded under the Characters tab.
+var sprite_library: TokenLibraryTab
 var characters_tab: CharactersTab
 var campaign_tab: CampaignTab
 ## The character files (CharacterStore.list()) as last read.
@@ -168,12 +170,16 @@ func _build_ui() -> void:
 	monster_tab.token_picked.connect(_add_monster)
 	monster_tab.token_unpicked.connect(_remove_monster)
 	tab_container.add_child(monster_tab)
-	party_tab = TokenLibraryTab.new("player", "Click a character sprite to add it to the party. Each character can be added once.")
+	party_tab = PartyTab.new()
 	party_tab.name = "Party"
 	party_tab.setup(_token_thumbs)
-	party_tab.token_picked.connect(_add_party_member)
+	party_tab.remove_requested.connect(_remove_party_row)
+	party_tab.sheet_requested.connect(open_character_sheet)
 	party_tab.party_requested.connect(open_party_action)
 	tab_container.add_child(party_tab)
+	sprite_library = TokenLibraryTab.new("player", "Click a sprite to add it to this map's party. Each can be added once.")
+	sprite_library.setup(_token_thumbs)
+	sprite_library.token_picked.connect(_add_party_member)
 	characters_tab = CharactersTab.new()
 	characters_tab.name = "Characters"
 	characters_tab.setup(_token_thumbs)
@@ -182,7 +188,8 @@ func _build_ui() -> void:
 	characters_tab.sheet_requested.connect(open_character_sheet)
 	characters_tab.new_requested.connect(open_new_character)
 	characters_tab.portrait_requested.connect(open_portrait)
-	characters_tab.party_requested.connect(open_party_action)
+	characters_tab.add_to_party_requested.connect(_add_character_to_party)
+	characters_tab.set_library(sprite_library)
 	tab_container.add_child(characters_tab)
 	campaign_tab = CampaignTab.new()
 	campaign_tab.name = "Campaign"
@@ -310,7 +317,7 @@ func rescan(refresh_rows: bool = true) -> void:
 	adventure_dir = scanner.library_dir()
 	map_tab.populate(scanner)
 	monster_tab.populate(scanner.tokens_in("monster"))
-	party_tab.populate(scanner.tokens_in("player"))
+	sprite_library.populate(scanner.tokens_in("player"))
 	encounter_tab.set_familiars(scanner.tokens_in("summon"))
 	_load_roster()
 	_load_characters()
@@ -727,11 +734,19 @@ func _restore_folder() -> String:
 
 
 func _refresh_marks() -> void:
-	party_tab.clear_marks()
+	sprite_library.clear_marks()
 	monster_tab.clear_marks()
+	var party := roster_model.party_rows()
+	party_tab.populate(party)
+	tab_container.set_tab_title(3, "🧝 Party (%d)" % party.size() if not party.is_empty() else "🧝 Party")
+	var ids := PackedStringArray()
+	for row in party:
+		if row.has("character_id"):
+			ids.append(str(row["character_id"]))
+	characters_tab.set_in_party(ids)
 	for row in roster_model.rows:
 		if row["kind"] == "party":
-			party_tab.set_marked(row["file"], true, "In the party")
+			sprite_library.set_marked(row["file"], true, "In the party")
 		else:
 			monster_tab.set_marked(row["file"], true, "In the encounter (Qty %d)" % int(row["count"]))
 
@@ -849,6 +864,31 @@ func _add_party_member(t: AssetScanner.TokenInfo) -> void:
 	_refresh_characters_tab()
 	_roster_timer.start()
 	show_status("%s joined the party" % row["name"], &"success")
+
+
+## ➕ Add to party on the Characters tab: the character's sprite joins as a party row.
+func _add_character_to_party(character_id: String) -> void:
+	var rec: Dictionary = {}
+	for r in characters:
+		if str(r["id"]) == character_id:
+			rec = r
+	var sprite := Coerce.to_str(rec.get("sprite"), "")
+	var t := scanner.find_token(sprite, "player") if sprite != "" else null
+	if t == null:
+		show_status("%s has no sprite to put on the map: pick one with Edit… first" % Coerce.to_str(rec.get("name"), "The character"), &"warning")
+		return
+	_add_party_member(t)
+
+
+## ✕ Remove on a Party card: the row goes; the character and its saved creature stay.
+func _remove_party_row(file: String) -> void:
+	var row := roster_model.find_row(file, "party")
+	if row.is_empty():
+		return
+	roster_model.remove_row(row)
+	_on_roster_edited()
+	_refresh_roster_ui()
+	show_status("%s left the party" % row["name"], &"info")
 
 
 func _clear_rows() -> void:

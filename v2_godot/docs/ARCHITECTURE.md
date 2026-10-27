@@ -2220,3 +2220,6 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
 - `EncounterState.reset_combat() -> int` (the initiative panel's ↺ Reset, confirmed): ends the fight without the XP
   award, moves every creature back to `combat_start_positions` (taken by `start_combat`, in memory only) and clears
   every initiative roll; one log line. `TurnEconomy.dash()` returns false while the action is used.
+- Launcher tabs: 🧝 Party (`PartyTab`) shows only this map's party rows (cards, ✕ Remove, double-click = sheet, Party ▾
+  rests and awards); 📜 Characters has ➕ Add to party for the selected character (`add_to_party_requested`,
+  `set_in_party`) and folds the stock player sprites (`Launcher.sprite_library`, a `TokenLibraryTab`) under them.

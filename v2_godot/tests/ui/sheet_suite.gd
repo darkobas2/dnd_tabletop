@@ -568,7 +568,7 @@ func _test_launcher() -> void:
 	t.root.add_child(launcher)
 	await _frames(3)
 	var tab := launcher.characters_tab
-	t.check(tab.tree.columns == 6 and tab.new_btn != null and tab.sheet_btn != null and not tab.party_btn.disabled,
+	t.check(tab.tree.columns == 6 and tab.new_btn != null and tab.sheet_btn != null and tab.add_btn != null and launcher.party_tab.party_btn != null,
 		"columns incl. Advancement; New…, Sheet…, Party ▾")
 	var row: TreeItem = null
 	for item in tab.tree.get_root().get_children():
@@ -581,15 +581,24 @@ func _test_launcher() -> void:
 	t.check(sheet != null and sheet.character_id == ids["bram"] and not sheet.is_at_table(), "Sheet… opens it away from a table")
 	sheet.hide()
 	await _frames(2)
-	tab.party_requested.emit(&"long_rest")
-	t.check(launcher.party_dialog is RestDialog and (launcher.party_dialog as RestDialog).rest_kind == RestDialog.LONG, "Party ▸ Long rest…")
+	launcher.party_tab.party_requested.emit(&"long_rest")
+	t.check(launcher.party_dialog is RestDialog and (launcher.party_dialog as RestDialog).rest_kind == RestDialog.LONG,
+		"Party tab ▸ Long rest…")
 	launcher.party_dialog.hide()
 	await _frames(2)
-	launcher.party_tab.party_requested.emit(&"short_rest")
-	t.check(launcher.party_dialog is RestDialog and (launcher.party_dialog as RestDialog).rest_kind == RestDialog.SHORT,
-		"the Party tab's Party ▸ Short rest… too")
-	launcher.party_dialog.hide()
-	await _frames(2)
+	var in_party := launcher.party_tab.cards.size()
+	tab.select_id(ids["bram"])
+	var bram_sprite := ""
+	for r: Dictionary in launcher.characters:
+		if str(r["id"]) == ids["bram"]:
+			bram_sprite = str(r.get("sprite", ""))
+	var was_in := bram_sprite in launcher.party_tab.cards
+	if was_in:
+		launcher.party_tab.remove_requested.emit(bram_sprite)
+		t.check(not launcher.party_tab.cards.has(bram_sprite) and not tab.add_btn.disabled, "✕ Remove takes Bram out of the party")
+	tab.add_btn.pressed.emit()
+	t.check(launcher.party_tab.cards.has(bram_sprite) and tab.add_btn.disabled and tab.add_btn.text == "✓ In the party"
+		and launcher.party_tab.cards.size() == in_party + (0 if was_in else 1), "➕ Add to party puts Bram on the Party tab")
 	var rec := CharacterBuilder.build(CharacterStore.new_id(), {"name": "Hilde", "sprite": "Human_Fighter.png", "class": "fighter",
 		"level": 2, "species": "human", "scores": {}}, RulesDB.load_ruleset("srd-5.2.1"))
 	launcher._create_character(rec, true)

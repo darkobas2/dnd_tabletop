@@ -1,16 +1,16 @@
 class_name CharactersTab
 extends VBoxContainer
 
-## The Characters tab: the table-wide characters (BASE/_characters) with class and level, rules, sprite and advancement;
-## adopt, new, sheet, edit and the party's rests and awards are answered by the launcher's dialogs.
+## The Characters tab: the table-wide characters (BASE/_characters) with class and level, rules, sprite and advancement
+## (adopt, new, sheet, edit, AI token and ➕ Add to party are answered by the launcher), and below them the folded sprite
+## library (set_library: stock character art, a click adds a sprite to the party).
 
 signal adopt_requested()
 signal edit_requested(character_id: String)
 signal new_requested()
 signal sheet_requested(character_id: String)
 signal portrait_requested(character_id: String)
-## [param action]: &"short_rest", &"long_rest" or &"award".
-signal party_requested(action: StringName)
+signal add_to_party_requested(character_id: String)
 
 const ICON_PX := 40
 const COLUMNS: PackedStringArray = ["Name", "Player", "Class / level", "Rules", "Sprite", "Advancement"]
@@ -22,7 +22,10 @@ var new_btn: Button
 var sheet_btn: Button
 var edit_btn: Button
 var portrait_btn: Button
-var party_btn: MenuButton
+var add_btn: Button
+var library_btn: Button
+## Character ids in this map's party (set_in_party).
+var in_party: PackedStringArray = []
 var empty_lbl: Label
 var note_lbl: Label
 var records: Array[Dictionary] = []
@@ -62,17 +65,14 @@ func _init() -> void:
 		if selected_id() != "":
 			sheet_requested.emit(selected_id()))
 	head.add_child(sheet_btn)
-	party_btn = MenuButton.new()
-	party_btn.text = "Party ▾"
-	party_btn.flat = false
-	party_btn.focus_mode = Control.FOCUS_NONE
-	party_btn.tooltip_text = "Rests and advancement for the characters away from a map"
-	var pm := party_btn.get_popup()
-	pm.add_item("🏕 Short rest…", 0)
-	pm.add_item("🛏 Long rest…", 1)
-	pm.add_item("🏆 Award XP / milestone…", 2)
-	pm.id_pressed.connect(func(i: int) -> void: party_requested.emit(PARTY_ACTIONS[i]))
-	head.add_child(party_btn)
+	add_btn = Button.new()
+	add_btn.text = "➕ Add to party"
+	add_btn.focus_mode = Control.FOCUS_NONE
+	add_btn.theme_type_variation = &"AccentButton"
+	add_btn.pressed.connect(func() -> void:
+		if selected_id() != "":
+			add_to_party_requested.emit(selected_id()))
+	head.add_child(add_btn)
 	portrait_btn = Button.new()
 	portrait_btn.text = "🎨 AI token…"
 	portrait_btn.focus_mode = Control.FOCUS_NONE
@@ -89,6 +89,10 @@ func _init() -> void:
 		if selected_id() != "":
 			edit_requested.emit(selected_id()))
 	head.add_child(edit_btn)
+	var section := Label.new()
+	section.theme_type_variation = &"LauncherTitle"
+	section.text = "Player characters"
+	add_child(section)
 	tree = Tree.new()
 	tree.columns = COLUMNS.size()
 	tree.column_titles_visible = true
@@ -115,6 +119,31 @@ func _init() -> void:
 	note_lbl.theme_type_variation = &"LauncherFaint"
 	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(note_lbl)
+	library_btn = Button.new()
+	library_btn.text = "▸ Sprite library: stock character art (click one to add it to the party)"
+	library_btn.toggle_mode = true
+	library_btn.flat = true
+	library_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	library_btn.focus_mode = Control.FOCUS_NONE
+	add_child(library_btn)
+
+
+## [param lib] (the player sprites' TokenLibraryTab) folded under the characters; opening it gives it the room.
+func set_library(lib: Control) -> void:
+	lib.visible = false
+	lib.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(lib)
+	library_btn.toggled.connect(func(on: bool) -> void:
+		lib.visible = on
+		tree.size_flags_vertical = Control.SIZE_FILL if on else Control.SIZE_EXPAND_FILL
+		tree.custom_minimum_size.y = 160 if on else 0
+		library_btn.text = ("▾" if on else "▸") + library_btn.text.substr(1))
+
+
+## Marks the characters already in this map's party (their ➕ Add to party is off).
+func set_in_party(ids: PackedStringArray) -> void:
+	in_party = ids
+	_update_buttons()
 
 
 func setup(thumbs: ThumbnailLoader) -> void:
@@ -215,7 +244,10 @@ func _update_buttons() -> void:
 	edit_btn.disabled = selected_id() == ""
 	sheet_btn.disabled = selected_id() == ""
 	portrait_btn.disabled = selected_id() == ""
-	party_btn.disabled = records.is_empty()
+	var joined := selected_id() != "" and selected_id() in in_party
+	add_btn.disabled = selected_id() == "" or joined
+	add_btn.text = "✓ In the party" if joined else "➕ Add to party"
+	add_btn.tooltip_text = "Already in this map's party (Party tab)" if joined else "Add the selected character to this map's party"
 
 
 func _on_thumb_ready(path: String, tex: Texture2D) -> void:

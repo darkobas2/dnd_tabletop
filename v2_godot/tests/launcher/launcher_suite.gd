@@ -359,10 +359,13 @@ func _test_roster_rows() -> void:
 			beholder_node = c
 	t.check(beholder_node.qty_spin.min_value == 1 and beholder_node.saved_label.text == "1 saved", "a saved token row shows '1 saved' and Qty >= 1")
 	# party: duplicates refused, familiar option
-	(l.party_tab.cards["Elf_Cleric.png"] as LibraryCard).pressed.emit()
+	t.check(l.party_tab.cards.has("Elf_Cleric.png") and not l.party_tab.cards.has("Human_Fighter.png"),
+		"the Party tab shows the party only, not every sprite")
+	(l.sprite_library.cards["Elf_Cleric.png"] as LibraryCard).pressed.emit()
 	t.check(l.roster.size() == 10 and l.status_label.text.contains("already in the party"), "a PC already in the party is not added twice")
-	(l.party_tab.cards["Human_Fighter.png"] as LibraryCard).pressed.emit()
+	(l.sprite_library.cards["Human_Fighter.png"] as LibraryCard).pressed.emit()
 	t.check(l.roster.size() == 11 and l.roster[10]["kind"] == "party" and l.roster[10]["name"] == "Human Fighter", "a new party member is appended")
+	t.check(l.party_tab.cards.has("Human_Fighter.png"), "and shows on the Party tab")
 	await t.create_timer(LauncherUI.ROSTER_SAVE_DELAY + 0.4).timeout
 	t.check(_adv()["player_sprites"]["Human_Fighter.png"] == {"enabled": true, "name": "Human Fighter", "level": 1, "hp": 20, "ac": 12, "size": 100, "familiar": ""},
 		"party rows are saved in V1 player_sprites format")
