@@ -33,7 +33,7 @@ func _test_rules() -> void:
 	var dark := Vision.sight(c, "dark", 60, 60)
 	check_eq([dark["sight_ft"], dark["bright_ft"], dark["darkvision_ft"]], [40, 20, 60], "dark: the torch's 40 ft and 60 ft darkvision")
 	c.extra.erase(Vision.LIGHT_KEY)
-	check(Vision.sight(c, "dark", 0, 60)["sight_ft"] == 5 and Vision.sight(c, "dark", 0, 60)["sight_energy"] < 0.3,
+	check(Vision.sight(c, "dark", 0, 60)["sight_ft"] == 5 and Vision.sight(c, "dark", 0, 60)["sight_energy"] < 0.35,
 		"dark without light or darkvision: barely the own square")
 	check_eq(Vision.sight(c, "bright", 60, 60)["darkvision_ft"], 0, "bright: no darkvision light needed")
 
@@ -55,7 +55,7 @@ func _test_fog() -> void:
 	check(t.light.enabled and dv != null and not dv.enabled, "bright: one vision light, darkvision off")
 	fog.set_lighting("dark")
 	fog.update_light(t)
-	check(dv.enabled and is_equal_approx(dv.texture_scale, fog._scale_for(60)) and t.light.energy < 0.3,
+	check(dv.enabled and is_equal_approx(dv.texture_scale, fog._scale_for(60)) and t.light.energy < 0.35,
 		"dark: the grey darkvision light at 60 ft, no light carried")
 	pc.extra[Vision.LIGHT_KEY] = "lantern"
 	fog.update_light(t)

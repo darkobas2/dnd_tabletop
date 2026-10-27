@@ -297,7 +297,6 @@ func set_view_mode(mode: StringName) -> void:
 	top_bar.set_text(&"view", "🎲 3D" if to_3d else "🗺 2D")
 	top_bar.set_tooltip(&"view", "Switch to the 3D table (same encounter)" if to_3d else "Switch to the 2D table (same encounter)")
 	top_bar.set_available(&"fog", view_mode == &"2d", "Fog of war / vision is available on the 2D table")
-	top_bar.set_available(&"lighting", view_mode == &"2d", "The map's lighting shows in the 2D table's fog of war")
 	if view_mode == &"2d":
 		top_bar.set_tooltip(&"fog", "Fog of war / vision (V)")
 	elif not _smart_names_item:

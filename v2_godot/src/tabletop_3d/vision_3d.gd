@@ -1,0 +1,67 @@
+class_name Vision3D
+extends RefCounted
+
+## The map's lighting on the 3D table (Vision): dim or dark turns the room's ambient, key and fill light down, and each
+## PC or summon gets the light it carries (a warm OmniLight3D, its range the bright plus dim radius) and a faint cool
+## darkvision light, both children of its mini so they walk with it. 1 world unit = 1 cell (5 ft).
+
+const LIGHT_NAME := "CarriedLight"
+const DARKVISION_NAME := "DarkvisionLight"
+const HEIGHT := 1.4
+const SCALE := {"bright": 1.0, "dim": 0.45, "dark": 0.1}
+const WARM := Color(1.0, 0.78, 0.48)
+const DARKVISION := Color(0.62, 0.70, 0.95)
+
+var lighting: String = "bright"
+## (CreatureState) -> int darkvision in feet.
+var darkvision_of: Callable = Callable()
+var shadows: bool = true
+
+
+## Scales the room's light for the lighting; call after anything that resets it (the mood, the rich look).
+func apply_room(env: Environment, lights: Array) -> void:
+	var k: float = SCALE.get(lighting, 1.0)
+	env.ambient_light_energy *= k
+	env.background_energy_multiplier = k if lighting != "bright" else 1.0
+	for l: Variant in lights:
+		if l is Light3D:
+			(l as Light3D).light_energy *= k
+
+
+## The carried and darkvision lights of [param st] for the lighting now.
+func update(st: StandeeMiniature) -> void:
+	var c := st.creature
+	var gives := FogOfWarManager.has_vision(c) and lighting != "bright"
+	var dv := int(darkvision_of.call(c)) if darkvision_of.is_valid() else Vision.creature_darkvision(c)
+	var s := Vision.sight(c, lighting, dv, 0)
+	var bright := int(s["bright_ft"])
+	var carried := _light(st, LIGHT_NAME, gives and bright > 0)
+	if carried != null:
+		carried.light_color = WARM
+		carried.omni_range = float(bright + int(s["dim_ft"])) / GridGeometry.FEET_PER_CELL
+		carried.omni_attenuation = 0.9
+		carried.light_energy = 5.0
+		carried.shadow_enabled = shadows
+	var sees := _light(st, DARKVISION_NAME, gives and int(s["darkvision_ft"]) > 0)
+	if sees != null:
+		sees.light_color = DARKVISION
+		sees.omni_range = float(s["darkvision_ft"]) / GridGeometry.FEET_PER_CELL
+		sees.omni_attenuation = 0.5
+		sees.light_energy = 1.8 if lighting == "dim" else 1.4
+		sees.light_specular = 0.0
+		sees.shadow_enabled = false
+
+
+## The named light under [param st] (made when [param on]); null and freed when off.
+func _light(st: StandeeMiniature, light_name: String, on: bool) -> OmniLight3D:
+	var l := st.get_node_or_null(NodePath(light_name)) as OmniLight3D
+	if not on:
+		if l != null:
+			l.queue_free()
+		return null
+	if l == null:
+		l = OmniLight3D.new()
+		l.name = light_name
+		l.position = Vector3(0, HEIGHT, 0)
+		st.add_child(l)
+	return l

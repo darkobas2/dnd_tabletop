@@ -46,6 +46,8 @@ var standees_node: Node3D
 var effects_node: Node3D
 ## creature id -> StandeeMiniature
 var standees: Dictionary = {}
+## The map's lighting: the room dimmed, the party's carried and darkvision lights.
+var vision := Vision3D.new()
 ## effect id -> AreaEffect3D
 var effect_items: Dictionary = {}
 var selected_id := ""
@@ -97,8 +99,12 @@ func _ready() -> void:
 	names_visible = bool(Session.get_setting("names_visible"))
 	smart_names = bool(Session.get_setting("names_3d_smart"))
 	pointer = PointerTools3D.new(self)
+	vision.darkvision_of = func(c: CreatureState) -> int:
+		return Vision.darkvision_for(c, Session.characters, Session.spells.table_ruleset())
+	vision.lighting = Vision.lighting_of(Session.get_map_settings(), Session.map_path)
 	_build_scene()
 	_build_hud()
+	hud.set_lighting(vision.lighting)
 	_bind_encounter()
 	for c in encounter.creatures:
 		_add_standee(c)
@@ -199,6 +205,10 @@ func apply_mood() -> void:
 	kit.set_mood(on, walls.wall_tint())
 	kit.set_torch_shadows(on and TableLook3D.rich_enabled())
 	hud.set_toggle_state(&"mood", on)
+	vision.shadows = TableLook3D.rich_enabled()
+	vision.apply_room(world_env.environment, [get_node_or_null(^"Sun"), get_node_or_null(^"Fill")])
+	for st: StandeeMiniature in standees.values():
+		vision.update(st)
 
 
 func _flat_quad(node_name: String, color: Color, y: float) -> MeshInstance3D:
@@ -498,6 +508,7 @@ func _add_standee(c: CreatureState) -> void:
 	st.set_smart_names(smart_names)
 	st.face_camera(rig.yaw, rig.pitch)
 	standees[c.id] = st
+	vision.update(st)
 	_stagger_name_plates()
 
 
@@ -522,6 +533,8 @@ func _on_creature_changed(c: CreatureState, what: StringName) -> void:
 	var st: StandeeMiniature = standees.get(c.id)
 	if st != null:
 		st.refresh(what)
+		if what in [&"stats", &"hp", &"conditions"]:
+			vision.update(st)
 		if what == &"position":
 			_stagger_name_plates()
 
@@ -862,6 +875,13 @@ func _on_toggle_requested(what: StringName) -> void:
 		&"fog":
 			hud.show_toast("Fog of war is a 2D view feature — switch to 2D to use it.", &"warning")
 			hud.set_toggle_state(&"fog", false)
+		&"lighting":
+			vision.lighting = Vision.next_lighting(vision.lighting)
+			if Session.set_map_setting(Vision.LIGHTING_SETTING, vision.lighting) != OK:
+				hud.show_toast("The lighting could not be saved: " + Session.last_error, &"warning")
+			hud.set_lighting(vision.lighting)
+			apply_mood()
+			hud.show_toast("Lighting: %s" % Vision.LIGHTING_LABELS[vision.lighting], &"info")
 		&"names":
 			names_visible = not names_visible
 			Session.set_setting("names_visible", names_visible)
@@ -1091,7 +1111,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				return
 			var step := TabletopHUD.TURN_FINE if k.shift_pressed else TabletopHUD.TURN_STEP
 			encounter.turn_creature(selected_id, step if k.keycode == KEY_Q else -step)
-		KEY_V: _on_toggle_requested(&"fog")
+		KEY_V: _on_toggle_requested(&"lighting" if k.shift_pressed else &"fog")
 		KEY_N: _on_toggle_requested(&"names")
 		KEY_L: _on_toggle_requested(&"living")
 		KEY_F: _on_toggle_requested(&"fullscreen")

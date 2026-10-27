@@ -43,6 +43,21 @@ static func creature_darkvision(c: CreatureState) -> int:
 	return maxi(0, Coerce.to_int(c.extra.get(DARKVISION_KEY), 0)) if c != null else 0
 
 
+## [param c]'s darkvision: its character's species or lineage ([param sync]), a party sprite's file-name race
+## ("Elf_Cleric2.png", rules [param ruleset]), else its own value.
+static func darkvision_for(c: CreatureState, sync: CharacterSync, ruleset: String) -> int:
+	var own := creature_darkvision(c)
+	var cid := sync.character_of(c.id) if sync != null else ""
+	if cid != "":
+		var rec := sync.record(cid)
+		return maxi(own, record_darkvision(rec, CharacterModel.new(rec).db))
+	var file := c.token_path.get_file()
+	if not c.is_player or file.get_basename() == "":
+		return own
+	var race := str(PartyCatalog.parse(file).get("race", "")).to_lower().replace(" ", "-")
+	return maxi(own, record_darkvision({"species": {"id": race}}, RulesDB.load_ruleset(ruleset))) if race != "" else own
+
+
 ## [param settings] (maps[file]) lighting, or the default for [param map_path]'s folder.
 static func lighting_of(settings: Dictionary, map_path: String) -> String:
 	var v := str(settings.get(LIGHTING_SETTING, ""))
@@ -63,9 +78,9 @@ static func sight(c: CreatureState, lighting: String, darkvision_ft: int, sight_
 	var dim := int(lit.get("dim", 0))
 	match lighting:
 		"dark":
-			return {"sight_ft": bright + dim if bright > 0 else 5, "sight_energy": 0.75 if bright > 0 else 0.22,
+			return {"sight_ft": bright + dim if bright > 0 else 5, "sight_energy": 1.25 if bright > 0 else 0.3,
 				"bright_ft": bright, "dim_ft": dim, "darkvision_ft": darkvision_ft}
 		"dim":
-			return {"sight_ft": maxi(sight_ft, bright + dim), "sight_energy": 0.62 if bright > 0 else 0.34,
+			return {"sight_ft": maxi(sight_ft, bright + dim), "sight_energy": 1.0 if bright > 0 else 0.6,
 				"bright_ft": bright, "dim_ft": dim, "darkvision_ft": darkvision_ft}
 	return {"sight_ft": sight_ft, "sight_energy": 0.62, "bright_ft": 0, "dim_ft": 0, "darkvision_ft": 0}

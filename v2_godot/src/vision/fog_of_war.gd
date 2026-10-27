@@ -9,8 +9,9 @@ extends Node2D
 signal fog_toggled(enabled: bool)
 
 const DM_DARKNESS := Color(0.40, 0.42, 0.50, 1.0)
-## A dark map stays readable for the DM, only deeper.
-const DM_DARKNESS_DARK := Color(0.24, 0.25, 0.31, 1.0)
+## Deeper darkness on dim and dark maps, so what the party sees stands out (the DM still reads the map).
+const DM_DARKNESS_DIM := Color(0.28, 0.29, 0.36, 1.0)
+const DM_DARKNESS_DARK := Color(0.15, 0.16, 0.21, 1.0)
 const LIGHT_WARM := Color(1.0, 0.97, 0.90)
 const DARKVISION_GREY := Color(0.72, 0.76, 0.86)
 const LIGHT_TEXTURE_PX := 256
@@ -62,7 +63,7 @@ func set_enabled(on: bool) -> void:
 
 func set_lighting(value: String) -> void:
 	lighting = value if value in Vision.LIGHTINGS else "bright"
-	_modulate.color = DM_DARKNESS_DARK if lighting == "dark" else DM_DARKNESS
+	_modulate.color = {"dark": DM_DARKNESS_DARK, "dim": DM_DARKNESS_DIM}.get(lighting, DM_DARKNESS)
 
 
 func toggle() -> void:
@@ -122,7 +123,7 @@ func update_light(token: TokenItem) -> void:
 	var dv_light := _darkvision_light(token)
 	dv_light.enabled = on and int(s["darkvision_ft"]) > 0
 	dv_light.texture_scale = _scale_for(int(s["darkvision_ft"]))
-	dv_light.energy = 0.62 if lighting == "dim" else 0.48
+	dv_light.energy = 0.95 if lighting == "dim" else 0.85
 
 
 func _scale_for(feet: int) -> float:

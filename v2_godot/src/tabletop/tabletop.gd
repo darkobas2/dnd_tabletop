@@ -72,6 +72,8 @@ func _ready() -> void:
 		_add_effect_item(e)
 	_refresh_turn()
 	hud.set_toggle_state(&"grid", grid_overlay.show_grid)
+	if fog.lighting != "bright":
+		_set_fog(true) # a dim or dark map shows what the party sees from the start
 	hud.set_toggle_state(&"fog", fog.enabled)
 	hud.set_toggle_state(&"names", names_visible)
 	_set_walls_visible(bool(Session.get_setting("walls_visible", true)), false)
@@ -663,20 +665,9 @@ func _set_lighting(value: String) -> void:
 	hud.show_toast("Lighting: %s" % Vision.LIGHTING_LABELS[fog.lighting], &"info")
 
 
-## A linked character's darkvision (species or lineage), else the creature's own.
+## Vision.darkvision_for with the table's characters and rules.
 func _darkvision_of(c: CreatureState) -> int:
-	var own := Vision.creature_darkvision(c)
-	var cid := Session.characters.character_of(c.id) if Session.characters != null else ""
-	if cid == "":
-		# A party sprite without a character: its file name's race ("Elf_Cleric2.png").
-		var file := c.token_path.get_file()
-		if not c.is_player or file.get_basename() == "":
-			return own
-		var race := str(PartyCatalog.parse(file).get("race", "")).to_lower().replace(" ", "-")
-		var db := RulesDB.load_ruleset(Session.spells.table_ruleset())
-		return maxi(own, Vision.record_darkvision({"species": {"id": race}}, db)) if race != "" else own
-	var rec := Session.characters.record(cid)
-	return maxi(own, Vision.record_darkvision(rec, CharacterModel.new(rec).db))
+	return Vision.darkvision_for(c, Session.characters, Session.spells.table_ruleset())
 
 
 ## Remembered for both tables; the walls tool shows them regardless.
