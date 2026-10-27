@@ -1,0 +1,199 @@
+{
+ "_about": "5e Tabletop backgrounds addon: game mechanics only, descriptions written for this addon (no text from any book).",
+ "rulesets": [
+  "srd-5.1"
+ ],
+ "backgrounds": [
+  {
+   "id": "charlatan",
+   "name": "Charlatan",
+   "skills": [
+    "deception",
+    "sleight-of-hand"
+   ],
+   "languages": 0,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "False Identity",
+    "text": "You keep a second, well-documented identity you can step into."
+   },
+   "description": "A smooth talker who has run more than one con.",
+   "tools": "Disguise Kit, Forgery Kit"
+  },
+  {
+   "id": "criminal",
+   "name": "Criminal",
+   "skills": [
+    "deception",
+    "stealth"
+   ],
+   "languages": 0,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Criminal Contact",
+    "text": "You know someone in the underworld who passes messages for you."
+   },
+   "description": "You have broken the law before and know people who still do.",
+   "tools": "Gaming Set (one kind), Thieves' Tools"
+  },
+  {
+   "id": "entertainer",
+   "name": "Entertainer",
+   "skills": [
+    "acrobatics",
+    "performance"
+   ],
+   "languages": 0,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "By Popular Demand",
+    "text": "Where you perform, you can usually get free lodging and a warm welcome."
+   },
+   "description": "A performer who lives for an audience.",
+   "tools": "Disguise Kit, Musical Instrument (one kind)"
+  },
+  {
+   "id": "folk-hero",
+   "name": "Folk Hero",
+   "skills": [
+    "animal-handling",
+    "survival"
+   ],
+   "languages": 0,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Rustic Hospitality",
+    "text": "Common folk will shelter and hide you, as long as you don't put them in danger."
+   },
+   "description": "An ordinary person whose brave deed made them a local legend.",
+   "tools": "Artisan's Tools (one kind), Vehicles (land)"
+  },
+  {
+   "id": "guild-artisan",
+   "name": "Guild Artisan",
+   "skills": [
+    "insight",
+    "persuasion"
+   ],
+   "languages": 1,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Guild Membership",
+    "text": "Your guild offers lodging, support and contacts in towns where it has a hall."
+   },
+   "description": "A trained crafter and member of a trade guild.",
+   "tools": "Artisan's Tools (one kind)"
+  },
+  {
+   "id": "hermit",
+   "name": "Hermit",
+   "skills": [
+    "medicine",
+    "religion"
+   ],
+   "languages": 1,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Discovery",
+    "text": "In seclusion you learned a secret or truth of your DM's choosing."
+   },
+   "description": "Someone who spent long years apart from the world.",
+   "tools": "Herbalism Kit"
+  },
+  {
+   "id": "noble",
+   "name": "Noble",
+   "skills": [
+    "history",
+    "persuasion"
+   ],
+   "languages": 1,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Position of Privilege",
+    "text": "High society receives you, and common folk try to accommodate you."
+   },
+   "description": "Born to wealth, rank and responsibility.",
+   "tools": "Gaming Set (one kind)"
+  },
+  {
+   "id": "outlander",
+   "name": "Outlander",
+   "skills": [
+    "athletics",
+    "survival"
+   ],
+   "languages": 1,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Wanderer",
+    "text": "You remember maps and terrain well and can find food and water for a small group."
+   },
+   "description": "Raised far from towns, at home in the wilds.",
+   "tools": "Musical Instrument (one kind)"
+  },
+  {
+   "id": "sage",
+   "name": "Sage",
+   "skills": [
+    "arcana",
+    "history"
+   ],
+   "languages": 2,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Researcher",
+    "text": "When you don't know something, you usually know where or from whom to learn it."
+   },
+   "description": "A scholar who has spent years with books and teachers."
+  },
+  {
+   "id": "sailor",
+   "name": "Sailor",
+   "skills": [
+    "athletics",
+    "perception"
+   ],
+   "languages": 0,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Ship's Passage",
+    "text": "You can usually arrange free passage on a ship for yourself and your companions."
+   },
+   "description": "Years at sea taught you ropes, rigging and weather.",
+   "tools": "Navigator's Tools, Vehicles (water)"
+  },
+  {
+   "id": "soldier",
+   "name": "Soldier",
+   "skills": [
+    "athletics",
+    "intimidation"
+   ],
+   "languages": 0,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "Military Rank",
+    "text": "Soldiers of your old army still recognise your rank and authority."
+   },
+   "description": "You served in an army and remember the drill.",
+   "tools": "Gaming Set (one kind), Vehicles (land)"
+  },
+  {
+   "id": "urchin",
+   "name": "Urchin",
+   "skills": [
+    "sleight-of-hand",
+    "stealth"
+   ],
+   "languages": 0,
+   "equipment": "Traveler's or common clothes, a small keepsake of your past and a pouch with some coin",
+   "feature": {
+    "name": "City Secrets",
+    "text": "In a city you know the back ways and travel through it twice as fast as others."
+   },
+   "description": "You grew up poor and alone on the streets.",
+   "tools": "Disguise Kit, Thieves' Tools"
+  }
+ ]
+}

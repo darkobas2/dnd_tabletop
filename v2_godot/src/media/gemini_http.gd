@@ -2,12 +2,14 @@ class_name GeminiHttp
 extends Node
 ## Gemini API plumbing shared by the Veo and image clients (HTTPRequest only, must be inside the tree). Every public call
 ## is a coroutine returning at least {ok, error}; cancel() makes pending calls return {ok: false, cancelled: true}.
-## The API key is read from GEMINI_API_KEY per request and never stored, printed, written to disk or put in a URL.
+## The API key comes from GEMINI_API_KEY or, when that is unset, the key the user saved in the app (user://, encrypted
+## with this machine's id); it is never printed, logged or put in a URL.
 
 const DEFAULT_BASE_URL := "https://generativelanguage.googleapis.com/v1beta"
 const ENV_KEY := "GEMINI_API_KEY"
 const MAX_MODEL_PAGES := 20
-const NO_KEY_MESSAGE := "No API key: set the GEMINI_API_KEY environment variable (a Gemini API key with billing enabled, from aistudio.google.com) and restart the app."
+const KEY_FILE := "user://gemini_key.cfg"
+const NO_KEY_MESSAGE := "No API key: enter your Gemini API key under 🔑 API key in the launcher (a key with billing enabled, from aistudio.google.com)."
 
 var base_url := DEFAULT_BASE_URL
 var request_timeout_s := 60.0        ## model list and other small calls
@@ -44,7 +46,39 @@ static func base_url_from_env(env_name: String) -> String:
 
 
 static func has_api_key() -> bool:
-	return not OS.get_environment(ENV_KEY).strip_edges().is_empty()
+	return not api_key().is_empty()
+
+
+## GEMINI_API_KEY when set, else the saved key; "" = none.
+static func api_key() -> String:
+	var env := OS.get_environment(ENV_KEY).strip_edges()
+	return env if env != "" else saved_key()
+
+
+## &"env", &"saved" or &"" (no key).
+static func key_source() -> StringName:
+	if OS.get_environment(ENV_KEY).strip_edges() != "":
+		return &"env"
+	return &"saved" if saved_key() != "" else &""
+
+
+## Test runs (DND_ASSETS_READONLY) never read a saved key.
+static func saved_key() -> String:
+	if OS.has_environment(ConfigManager.ASSETS_READONLY_ENV) or not FileAccess.file_exists(KEY_FILE):
+		return ""
+	var cfg := ConfigFile.new()
+	if cfg.load_encrypted_pass(KEY_FILE, OS.get_unique_id()) != OK:
+		return ""
+	return String(cfg.get_value("gemini", "api_key", "")).strip_edges()
+
+
+## Saves [param key] for later runs ("" removes the saved key).
+static func save_key(key: String) -> Error:
+	if key.strip_edges() == "":
+		return DirAccess.remove_absolute(ProjectSettings.globalize_path(KEY_FILE)) if FileAccess.file_exists(KEY_FILE) else OK
+	var cfg := ConfigFile.new()
+	cfg.set_value("gemini", "api_key", key.strip_edges())
+	return cfg.save_encrypted_pass(KEY_FILE, OS.get_unique_id())
 
 
 ## Why [param url] may not be called: while DND_ASSETS_READONLY is set (test runs) only a local address is; "" = allowed.
@@ -107,7 +141,7 @@ static func model_supports(model_id: String, models: Array, method: String, what
 
 
 func _key() -> String:
-	return OS.get_environment(ENV_KEY).strip_edges()
+	return api_key()
 
 
 ## Hooks for a subclass that shows download progress.
@@ -238,7 +272,7 @@ func _describe_failure(r: Dictionary, url: String, key: String) -> Dictionary:
 	var tag := ("HTTP %d %s" % [code, status]).strip_edges()
 	var tail := (": " + message) if message != "" else "."
 	if reason == "API_KEY_INVALID" or (code == 400 and message.contains("API key")):
-		return {"error": "Google rejected the API key in GEMINI_API_KEY (%s)%s" % [tag, tail], "retryable": false}
+		return {"error": "Google rejected the Gemini API key (%s)%s" % [tag, tail], "retryable": false}
 	if code == 401 or code == 403:
 		return {"error": "Access denied by Google (%s)%s Check that the key is valid and that billing is enabled." % [tag, tail], "retryable": false}
 	if code == 429:

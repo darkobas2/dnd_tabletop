@@ -9,7 +9,7 @@ _dnd3d_*
 # Private table data: player photos, characters, campaign scans (the repo is public)
 campaigns/
 _characters/
-_rules_custom/
+/_rules_custom/
 player_sprites/pc_*.png
 
 # Godot editor/import cache
@@ -28,3 +28,6 @@ _mini3d_preview/
 
 # The DM's own campaign templates (adventures from their books)
 _campaign_templates/
+
+# Release packages
+_build/

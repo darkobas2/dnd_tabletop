@@ -133,7 +133,7 @@ func setup(map_path: String, cols: int, rows: int, category_dir: String, is_vide
 		_bar.visible = false
 		_stage.text = ""
 	var has_key := VeoClient.has_api_key()
-	_key_label.text = "✓ API key found (GEMINI_API_KEY)" if has_key else "✗ No API key: set GEMINI_API_KEY and restart"
+	_key_label.text = "✓ Gemini API key set" if has_key else "✗ No API key: add yours under 🔑 API key in the launcher"
 	_key_label.add_theme_color_override("font_color", MediaUiTheme.OK if has_key else MediaUiTheme.DANGER)
 	_refresh_resume()
 	_check_tools()
@@ -625,7 +625,7 @@ func _update_all() -> void:
 	elif busy:
 		reason = "Working. You can close this window; the generation continues."
 	elif not VeoClient.has_api_key():
-		reason = "Set GEMINI_API_KEY first."
+		reason = "Add your Gemini API key first (🔑 API key in the launcher)."
 	elif _tools_state != &"ok":
 		reason = _tools_error if _tools_state == &"error" else "Checking ffmpeg…"
 	elif _models_state != &"ok":

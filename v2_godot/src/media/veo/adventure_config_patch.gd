@@ -21,7 +21,7 @@ class _Reader:
 ## folder for its maps); outside the project the nearest "map_library" ancestor, else the map's own folder.
 static func adventure_dir_for(map_path: String, project_root: String = "") -> String:
 	var p := map_path.simplify_path()
-	var base := project_root if project_root != "" else ProjectSettings.globalize_path("res://..").simplify_path()
+	var base := project_root if project_root != "" else ConfigManager.get_base_dir()
 	if base != "" and p.begins_with(base + "/"):
 		var rel := p.substr(base.length() + 1)
 		if rel.contains("/"):

@@ -17,7 +17,8 @@ const _WRITE_OWNER := 0x80
 ## The campaigns folder of BASE (CampaignStore.FOLDER): every file there is the campaign's own, never a link's target.
 const CAMPAIGNS := "campaigns"
 
-## The folder holding map_library, monster_tokens, ...; "" = res://.. (tests redirect it).
+## The folder holding map_library, monster_tokens, ...; "" = res://.. (the executable's folder in an exported build;
+## tests redirect it).
 static var base_dir_override: String = ""
 ## While this environment variable is set (tests/run_tests.sh), writes into the real asset tree next to
 ## the project are refused: test runs must only ever touch their sandbox.
@@ -337,7 +338,17 @@ static func _is_protected_asset_path(abs_target: String) -> bool:
 static func get_base_dir() -> String:
 	if base_dir_override != "":
 		return absolute_path(base_dir_override).rstrip("/")
+	if OS.has_feature("template"):   # exported build: the data folders sit next to the executable
+		return OS.get_executable_path().get_base_dir()
 	return ProjectSettings.globalize_path("res://").rstrip("/").get_base_dir()
+
+
+## A file Godot does not import (.gdignore folders such as data/kits) on disk: beside the executable in an exported
+## build, else in the project.
+static func raw_path(res_path: String) -> String:
+	if OS.has_feature("template"):
+		return OS.get_executable_path().get_base_dir().path_join(res_path.trim_prefix("res://"))
+	return ProjectSettings.globalize_path(res_path)
 
 
 ## The nearest "map_library" ancestor; else BASE/<first folder> for maps inside the base directory (classic

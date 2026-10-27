@@ -305,7 +305,7 @@ func _test_gates() -> void:
 	check(p.check(_req(NB2, "2K", 0.10)).contains("budget"), "over the session's AI budget (shared with AI tokens)")
 	PortraitBudget.set_cap(2.0)
 	OS.set_environment("GEMINI_API_KEY", "")
-	check(p.check(_req(NB2, "2K", 0.10)).contains("GEMINI_API_KEY"), "no key")
+	check(p.check(_req(NB2, "2K", 0.10)).contains("API key"), "no key")
 	OS.set_environment("GEMINI_API_KEY", key)
 	ConfigManager.base_dir_override = ""
 	check(p.check(_req(NB2, "2K", 0.10)).contains("could not be kept"), "nowhere to keep the map (the campaign store is off): refused first")

@@ -584,7 +584,7 @@ func _refresh() -> void:
 	if key_label == null:
 		return
 	var block := blocker()
-	key_label.text = block if block != "" else "Gemini API key: set (GEMINI_API_KEY) · %d image model%s for your key" % [
+	key_label.text = block if block != "" else "Gemini API key: set · %d image model%s for your key" % [
 		model_option.item_count, "" if model_option.item_count == 1 else "s"]
 	key_label.add_theme_color_override("font_color", ThemeBuilder.WARN if block != "" else ThemeBuilder.TEXT_DIM)
 	retry_button.visible = _models_state == &"failed"

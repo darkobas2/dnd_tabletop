@@ -664,7 +664,7 @@ func _refresh() -> void:
 		p.aspect, p.cols, p.rows, feet, int(p.cols) * feet, int(p.rows) * feet,
 		"" if extra == "" else "\nYou asked for %d × %d: %s, so the picture holds whole squares." % [asked.x, asked.y, extra]]
 	var block := blocker()
-	key_label.text = block if block != "" else "Gemini API key: set (GEMINI_API_KEY) · %d choice%s for your key" % [
+	key_label.text = block if block != "" else "Gemini API key: set · %d choice%s for your key" % [
 		choice_option.item_count, "" if choice_option.item_count == 1 else "s"]
 	key_label.add_theme_color_override("font_color", ThemeBuilder.WARN if block != "" else ThemeBuilder.TEXT_DIM)
 	retry_btn.visible = _models_state == &"failed"

@@ -426,7 +426,7 @@ func _test_client() -> void:
 	OS.set_environment("GEMINI_API_KEY", "BAD-KEY")
 	r = await c.generate("gemini-3.1-flash-image", "Make a token.", images, "1K")
 	OS.set_environment("GEMINI_API_KEY", key)
-	check(not r["ok"] and str(r["error"]).contains("rejected the API key"), "a rejected key")
+	check(not r["ok"] and str(r["error"]).contains("rejected the Gemini API key"), "a rejected key")
 	check_eq(GeminiImageClient.parse_response({"candidates": [{"content": {"parts": [{"inline_data": {"mime_type": "image/png",
 		"data": Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(_png_file()))}}]}, "finishReason": "STOP"}]})["ok"], true,
 		"snake_case inline_data is read too")
@@ -483,7 +483,7 @@ func _test_pipeline() -> void:
 	check(p.check(_req("gemini-3.1-flash-image", 0.07)).contains("budget"), "over the session cap")
 	PortraitBudget.set_cap(2.0)
 	OS.set_environment("GEMINI_API_KEY", "")
-	check(p.check(_req("gemini-3.1-flash-image", 0.07)).contains("GEMINI_API_KEY"), "no key")
+	check(p.check(_req("gemini-3.1-flash-image", 0.07)).contains("API key"), "no key")
 	OS.set_environment("GEMINI_API_KEY", key)
 	p.save_check = func() -> String: return "nowhere to keep the token"
 	check(p.check(_req("gemini-3.1-flash-image", 0.07)) == "nowhere to keep the token", "a token that could not be kept: refused first")

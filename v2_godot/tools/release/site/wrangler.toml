@@ -1,0 +1,11 @@
+name = "5e-downloads"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = false
+routes = [{ pattern = "5e.illegal.audio", custom_domain = true }]
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "5e-releases"
+
+# Secrets (wrangler secret put): USERS = {"name": "<hash from add_user.mjs>"}, SESSION_SECRET = long random string

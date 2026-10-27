@@ -1,0 +1,333 @@
+{
+ "_about": "5e Tabletop backgrounds addon: game mechanics only, descriptions written for this addon (no text from any book).",
+ "rulesets": [
+  "srd-5.2.1"
+ ],
+ "backgrounds": [
+  {
+   "id": "artisan",
+   "name": "Artisan",
+   "abilities": [
+    "STR",
+    "DEX",
+    "INT"
+   ],
+   "feat": {
+    "id": "crafter"
+   },
+   "skills": [
+    "investigation",
+    "persuasion"
+   ],
+   "tools": "Artisan's Tools (one kind)",
+   "equipment": "Choose A or B: (A) Artisan's Tools (one kind), Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You learned a trade at a workbench and know the worth of good work."
+  },
+  {
+   "id": "charlatan",
+   "name": "Charlatan",
+   "abilities": [
+    "DEX",
+    "CON",
+    "CHA"
+   ],
+   "feat": {
+    "id": "skilled"
+   },
+   "skills": [
+    "deception",
+    "sleight-of-hand"
+   ],
+   "tools": "Forgery Kit",
+   "equipment": "Choose A or B: (A) Forgery Kit, Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You lived by your wits, selling stories and false papers."
+  },
+  {
+   "id": "entertainer",
+   "name": "Entertainer",
+   "abilities": [
+    "STR",
+    "DEX",
+    "CHA"
+   ],
+   "feat": {
+    "id": "musician"
+   },
+   "skills": [
+    "acrobatics",
+    "performance"
+   ],
+   "tools": "Musical Instrument (one kind)",
+   "equipment": "Choose A or B: (A) Musical Instrument (one kind), Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You earned your bread on stages, in taverns and at fairs."
+  },
+  {
+   "id": "farmer",
+   "name": "Farmer",
+   "abilities": [
+    "STR",
+    "CON",
+    "WIS"
+   ],
+   "feat": {
+    "id": "tough"
+   },
+   "skills": [
+    "animal-handling",
+    "nature"
+   ],
+   "tools": "Carpenter's Tools",
+   "equipment": "Choose A or B: (A) Carpenter's Tools, Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "Seasons of hard field work made you sturdy and patient."
+  },
+  {
+   "id": "guard",
+   "name": "Guard",
+   "abilities": [
+    "STR",
+    "INT",
+    "WIS"
+   ],
+   "feat": {
+    "id": "alert"
+   },
+   "skills": [
+    "athletics",
+    "perception"
+   ],
+   "tools": "Gaming Set (one kind)",
+   "equipment": "Choose A or B: (A) Gaming Set (one kind), Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You stood watch on walls and gates and learned to notice trouble early."
+  },
+  {
+   "id": "guide",
+   "name": "Guide",
+   "abilities": [
+    "DEX",
+    "CON",
+    "WIS"
+   ],
+   "feat": {
+    "id": "magic-initiate",
+    "list": "druid"
+   },
+   "skills": [
+    "stealth",
+    "survival"
+   ],
+   "tools": "Cartographer's Tools",
+   "equipment": "Choose A or B: (A) Cartographer's Tools, Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You led travellers through wild country and picked up a little nature magic."
+  },
+  {
+   "id": "hermit",
+   "name": "Hermit",
+   "abilities": [
+    "CON",
+    "WIS",
+    "CHA"
+   ],
+   "feat": {
+    "id": "healer"
+   },
+   "skills": [
+    "medicine",
+    "religion"
+   ],
+   "tools": "Herbalism Kit",
+   "equipment": "Choose A or B: (A) Herbalism Kit, Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "Years alone gave you time for remedies, prayer and reflection."
+  },
+  {
+   "id": "merchant",
+   "name": "Merchant",
+   "abilities": [
+    "CON",
+    "INT",
+    "CHA"
+   ],
+   "feat": {
+    "id": "lucky"
+   },
+   "skills": [
+    "animal-handling",
+    "persuasion"
+   ],
+   "tools": "Navigator's Tools",
+   "equipment": "Choose A or B: (A) Navigator's Tools, Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You moved goods along trade roads and know how to strike a deal."
+  },
+  {
+   "id": "noble",
+   "name": "Noble",
+   "abilities": [
+    "STR",
+    "INT",
+    "CHA"
+   ],
+   "feat": {
+    "id": "skilled"
+   },
+   "skills": [
+    "history",
+    "persuasion"
+   ],
+   "tools": "Gaming Set (one kind)",
+   "equipment": "Choose A or B: (A) Gaming Set (one kind), Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You were raised among titles, tutors and expectations."
+  },
+  {
+   "id": "sailor",
+   "name": "Sailor",
+   "abilities": [
+    "STR",
+    "DEX",
+    "WIS"
+   ],
+   "feat": {
+    "id": "tavern-brawler"
+   },
+   "skills": [
+    "acrobatics",
+    "perception"
+   ],
+   "tools": "Navigator's Tools",
+   "equipment": "Choose A or B: (A) Navigator's Tools, Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You crewed ships, weathered storms and settled arguments in port."
+  },
+  {
+   "id": "scribe",
+   "name": "Scribe",
+   "abilities": [
+    "DEX",
+    "INT",
+    "WIS"
+   ],
+   "feat": {
+    "id": "skilled"
+   },
+   "skills": [
+    "investigation",
+    "perception"
+   ],
+   "tools": "Calligrapher's Supplies",
+   "equipment": "Choose A or B: (A) Calligrapher's Supplies, Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You copied and checked documents and have an eye for small errors."
+  },
+  {
+   "id": "wayfarer",
+   "name": "Wayfarer",
+   "abilities": [
+    "DEX",
+    "WIS",
+    "CHA"
+   ],
+   "feat": {
+    "id": "lucky"
+   },
+   "skills": [
+    "insight",
+    "stealth"
+   ],
+   "tools": "Thieves' Tools",
+   "equipment": "Choose A or B: (A) Thieves' Tools, Traveler's Clothes and the gear your DM agrees fits the background; or (B) 50 GP",
+   "description": "You grew up on the streets, surviving on luck and quick judgement."
+  }
+ ],
+ "feats": [
+  {
+   "id": "crafter",
+   "name": "Crafter",
+   "category": "origin",
+   "benefits": [
+    {
+     "name": "Tool Training",
+     "text": "Gain proficiency with three kinds of artisan's tools."
+    },
+    {
+     "name": "Bargain",
+     "text": "Nonmagical gear you buy costs you 20% less."
+    },
+    {
+     "name": "Quick Work",
+     "text": "After a long rest you can make one simple item with tools you are proficient with; it lasts until your next long rest."
+    }
+   ]
+  },
+  {
+   "id": "healer",
+   "name": "Healer",
+   "category": "origin",
+   "benefits": [
+    {
+     "name": "Field Medic",
+     "text": "With a healer's kit and a Utilize action you can let a creature spend one of its Hit Point Dice to heal, adding your Proficiency Bonus."
+    },
+    {
+     "name": "Second Look",
+     "text": "When you roll a 1 on a healing die from a spell or this feat, you can reroll it once."
+    }
+   ]
+  },
+  {
+   "id": "lucky",
+   "name": "Lucky",
+   "category": "origin",
+   "benefits": [
+    {
+     "name": "Luck Points",
+     "text": "You have luck points equal to your Proficiency Bonus, regained on a long rest."
+    },
+    {
+     "name": "Lean on Luck",
+     "text": "Spend a point to gain advantage on a d20 test, or to impose disadvantage on an attack against you."
+    }
+   ]
+  },
+  {
+   "id": "musician",
+   "name": "Musician",
+   "category": "origin",
+   "benefits": [
+    {
+     "name": "Instruments",
+     "text": "Gain proficiency with three musical instruments."
+    },
+    {
+     "name": "Rousing Tune",
+     "text": "When you finish a rest, play for allies to give a number of them equal to your Proficiency Bonus Heroic Inspiration."
+    }
+   ]
+  },
+  {
+   "id": "tavern-brawler",
+   "name": "Tavern Brawler",
+   "category": "origin",
+   "benefits": [
+    {
+     "name": "Hard Hitter",
+     "text": "Your unarmed strikes deal 1d4 + Strength bludgeoning damage, and you can reroll 1s on that die once."
+    },
+    {
+     "name": "Improvised Fighter",
+     "text": "You are proficient with improvised weapons."
+    },
+    {
+     "name": "Shove Off",
+     "text": "Once per turn when you hit with an unarmed strike, you can also push the target 5 feet away."
+    }
+   ]
+  },
+  {
+   "id": "tough",
+   "name": "Tough",
+   "category": "origin",
+   "benefits": [
+    {
+     "name": "Sturdy",
+     "text": "Your hit point maximum rises by twice your character level, and by 2 more each time you gain a level."
+    }
+   ]
+  }
+ ]
+}

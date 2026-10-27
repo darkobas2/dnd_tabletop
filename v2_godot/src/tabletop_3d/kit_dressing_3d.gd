@@ -61,6 +61,12 @@ func set_mood(on: bool, tint: Color) -> void:
 		_draw()
 
 
+## Torch shadows on or off without rebuilding the kit (the rich look toggled).
+func set_torch_shadows(on: bool) -> void:
+	for l: OmniLight3D in _lights:
+		l.shadow_enabled = on
+
+
 func set_floors(cells: Dictionary) -> void:
 	floors = cells
 
@@ -145,7 +151,7 @@ func _add_light(at: Vector3) -> void:
 	l.omni_range = 5.5 if mood else 3.2
 	l.omni_attenuation = 1.6 if mood else 1.4
 	l.light_energy = 2.6 if mood else 1.3
-	l.shadow_enabled = mood
+	l.shadow_enabled = mood and TableLook3D.rich_enabled()
 	l.shadow_blur = 1.5
 	l.light_volumetric_fog_energy = 2.5
 	add_child(l)
@@ -246,7 +252,7 @@ static func piece_path(stem: String) -> String:
 static func load_piece(path: String) -> Dictionary:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
-	if doc.append_from_file(ProjectSettings.globalize_path(path), state) != OK:
+	if doc.append_from_file(ConfigManager.raw_path(path), state) != OK:
 		return {}
 	var root := doc.generate_scene(state) as Node3D
 	if root == null:

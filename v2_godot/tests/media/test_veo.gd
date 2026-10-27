@@ -239,7 +239,7 @@ func test_client() -> void:
 	OS.set_environment("GEMINI_API_KEY", key)
 	check(not nk.ok and nk.get("no_key", false) and not nl.ok and (await mock_requests()).size() == n0,
 		"missing GEMINI_API_KEY: clear error, no request sent", nk.error)
-	check(not bad.ok and String(bad.error).contains("rejected the API key"), "invalid key -> 'rejected the API key'", bad.error)
+	check(not bad.ok and String(bad.error).contains("rejected the Gemini API key"), "invalid key -> 'rejected the Gemini API key'", bad.error)
 	# network: nothing listening
 	var dead := VeoClient.new()
 	dead.base_url = "http://127.0.0.1:9/v1beta"

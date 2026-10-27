@@ -108,7 +108,7 @@ func test_veo_gating() -> void:
 	OS.set_environment("GEMINI_API_KEY", "")
 	dlg.open_for_map(map_path(), COLS, ROWS, slib.path_join("Forest"))
 	vt.set_confirmed(true)
-	check(not vt.is_generate_enabled() and vt.get_block_reason() == "Set GEMINI_API_KEY first.", "no key: Generate stays disabled")
+	check(not vt.is_generate_enabled() and vt.get_block_reason() == "Add your Gemini API key first (🔑 API key in the launcher).", "no key: Generate stays disabled")
 	OS.set_environment("GEMINI_API_KEY", key)
 	# model list unreachable
 	AnimateVeoTab.clear_models_cache()

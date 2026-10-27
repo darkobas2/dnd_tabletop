@@ -152,7 +152,7 @@ static func render(level: Dictionary, cell_px: int) -> Image:
 
 
 static func _tile(tex_name: String, size: int) -> Image:
-	var img := Image.load_from_file(ProjectSettings.globalize_path(TableLook3D.PBR_DIR.path_join(tex_name + "_diff.jpg")))
+	var img := Image.load_from_file(ConfigManager.raw_path(TableLook3D.PBR_DIR.path_join(tex_name + "_diff.jpg")))
 	if img == null or img.is_empty():
 		img = Image.create(size, size, false, Image.FORMAT_RGB8)
 		img.fill(Color(0.4, 0.38, 0.35))
