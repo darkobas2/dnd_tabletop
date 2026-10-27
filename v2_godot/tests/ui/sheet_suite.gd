@@ -585,6 +585,11 @@ func _test_launcher() -> void:
 	t.check(launcher.party_dialog is RestDialog and (launcher.party_dialog as RestDialog).rest_kind == RestDialog.LONG, "Party ▸ Long rest…")
 	launcher.party_dialog.hide()
 	await _frames(2)
+	launcher.party_tab.party_requested.emit(&"short_rest")
+	t.check(launcher.party_dialog is RestDialog and (launcher.party_dialog as RestDialog).rest_kind == RestDialog.SHORT,
+		"the Party tab's Party ▸ Short rest… too")
+	launcher.party_dialog.hide()
+	await _frames(2)
 	var rec := CharacterBuilder.build(CharacterStore.new_id(), {"name": "Hilde", "sprite": "Human_Fighter.png", "class": "fighter",
 		"level": 2, "species": "human", "scores": {}}, RulesDB.load_ruleset("srd-5.2.1"))
 	launcher._create_character(rec, true)

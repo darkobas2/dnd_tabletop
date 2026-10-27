@@ -172,6 +172,7 @@ func _build_ui() -> void:
 	party_tab.name = "Party"
 	party_tab.setup(_token_thumbs)
 	party_tab.token_picked.connect(_add_party_member)
+	party_tab.party_requested.connect(open_party_action)
 	tab_container.add_child(party_tab)
 	characters_tab = CharactersTab.new()
 	characters_tab.name = "Characters"

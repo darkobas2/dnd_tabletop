@@ -2,11 +2,13 @@ class_name TokenLibraryTab
 extends VBoxContainer
 
 ## Searchable card grid over a token folder (monster_tokens or player_sprites). The party
-## variant adds V1's race/class filters. Click = token_picked (the launcher adds the row); right-click on a monster =
-## token_unpicked (one fewer).
+## variant adds V1's race/class filters and the party's rests and awards (party_requested, as on the Characters tab).
+## Click = token_picked (the launcher adds the row); right-click on a monster = token_unpicked (one fewer).
 
 signal token_picked(t: AssetScanner.TokenInfo)
 signal token_unpicked(t: AssetScanner.TokenInfo)
+## [param action]: one of CharactersTab.PARTY_ACTIONS.
+signal party_requested(action: StringName)
 
 const THUMB_SIZE := Vector2i(80, 80)
 const CARD_WIDTH := 118
@@ -48,6 +50,18 @@ func _init(kind: String, hint: String) -> void:
 	count_label = Label.new()
 	count_label.theme_type_variation = &"LauncherDim"
 	filters.add_child(count_label)
+	if kind == "player":
+		var party_btn := MenuButton.new()
+		party_btn.text = "Party ▾"
+		party_btn.flat = false
+		party_btn.focus_mode = Control.FOCUS_NONE
+		party_btn.tooltip_text = "Short and long rests, XP and milestones for the party's characters"
+		var pm := party_btn.get_popup()
+		pm.add_item("🏕 Short rest…", 0)
+		pm.add_item("🛏 Long rest…", 1)
+		pm.add_item("🏆 Award XP / milestone…", 2)
+		pm.id_pressed.connect(func(i: int) -> void: party_requested.emit(CharactersTab.PARTY_ACTIONS[i]))
+		filters.add_child(party_btn)
 	_hint = Label.new()
 	_hint.theme_type_variation = &"LauncherDim"
 	_hint.text = hint
