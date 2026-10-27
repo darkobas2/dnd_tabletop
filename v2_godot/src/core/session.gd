@@ -88,6 +88,10 @@ var _dirty: bool = false
 var _fail_streak: int = 0
 var _last_failed_error: String = ""
 var _retry_delay: float = 0.0
+## Token files of the launcher rows the open table was started with (their Qty follows removals on the table).
+var _launch_rows: Dictionary = {}
+## Token files of the party rows it was started with (a PC removed on the table is unticked there).
+var _launch_party: Dictionary = {}
 
 
 func _ready() -> void:
@@ -218,6 +222,14 @@ func _start(p_map_path: String, dims: Vector2i, roster_rows: Array, party_rows: 
 	adventure_dir = adv_dir
 	adventure_load_error = "" if adv["ok"] else str(adv["error"])
 	enc.changed.connect(_on_encounter_changed)
+	_launch_rows.clear()
+	_launch_party.clear()
+	if enc.load_error == "":
+		for r in rows:
+			_launch_rows[Coerce.to_str(r.get("token_path", r.get("path")), "").get_file()] = true
+		for r in party_rows:
+			_launch_party[Coerce.to_str(r.get("token_path", r.get("path")), "").get_file()] = true
+		enc.creature_removed.connect(_lower_launch_row)
 	_dirty = false
 	_fail_streak = 0
 	_retry_delay = 0.0
@@ -671,6 +683,10 @@ func _close_encounter() -> void:
 	characters.detach()
 	if encounter != null and encounter.changed.is_connected(_on_encounter_changed):
 		encounter.changed.disconnect(_on_encounter_changed)
+	if encounter != null and encounter.creature_removed.is_connected(_lower_launch_row):
+		encounter.creature_removed.disconnect(_lower_launch_row)
+	_launch_rows.clear()
+	_launch_party.clear()
 	encounter = null
 	map_path = ""
 	adventure_dir = ""
@@ -729,6 +745,28 @@ static func _merged_anything(counts: Dictionary) -> bool:
 	return false
 
 
+## A creature removed on the table lowers its launcher row's Qty to what is left on the map, so the next launch does
+## not bring it back (Qty 0 = V1's hidden row, settings kept).
+func _lower_launch_row(c: CreatureState) -> void:
+	var file := c.token_path.get_file()
+	if encounter != null and _launch_party.has(file):
+		_untick_party_row(file)
+	if encounter == null or not _launch_rows.has(file):
+		return
+	var tokens: Variant = ConfigManager.load_adventure(adventure_dir).get("tokens")
+	if typeof(tokens) != TYPE_DICTIONARY or typeof((tokens as Dictionary).get(file)) != TYPE_DICTIONARY:
+		return
+	var left := 0
+	for o in encounter.creatures:
+		if o.token_path.get_file() == file:
+			left += 1
+	var entry: Dictionary = tokens[file]
+	if Coerce.to_int(entry.get("count"), 1) > left:
+		entry["count"] = left
+		if ConfigManager.update_adventure(adventure_dir, {"tokens": tokens}) != OK:
+			push_warning("Launcher row %s not lowered: %s" % [file, ConfigManager.last_error])
+
+
 static func _dict_rows(rows: Array) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for r: Variant in rows:
@@ -742,3 +780,20 @@ static func _category_of(path: String) -> String:
 	if parent.get_base_dir().get_file() == "map_library":
 		return parent.get_file()
 	return ""
+
+
+## The last creature of a party row removed on the table: the row is unticked (enabled false) so the next launch does
+## not bring the character back; ticking it in the launcher does.
+func _untick_party_row(file: String) -> void:
+	for o in encounter.creatures:
+		if o.token_path.get_file() == file:
+			return
+	var sprites: Variant = ConfigManager.load_adventure(adventure_dir).get("player_sprites")
+	if typeof(sprites) != TYPE_DICTIONARY or typeof((sprites as Dictionary).get(file)) != TYPE_DICTIONARY:
+		return
+	var entry: Dictionary = sprites[file]
+	if not Coerce.to_bool(entry.get("enabled"), true):
+		return
+	entry["enabled"] = false
+	if ConfigManager.update_adventure(adventure_dir, {"player_sprites": sprites}) != OK:
+		push_warning("Party row %s not unticked: %s" % [file, ConfigManager.last_error])

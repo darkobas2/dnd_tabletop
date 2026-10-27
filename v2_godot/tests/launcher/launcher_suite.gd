@@ -33,6 +33,7 @@ func run(p_t) -> void:
 	await _test_selection_and_grid()
 	await _test_roster_rows()
 	await _test_remove_monsters()
+	await _test_removed_on_table()
 	await _test_launch_semantics()
 	await _test_pending_edits()
 	await _test_video_notes()
@@ -420,6 +421,8 @@ func _test_remove_monsters() -> void:
 	t.check(left.is_empty() and (cfg["creatures"] as Array).size() == 8, "removed from config.json, the others kept")
 	t.check(ConfigManager.last_backup.get_file().begins_with("config.json.bak-"), "a backup was written first")
 	t.check(l.roster_model.saved_with(str(beholder["token_path"])).is_empty(), "the launcher shows it gone")
+	t.check(l.roster_model.find_row("Beholder.png", "token").is_empty() and l.roster_model.new_count() == 0,
+		"its Qty 1 row goes too: the launch does not bring it back")
 	var cultist := l.roster_model.find_row("Cultist.png", "token")
 	var node: RosterRow = null
 	for n: Node in l.encounter_tab.rows_box.get_children():
@@ -433,6 +436,59 @@ func _test_remove_monsters() -> void:
 	await _frames(1)
 	t.check((_saved()["creatures"] as Array).size() == 8, "declined: the saved Cultist stays")
 	_close() # flushes the rows first
+	t.write_text(forest_cfg, fixture)
+	t.copy_file(t.fixture_file("map_library/config.json"), adv_cfg)
+
+
+func _test_removed_on_table() -> void:
+	t.section("a monster removed on the table stays gone: its row's Qty follows")
+	var fixture: String = t.read_text(forest_cfg)
+	var l := _open()
+	l.select_map_file("Forest", MAP_FILE)
+	l._clear_rows()
+	l._add_monster(l.scanner.find_token("Goblin.png"))
+	l._add_monster(l.scanner.find_token("Goblin.png"))
+	t.check(l._prepare_session() == OK, "launch with Goblin Qty 2")
+	var goblins := func() -> Array:
+		return S.encounter.creatures.filter(func(c: CreatureState) -> bool: return c.token_path.get_file() == "Goblin.png")
+	var first: Array = goblins.call()
+	t.check(first.size() == 2, "two goblins on the table")
+	S.encounter.remove_creature((first[0] as CreatureState).id)
+	t.check(int(_adv()["tokens"]["Goblin.png"]["count"]) == 1, "removing one lowers the row to Qty 1")
+	S.end_encounter()
+	l = _open()
+	l.select_map_file("Forest", MAP_FILE)
+	t.check(int(l.roster_model.find_row("Goblin.png", "token")["count"]) == 1 and l.roster_model.new_count() == 0,
+		"the launcher adds nothing new: " + l.launch_btn.text)
+	t.check(l._prepare_session() == OK and goblins.call().size() == 1, "relaunch: the removed goblin stays gone")
+	S.encounter.remove_creature((goblins.call()[0] as CreatureState).id)
+	S.end_encounter()
+	var entry: Dictionary = _adv()["tokens"]["Goblin.png"]
+	t.check(int(entry["count"]) == 0, "the last one removed: Qty 0 (a hidden row, settings kept)")
+	l = _open()
+	l.select_map_file("Forest", MAP_FILE)
+	t.check(l.roster_model.find_row("Goblin.png", "token").is_empty() and l.roster_model.new_count() == 0
+		and l._prepare_session() == OK and goblins.call().is_empty(), "no goblin comes back")
+	S.end_encounter()
+	l = _open()
+	l.select_map_file("Forest", MAP_FILE)
+	l._add_party_member(l.scanner.find_token("Artificer.png", "player"))
+	l._save_roster()
+	t.check(l._prepare_session() == OK, "launch with the Artificer as a party row")
+	var pcs: Array = S.encounter.creatures.filter(func(c: CreatureState) -> bool: return c.token_path.get_file() == "Artificer.png")
+	t.check(pcs.size() == 1, "the party's Artificer is on the table")
+	for c: CreatureState in pcs:
+		S.encounter.remove_creature(c.id)
+	S.end_encounter()
+	var sprites: Dictionary = _adv().get("player_sprites", {})
+	t.check(sprites.has("Artificer.png") and not bool(sprites["Artificer.png"].get("enabled", true)),
+		"removing a PC unticks its party row")
+	l = _open()
+	l.select_map_file("Forest", MAP_FILE)
+	t.check(l._prepare_session() == OK and S.encounter.creatures.filter(func(c: CreatureState) -> bool:
+		return c.token_path.get_file() == "Artificer.png").is_empty(), "relaunch: the removed PC stays gone")
+	S.end_encounter()
+	_close()
 	t.write_text(forest_cfg, fixture)
 	t.copy_file(t.fixture_file("map_library/config.json"), adv_cfg)
 
@@ -655,7 +711,7 @@ func _test_animate_and_misc() -> void:
 	t.check(l.animate_dialog != null and l.animate_dialog.visible and l.animate_dialog.get_map_path() == l.selected_map.path,
 		"pressing it opens AnimateMapDialog for the selected map")
 	var veo_url: String = l.animate_dialog.pipeline.get_client().base_url if l.animate_dialog != null else ""
-	t.check(l.animate_dialog != null and l.animate_dialog.veo_tab.get_block_reason() == "Set GEMINI_API_KEY first."
+	t.check(l.animate_dialog != null and l.animate_dialog.veo_tab.get_block_reason() == "Add your Gemini API key first (🔑 API key in the launcher)."
 		and GeminiHttp.refusal(veo_url) == "" and veo_url.begins_with("http://127.0.0.1:"),
 		"its Veo tab asks Google for nothing: no API key, a local address (%s)" % veo_url)
 	t.check(l.animate_dialog.get_grid() == Vector2i(20, 20), "the dialog gets the launcher's Cols/Rows (%s)" % l.animate_dialog.get_grid())
