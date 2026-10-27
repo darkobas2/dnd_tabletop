@@ -125,12 +125,16 @@ func set_spent(creature_id: String, what: String, on: bool) -> void:
 	changed.emit(creature_id)
 
 
-## Dash: the action spent for another speed's worth of movement.
-func dash(creature_id: String) -> void:
+## Dash: the action spent for another speed's worth of movement; refused (false) while the action is used (the DM
+## gives it back on its pip for a second one, e.g. Action Surge).
+func dash(creature_id: String) -> bool:
 	var s := _mine(creature_id)
+	if bool(s.get(ACTION, false)):
+		return false
 	s[ACTION] = true
 	s["dash"] = int(s.get("dash", 0)) + 1
 	changed.emit(creature_id)
+	return true
 
 
 ## The DM gives the movement back (or takes it: [param feet] < 0 spends more).

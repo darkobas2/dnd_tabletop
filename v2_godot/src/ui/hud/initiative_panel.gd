@@ -256,7 +256,7 @@ func _make_row(id: String) -> Dictionary:
 	pips.add_child(dash)
 	_list.add_child(panel)
 	return {"panel": panel, "marker": marker, "name": name_lbl, "badges": badges, "badges_key": "", "hp": hp, "init": init,
-		"pips": pips, "pip_btns": pip_btns, "move": move_lbl}
+		"pips": pips, "pip_btns": pip_btns, "move": move_lbl, "dash": dash}
 
 
 func _update_row(row: Dictionary, c: CreatureState, is_active: bool) -> void:
@@ -328,6 +328,10 @@ func _update_pips(row: Dictionary, c: CreatureState, st: Dictionary) -> void:
 		b.modulate = Color.WHITE if left[what] else Color(1, 1, 1, 0.45)
 		b.tooltip_text = "%s: %s (click to mark it %s)" % [labels[what], "available" if left[what] else "used",
 			"used" if left[what] else "available again"]
+	var dash: Button = row["dash"]
+	dash.disabled = bool(st["action"])
+	dash.tooltip_text = "Dash: spends the action for another speed's worth of movement" if not dash.disabled \
+		else "Dash needs the action, which is used this turn (click ⚔ Action to give it back)"
 	var move: Label = row["move"]
 	move.text = "👣 %d/%d ft" % [int(st["left"]), int(st["speed"]) * (1 + int(st["dash"]))]
 	move.add_theme_color_override("font_color", ThemeBuilder.WARN if int(st["left"]) <= 0 else ThemeBuilder.OK)

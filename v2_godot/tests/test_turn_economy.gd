@@ -87,11 +87,14 @@ func _test_turns() -> void:
 	check_eq(t.cast_warnings("bo", "reaction"), PackedStringArray(["the reaction was used this round"]), "a second one warns")
 	t.note_cast("bo", "action")
 	check(not bool(t.state_of("bo")["action"]), "an action spell off-turn is not counted")
-	t.dash("ana")
-	s = t.state_of("ana")
-	check_eq([s["left"], s["dash"]], [35, 1], "Dash: another 30 ft")
+	check(not t.dash("ana") and t.state_of("ana")["dash"] == 0, "no Dash after the action was used to attack")
 	t.set_spent("ana", TurnEconomy.ACTION, false)
 	check_eq([t.state_of("ana")["action"], t.state_of("ana")["attacks"]], [false, 0], "the DM gives the action back")
+	check(t.dash("ana"), "Dash with the action")
+	s = t.state_of("ana")
+	check_eq([s["left"], s["dash"]], [35, 1], "Dash: another 30 ft")
+	check(not t.dash("ana") and t.state_of("ana")["dash"] == 1 and t.state_of("ana")["left"] == 35,
+		"pressing Dash again adds nothing")
 	check(seen.has("ana") and seen.has("bo"), "changes are signalled per creature")
 
 	enc.next_turn()
