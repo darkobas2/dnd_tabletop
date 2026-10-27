@@ -141,6 +141,7 @@ func _build_scene() -> void:
 	world_env = WorldEnvironment.new()
 	world_env.environment = TableLook3D.make_environment(rich)
 	add_child(world_env)
+	TableLook3D.apply_scaling(get_viewport(), rich)
 	for light in TableLook3D.make_lights(rich):
 		add_child(light)
 	rig = CameraRig3D.new()
@@ -196,6 +197,7 @@ func apply_mood() -> void:
 		get_node_or_null(^"Fill") as DirectionalLight3D, on, TableLook3D.rich_enabled())
 	board.set_relief(on)
 	kit.set_mood(on, walls.wall_tint())
+	kit.set_torch_shadows(on and TableLook3D.rich_enabled())
 	hud.set_toggle_state(&"mood", on)
 
 
@@ -898,6 +900,7 @@ func _on_toggle_requested(what: StringName) -> void:
 			var rich := not TableLook3D.rich_enabled()
 			Session.set_setting(TableLook3D.SETTING_RICH, rich)
 			TableLook3D.apply_rich(world_env.environment, rich)
+			TableLook3D.apply_scaling(get_viewport(), rich)
 			apply_mood()
 			var sun := get_node_or_null(^"Sun") as DirectionalLight3D
 			if sun != null:

@@ -14,6 +14,7 @@ const LETTERS := {"č": "c", "ć": "c", "š": "s", "ž": "z", "đ": "d", "ä": "
 const IGNORE_PATTERNS: PackedStringArray = ["player_sprites/pc_*.png", "player_sprites/pc_*", "pc_*.png", "player_sprites",
 	"player_sprites/*"]
 
+const FIGURE_CMD_ENV := "DND_FIGURE_CMD"
 static var last_error := ""
 
 
@@ -119,7 +120,17 @@ static func write_token(file: String, img: Image) -> String:
 	var dir := sprites_dir()
 	DirAccess.make_dir_recursive_absolute(dir)
 	var path := dir.path_join(file)
-	return path if _write_png(path, img) == OK else ""
+	if _write_png(path, img) != OK:
+		return ""
+	_request_figure(path)
+	return path
+
+
+## The DM's own figure maker (DND_FIGURE_CMD, e.g. tools/figures/pc_figure.sh) gets each new token in the background.
+static func _request_figure(token_path: String) -> void:
+	var cmd := OS.get_environment(FIGURE_CMD_ENV).strip_edges()
+	if cmd != "" and not OS.has_environment(ConfigManager.ASSETS_READONLY_ENV):
+		OS.create_process(cmd, [token_path])
 
 
 ## Writes _characters/<id>/portrait.png; the path or "" (last_error).

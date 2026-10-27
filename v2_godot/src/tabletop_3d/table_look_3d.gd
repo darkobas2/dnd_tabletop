@@ -3,8 +3,9 @@ extends RefCounted
 
 ## How the 3D table is lit and dressed: the environment (a dim warm room around the table, tone mapping and, in the
 ## rich look, ambient occlusion and a little glow), a warm key light with soft shadows and a cool fill light, and the
-## wood the table and its frame are made of. The ⋯ "✨ Rich 3D look" setting (look_3d_rich, default on) switches the
-## costly parts off on a slow computer.
+## wood the table and its frame are made of. The ⋯ "✨ Rich 3D look" setting (look_3d_rich; default on with a discrete
+## GPU, off with integrated graphics) switches the costly parts off on a slow computer: shadows, fog, occlusion, glow
+## and full-resolution 3D.
 
 const SETTING_RICH := "look_3d_rich"
 ## The torchlit look (test): night, volumetric fog, global illumination, torches that cast shadows, stone walls.
@@ -19,7 +20,18 @@ static var _pbr: Dictionary = {} # "<name>_<map>" -> Texture2D (null: missing)
 static func rich_enabled() -> bool:
 	var tree := Engine.get_main_loop() as SceneTree
 	var s := tree.root.get_node_or_null(^"Session") if tree != null else null
-	return bool(s.call("get_setting", SETTING_RICH, true)) if s != null else true
+	return bool(s.call("get_setting", SETTING_RICH, rich_default())) if s != null else true
+
+
+## Integrated graphics (most laptops) start with the light look.
+static func rich_default() -> bool:
+	return RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+
+
+## The 3D scene at [param rich] full resolution, or 75% upscaled with FSR.
+static func apply_scaling(vp: Viewport, rich: bool) -> void:
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if rich else Viewport.SCALING_3D_MODE_FSR
+	vp.scaling_3d_scale = 1.0 if rich else 0.75
 
 
 static func mood_enabled() -> bool:
@@ -34,7 +46,7 @@ static func apply_mood(env: Environment, sun: DirectionalLight3D, fill: Directio
 	env.ambient_light_energy = 0.32 if on else 0.62
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES if on else Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.25 if on else 1.05
-	env.volumetric_fog_enabled = on
+	env.volumetric_fog_enabled = on and rich
 	env.volumetric_fog_density = 0.035
 	env.volumetric_fog_albedo = Color(0.75, 0.72, 0.68)
 	env.volumetric_fog_length = 40.0
@@ -47,8 +59,8 @@ static func apply_mood(env: Environment, sun: DirectionalLight3D, fill: Directio
 	if not on:
 		apply_rich(env, rich)
 	else:
-		env.ssao_enabled = true
-		env.glow_enabled = true
+		env.ssao_enabled = rich
+		env.glow_enabled = rich
 		env.glow_intensity = 0.8
 		env.glow_bloom = 0.08
 		env.glow_hdr_threshold = 0.9
@@ -64,7 +76,7 @@ static func apply_mood(env: Environment, sun: DirectionalLight3D, fill: Directio
 static func pbr_texture(name: String, map: String) -> Texture2D:
 	var key := name + "_" + map
 	if not _pbr.has(key):
-		var img := Image.load_from_file(ProjectSettings.globalize_path(PBR_DIR.path_join(key + ".jpg")))
+		var img := Image.load_from_file(ConfigManager.raw_path(PBR_DIR.path_join(key + ".jpg")))
 		if img != null and not img.is_empty():
 			img.generate_mipmaps()
 		_pbr[key] = ImageTexture.create_from_image(img) if img != null and not img.is_empty() else null

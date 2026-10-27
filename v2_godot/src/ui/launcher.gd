@@ -237,6 +237,16 @@ func _build_header(column: Control) -> void:
 	cave_btn.focus_mode = Control.FOCUS_NONE
 	cave_btn.pressed.connect(generate_dungeon.bind(-1, Vector2i(30, 22), true))
 	bar.add_child(cave_btn)
+	var key_btn := Button.new()
+	key_btn.text = "🔑 API key"
+	key_btn.tooltip_text = "Your Gemini API key for AI portraits, stand-in tokens and animated maps"
+	key_btn.focus_mode = Control.FOCUS_NONE
+	key_btn.pressed.connect(func() -> void:
+		var d := ApiKeyDialog.new()
+		d.message.connect(show_status)
+		add_child(d)
+		d.popup_centered())
+	bar.add_child(key_btn)
 
 
 const GENERATED_CATEGORY := "Generated"
@@ -400,8 +410,26 @@ func generate_dungeon(seed_value: int = -1, size: Vector2i = Vector2i(30, 22), c
 		return ""
 	rescan()
 	select_map_file(GENERATED_CATEGORY, str(made["path"]).get_file())
-	show_status("Made %s — add monsters and the party, then 🎲 Launch 3D." % str(made["path"]).get_file().get_basename(), &"info")
+	var rendering := _render_level(seed_value, size, cave)
+	show_status("Made %s — add monsters and the party, then 🎲 Launch 3D.%s" % [str(made["path"]).get_file().get_basename(),
+		" A Blender render replaces its picture in about 10 minutes (Rescan)." if rendering else ""], &"info")
 	return made["path"]
+
+
+## Starts tools/render/render_level.sh for the level in the background when Blender's bpy is set up (the DM's own
+## machine, not an exported build); its render replaces the flat picture.
+func _render_level(seed_value: int, size: Vector2i, cave: bool) -> bool:
+	if OS.has_feature("template") or OS.has_environment(ConfigManager.ASSETS_READONLY_ENV):
+		return false
+	var bpy := OS.get_environment("DND_BPY") if OS.has_environment("DND_BPY") \
+		else OS.get_environment("HOME").path_join(".local/share/dnd_rig/venv_rig/bin/python")
+	var script := ProjectSettings.globalize_path("res://tools/render/render_level.sh")
+	if not FileAccess.file_exists(bpy) or not FileAccess.file_exists(script):
+		return false
+	var args := PackedStringArray([script, str(seed_value), "%dx%d" % [size.x, size.y]])
+	if cave:
+		args.append("--cave")
+	return OS.create_process("bash", args) > 0
 
 
 func select_map_file(category: String, file: String) -> bool:
@@ -800,8 +828,12 @@ func _remove_saved(token_path: String, n: int) -> void:
 	roster_model.set_saved(enc.creatures, scanner)
 	var row := roster_model.find_row(token_path.get_file(), "token")
 	if not row.is_empty():
-		row["count"] = maxi(1, int(row["count"]) - ids.size())
-		roster_model.dirty = true
+		# a row left at Qty 1 would make the launch create the removed creature again
+		if int(row["count"]) - ids.size() <= 0:
+			roster_model.remove_row(row)
+		else:
+			row["count"] = int(row["count"]) - ids.size()
+			roster_model.dirty = true
 	_refresh_roster_ui()
 	_roster_timer.start()
 	show_status("Removed %d from the map (backup written)" % ids.size(), &"success")

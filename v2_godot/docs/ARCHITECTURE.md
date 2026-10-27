@@ -892,6 +892,10 @@ Public surface: `NO_CELL`; `hud`, `rig`, `board`, `walls`, `overlay`, `placer`, 
   size the DM picked for a row applies to that token's creatures.
 - Qty above the saved count adds new creatures (row name/HP/AC/PC, size inherited from the saved
   copies unless picked); an unchanged roster changes nothing and writes nothing.
+- Removals keep the rows in step so a removed monster never comes back on the next launch: a creature
+  removed on a table opened with rows lowers its token's row Qty to what is left of that token on the map
+  (Session, Qty 0 = V1's hidden row); "Remove from the map" in the launcher lowers the row by the number
+  removed and drops it at 0.
 - Deleting saved creatures happens ONLY through the explicit, confirmed
   `Start fresh (remove N saved creatures)…` button: it re-reads the file, lists every name in a
   confirmation dialog, then `Session.start_fresh_encounter(...)` writes `config.json.bak-<unix>`
@@ -2189,3 +2193,27 @@ placements on the map it opens on and prints its math (`--characters`: each read
 template, installs all of them into a sandbox, opens every encounter at the table, the picker, and V1's scanner and
 loader on the result; `tests/test_template_night.gd` (+ `tests/suites/template_night_suite.gd`) plays one with phones (§15)
 and installs every template under each ruleset; `tools/capture/template_night_shots.gd` shoots it (§14.6).
+
+## Conjured tokens, API keys and release builds
+
+- `SpellSummons` (`src/core/rules/spell_summons.gd`, static): spells that put something movable on the map (`SPELLS`:
+  Mage Hand, Spiritual Weapon). `SpellTracker.cast` calls `summon(enc, caster, info)`: a summon creature
+  (`summon_tokens/<token>`, `summoned_by` the caster, ally when the caster is) on `free_cell_near` the caster, outside
+  the initiative, its spell under `extra.spell_summon` (`spell`, `cast_id`, `concentration`, `ends_round` /
+  `rounds_left`); `cast` returns it as `summon`. A new cast of the same spell replaces it; it goes when its rounds run
+  out (`_on_turn`, rebased across fights like areas), with the caster's Concentration (`dismiss(…, true)`) or when the
+  caster is removed. `dismiss(enc, caster_id, spell_id := "", concentration_only := false) -> int`, `active(enc)`.
+- `GeminiHttp.api_key()`: `GEMINI_API_KEY`, else the key saved with `save_key(key)` (`user://gemini_key.cfg`, encrypted
+  with `OS.get_unique_id()`; "" removes it; never read while `DND_ASSETS_READONLY` is set). `key_source()` →
+  `&"env"` / `&"saved"` / `&""`. The launcher's 🔑 API key opens `ApiKeyDialog`.
+- Exported builds (`OS.has_feature("template")`): `ConfigManager.get_base_dir()` is the executable's folder (the data
+  folders ship beside it) and `ConfigManager.raw_path(res_path)` maps files Godot does not import (`data/kits`,
+  `.gdignore`) there too. `tools/release/package.sh <version>` exports Linux and Windows and zips each with the
+  committed public assets; `tools/release/site/` is the download Worker (login, R2 bucket `5e-releases`);
+  `tools/release/addon_backgrounds/` is a mechanics-only backgrounds addon unzipped beside the program.
+- `PortraitFiles.write_token` starts `DND_FIGURE_CMD <token path>` in the background when set (the DM's
+  `tools/figures/pc_figure.sh`: mesh on the GPU server, rig here, into `_figures_rigged/player_sprites`). The launcher's
+  random dungeon / cave starts `tools/render/render_level.sh` for it when Blender's bpy is set up (not in exports).
+- `TableLook3D.rich_default()`: the ✨ Rich 3D look starts off on integrated GPUs; off, the torchlit look drops
+  volumetric fog, SSAO, glow and torch shadows (`KitDressing3D.set_torch_shadows`) and `apply_scaling` renders 3D at
+  75% with FSR.
