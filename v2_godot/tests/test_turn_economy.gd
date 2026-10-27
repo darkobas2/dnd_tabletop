@@ -108,4 +108,13 @@ func _test_turns() -> void:
 	check_eq([t.state_of("ana")["bonus"], t.state_of("ana")["moved"]], [false, 0], "round 2: Ana fresh again")
 	enc.end_combat()
 	check_eq(t.state_of("ana")["moved"], 0, "ending the fight clears everything")
+	var ana := enc.get_creature("ana")
+	var start := ana.position
+	enc.start_combat()
+	enc.move_creature("ana", start + Vector2i(3, 1))
+	enc.next_turn()
+	check_eq(enc.reset_combat(), 1, "Reset combat moves Ana back")
+	check(ana.position == start and not enc.initiative.in_combat and enc.initiative.round_number == 0
+		and enc.creatures.all(func(c: CreatureState) -> bool: return not c.initiative_rolled),
+		"back at her starting cell, the fight over, every initiative roll cleared")
 	t.detach()

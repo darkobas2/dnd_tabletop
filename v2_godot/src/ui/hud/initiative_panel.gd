@@ -31,6 +31,7 @@ var selected_id: String = ""
 var _combat_btn: Button
 var _roll_btn: Button
 var _players_btn: Button
+var _reset_btn: Button
 var _prev_btn: Button
 var _next_btn: Button
 var _round_label: Label
@@ -53,6 +54,8 @@ func _init() -> void:
 	_roll_btn.pressed.connect(_on_roll_pressed)
 	_players_btn = _button(bar, "✍ Players…", "Enter the players' own initiative rolls (or roll for them)")
 	_players_btn.pressed.connect(func() -> void: initiative_dialog_requested.emit([]))
+	_reset_btn = _button(bar, "↺ Reset", "Reset combat: everyone back where they stood at ⚔ Start, initiative rolls cleared")
+	_reset_btn.pressed.connect(_on_reset_pressed)
 	var bar2 := HBoxContainer.new()
 	bar2.add_theme_constant_override("separation", 4)
 	add_child(bar2)
@@ -152,6 +155,8 @@ func _refresh() -> void:
 	_combat_btn.disabled = encounter == null or order.is_empty()
 	_roll_btn.disabled = encounter == null or order.is_empty()
 	_players_btn.disabled = encounter == null or order.is_empty()
+	_reset_btn.disabled = encounter == null or (not in_combat and encounter.combat_start_positions.is_empty()
+		and order.all(func(c: CreatureState) -> bool: return not c.initiative_rolled))
 	_players_btn.theme_type_variation = &"AccentButton" if pending > 0 else &""
 	_players_btn.text = "✍ Players (%d)" % pending if pending > 0 else "✍ Players…"
 	_prev_btn.disabled = not in_combat
@@ -494,6 +499,21 @@ func _on_combat_pressed() -> void:
 	var pending := encounter.start_combat()
 	if not pending.is_empty():
 		initiative_dialog_requested.emit([]) # every PC, the pending ones highlighted
+
+
+func _on_reset_pressed() -> void:
+	if encounter == null:
+		return
+	var d := ConfirmationDialog.new()
+	d.title = "Reset combat"
+	d.dialog_text = "End the fight, move everyone back to where they stood when it started\nand clear all initiative rolls?\n(HP and conditions stay as they are.)"
+	d.ok_button_text = "Reset"
+	d.confirmed.connect(func() -> void: encounter.reset_combat())
+	d.visibility_changed.connect(func() -> void:
+		if not d.visible:
+			d.queue_free())
+	add_child(d)
+	d.popup_centered()
 
 
 func _on_prev_pressed() -> void:

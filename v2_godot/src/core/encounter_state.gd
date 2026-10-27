@@ -92,6 +92,10 @@ var _pending_combat: bool = false
 var _external: bool = false
 
 
+## Where each creature stood when the fight started (id -> cell), for reset_combat().
+var combat_start_positions: Dictionary = {}
+
+
 func _init() -> void:
 	initiative.order_changed.connect(_on_order_changed)
 	initiative.turn_changed.connect(_on_turn_changed)
@@ -1041,6 +1045,10 @@ func clear_walls() -> int:
 ## Returns the PCs still waiting for a roll.
 func start_combat() -> Array[CreatureState]:
 	_begin()
+	if not initiative.in_combat:
+		combat_start_positions.clear()
+		for c in creatures:
+			combat_start_positions[c.id] = c.position
 	var pending := initiative.start_combat()
 	_end()
 	return pending
@@ -1050,6 +1058,23 @@ func end_combat() -> void:
 	_begin()
 	initiative.end_combat()
 	_end()
+
+
+## Ends the fight, puts every creature back where it stood when the fight started and clears the initiative rolls;
+## the number moved back.
+func reset_combat() -> int:
+	_begin()
+	initiative.end_combat()
+	var moved := 0
+	for c in creatures:
+		var cell: Variant = combat_start_positions.get(c.id)
+		if cell is Vector2i and cell != c.position and c.move_to(cell):
+			moved += 1
+	initiative.clear_initiatives()
+	combat_start_positions.clear()
+	log_event("initiative", "Combat reset: %d moved back to their starting places, initiative cleared" % moved, {})
+	_end()
+	return moved
 
 
 func next_turn() -> CreatureState:

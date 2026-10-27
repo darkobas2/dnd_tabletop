@@ -2217,3 +2217,6 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
 - `TableLook3D.rich_default()`: the ✨ Rich 3D look starts off on integrated GPUs; off, the torchlit look drops
   volumetric fog, SSAO, glow and torch shadows (`KitDressing3D.set_torch_shadows`) and `apply_scaling` renders 3D at
   75% with FSR.
+- `EncounterState.reset_combat() -> int` (the initiative panel's ↺ Reset, confirmed): ends the fight without the XP
+  award, moves every creature back to `combat_start_positions` (taken by `start_combat`, in memory only) and clears
+  every initiative roll; one log line. `TurnEconomy.dash()` returns false while the action is used.
