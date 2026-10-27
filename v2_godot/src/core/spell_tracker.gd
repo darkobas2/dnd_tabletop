@@ -157,6 +157,8 @@ func cast(spec: Dictionary) -> Dictionary:
 	_note_cast(creature, spell, option)
 	var area := SpellMath.area_of(spell)
 	var out := {"ok": true, "error": "", "effect": null, "placed": false, "info": info, "self": bool(area.get("self", false))}
+	if encounter != null and SpellSummons.conjures(info["id"]):
+		out["summon"] = SpellSummons.summon(encounter, creature, info)
 	if area.is_empty():
 		return out
 	var center := Vector2.ZERO
@@ -390,6 +392,7 @@ func _on_creature_changed(c: CreatureState, what: StringName) -> void:
 
 func _on_creature_removed(c: CreatureState) -> void:
 	_concentrating.erase(c.id)
+	SpellSummons.dismiss(encounter, c.id)
 	for e: MapEffect in encounter.effects.duplicate():
 		var s := e.spell()
 		if (e.shape == MapEffect.EMANATION and e.anchor_id == c.id) \
@@ -404,6 +407,7 @@ func _concentration_ended(c: CreatureState) -> void:
 		var s := e.spell()
 		if str(s.get("caster", "")) == c.id and Coerce.to_bool(s.get("concentration"), false):
 			encounter.remove_effect(e.id)
+	SpellSummons.dismiss(encounter, c.id, "", true)
 	var cid := sync.character_of(c.id) if sync != null else ""
 	if cid != "" and not concentration_of(sync.record(cid)).is_empty():
 		sync.edit(cid, func(r: Dictionary) -> Dictionary: return with_concentration(r, {}), "", "spell", true)
@@ -433,6 +437,13 @@ func _on_turn(active: CreatureState, round_num: int) -> void:
 		if Coerce.to_num(s.get("ends_round")) != null and _due(Coerce.to_int(s["ends_round"], 0), round_num, active,
 				str(s.get("caster", ""))):
 			_expire_effect(e)
+	for pair: Array in SpellSummons.active(encounter):
+		var sc: CreatureState = pair[0]
+		var entry: Dictionary = pair[1]
+		if Coerce.to_num(entry.get("ends_round")) != null and _due(Coerce.to_int(entry["ends_round"], 0), round_num, active,
+				sc.summoned_by):
+			encounter.log_event("spell", "%s ends" % sc.name, {"id": sc.id, "spell": entry.get("spell", "")})
+			encounter.remove_creature(sc.id)
 	if sync == null:
 		return
 	for creature_id: String in sync.links.keys():
@@ -458,6 +469,14 @@ func _on_combat_state(on: bool) -> void:
 			_expire_effect(e)
 		else:
 			encounter.update_effect(e.id, {MapEffect.SPELL_KEY: moved}, false)
+	for pair: Array in SpellSummons.active(encounter):
+		var moved := _rebased(pair[1], on)
+		if moved.is_empty():
+			continue
+		if Coerce.to_int(moved.get("rounds_left"), 1) <= 0:
+			encounter.remove_creature((pair[0] as CreatureState).id)
+		else:
+			encounter.update_creature((pair[0] as CreatureState).id, {SpellSummons.KEY: moved}, &"dm", false)
 	if sync != null:
 		for creature_id: String in sync.links.keys():
 			var c := encounter.get_creature(creature_id)

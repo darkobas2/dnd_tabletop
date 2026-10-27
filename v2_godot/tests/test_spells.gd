@@ -42,6 +42,7 @@ func _run() -> void:
 	_test_concentration()
 	_test_npc_and_emanation()
 	_test_durations()
+	_test_conjured()
 	_test_stationary_and_time()
 	_test_turn_limits()
 	_test_v1_files()
@@ -504,6 +505,32 @@ func _test_durations() -> void:
 	S.spells.end_concentration(vex.id)
 	check(enc.get_effect(fog_e.id) == null and _logs_with("Vex ends concentration on Darkness") == 1, "ended by hand")
 	enc.end_combat()
+
+
+func _test_conjured() -> void:
+	section("conjured tokens: Mage Hand")
+	var enc: EncounterState = S.encounter
+	var mira := _pc("mira")
+	var n := enc.creatures.size()
+	var r := _cast("mira", "mage-hand", "cantrip", 0)
+	var hand: CreatureState = r.get("summon")
+	check(hand != null and enc.creatures.size() == n + 1 and hand.summoned_by == mira.id
+		and hand.token_path.ends_with("summon_tokens/Mage_Hand.png"), "the hand appears as Mira's summon")
+	check(hand != null and maxi(absi(hand.position.x - mira.position.x), absi(hand.position.y - mira.position.y)) == 1
+		and not enc.initiative.combatants.has(hand), "beside her, outside the initiative")
+	var again: CreatureState = _cast("mira", "mage-hand", "cantrip", 0).get("summon")
+	check(again != null and enc.get_creature(hand.id) == null and enc.creatures.size() == n + 1, "casting it again moves it: one hand")
+	enc.start_combat()
+	for i in 11 * enc.initiative.combatants.size():
+		enc.next_turn()
+	check(enc.get_creature(again.id) == null and _logs_with("Mage Hand (Mira) ends") == 1, "gone after 1 minute")
+	enc.end_combat()
+	var imp := _at("Imp", Vector2i(3, 3))
+	enc.add_creature(imp, false)
+	var third: CreatureState = S.spells.cast({"creature_id": imp.id, "spell": "mage-hand", "ruleset": "srd-5.2.1",
+		"option": {"kind": "free", "level": 0}}).get("summon")
+	enc.remove_creature(imp.id)
+	check(third != null and enc.get_creature(third.id) == null, "removing the caster removes the hand")
 
 
 func _test_stationary_and_time() -> void:

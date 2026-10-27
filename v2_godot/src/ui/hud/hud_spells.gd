@@ -52,7 +52,13 @@ func on_cast_done(r: Dictionary) -> void:
 	var e: MapEffect = r.get("effect")
 	var who := str(info.get("caster_name", ""))
 	if e == null:
-		hud.show_toast("%s casts %s." % [who, info.get("name", "")], &"success")
+		var conjured: CreatureState = r.get("summon")
+		if conjured != null:
+			hud.show_toast("%s casts %s: drag it on the map." % [who, info.get("name", "")], &"success")
+		elif SpellSummons.conjures(str(info.get("id", ""))) and Session.encounter != null:
+			hud.show_toast("%s cast; no free square near %s for it." % [info.get("name", ""), who], &"warning")
+		else:
+			hud.show_toast("%s casts %s." % [who, info.get("name", "")], &"success")
 		return
 	if bool(r.get("placed", false)):
 		hud.show_toast(("%s: the emanation moves with %s." if e.anchor_id != "" else "%s: placed around %s; it stays there.")
