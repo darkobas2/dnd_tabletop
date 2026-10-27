@@ -4,20 +4,27 @@ extends RefCounted
 ## text only (no library image is sent, decision D10) and one full-body figure on a flat key colour that PortraitKeyer
 ## removes.
 
-const STYLES: Array[String] = ["sticker", "classic", "painted"]
-## The house style of the DM's token library (decision D9).
-const DEFAULT_STYLE := "sticker"
-const STYLE_LABELS := {"sticker": "Sticker (house style)", "classic": "Classic hero", "painted": "Painted miniature"}
+const STYLES: Array[String] = ["realistic", "sticker", "classic", "painted"]
+## Realistic by default: the DM found the chibi house style too cartoonish for player characters.
+const DEFAULT_STYLE := "realistic"
+const STYLE_LABELS := {"realistic": "Realistic", "sticker": "Sticker (chibi)", "classic": "Classic hero",
+	"painted": "Painted miniature"}
 const STYLE_HINTS := {
+	"realistic": "Realistic fantasy art: true adult proportions, a believable face, detailed gear, no cartoon look.",
 	"sticker": "Chibi figure with bold ink and a white die-cut rim, like most of the token library.",
 	"classic": "Heroic proportions, bold ink, flat shading and the same white rim.",
 	"painted": "Painterly shading, natural proportions, no rim (like the Aasimar and Goliath sprites).",
 }
 const STYLE_TEXT := {
+	"realistic": "Style: realistic fantasy character art, like a detailed illustration in a role-playing game book — "
+		+ "true-to-life adult anatomy and proportions (the head about one seventh of the height, never oversized), a "
+		+ "believable face with natural features and expression, realistic materials and textures on clothes, armour and "
+		+ "weapons, soft natural lighting and subtle shading, muted natural colours. Not a cartoon, not chibi, not anime, "
+		+ "no big eyes, no thick outlines, no border. Seen slightly from above and in front, the face fully visible.",
 	"sticker": "Style: a die-cut sticker token — chibi proportions (the head about a third of the height), bold black ink "
 		+ "outlines, flat cel shading with one shadow and one highlight tone, saturated colours, a thick white die-cut "
 		+ "border around the whole silhouette, seen from above and in front like a miniature on a table, the face fully visible.",
-	"classic": "Style: a heroic tabletop token — natural heroic proportions, bold black ink outlines, flat cel shading with one "
+	"classic": "Style: a heroic tabletop token — natural heroic adult proportions (not chibi, the head not oversized), bold black ink outlines, flat cel shading with one "
 		+ "shadow and one highlight tone, saturated colours, a thick white die-cut border around the whole silhouette, seen "
 		+ "slightly from above and in front, the face fully visible.",
 	"painted": "Style: a painted fantasy miniature — natural proportions, soft painterly shading and rich colours, no outline "

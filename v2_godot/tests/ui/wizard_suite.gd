@@ -308,7 +308,7 @@ func _test_ai_blocked() -> void:
 	p.setup({"species": "elf", "class": "wizard", "class_name": "Wizard"})
 	await _frames(2)
 	p.attest(true)
-	t.check(p.key_label.text.contains("GEMINI_API_KEY") and p.attest_check.disabled and not p.attest_check.button_pressed
+	t.check(p.key_label.text.contains("API key") and p.attest_check.disabled and not p.attest_check.button_pressed
 		and p.give_consent(PortraitConsent.record(PortraitConsent.BOTH, true)) != OK and not p.pipeline.has_consent()
 		and p.open_consent() == null and p.webcam_button.disabled and p.file_button.disabled,
 		"no API key: the key message first; no consent screen and no photo, nobody is photographed for nothing")
@@ -514,7 +514,7 @@ func _test_ai_token_created() -> void:
 	var sent: Array = await mock.call("requests")
 	var last: Dictionary = sent[-1] if not sent.is_empty() else {}
 	t.check(sent.size() == before + 1 and last.get("store") == false and str(last.get("prompt", "")).contains("halfling")
-		and str(last.get("prompt", "")).contains("rogue") and str(last.get("prompt", "")).contains("white die-cut border")
+		and str(last.get("prompt", "")).contains("rogue") and str(last.get("prompt", "")).contains("realistic fantasy character art")
 		and last["images"][0]["exif"] == false, "one request: store false, the character, the house style, the photo without EXIF")
 	t.check(not p.approve_check.button_pressed and p.generate_button.disabled and PortraitBudget.spent_usd > 0.0
 		and p.budget_label.text != "Spent this session: $0.00 of $2.00", "the approval is used up; the spending shows")
@@ -545,7 +545,7 @@ func _test_ai_token_created() -> void:
 		and CharacterStore.load_record(cid)["exists"], "Create: the token (transparent, square, at most 512 px), the portrait and the record are written")
 	if not made.is_empty():
 		var meta: Dictionary = made[0].get("portrait", {})
-		t.check(meta.get("model") == PortraitCatalog.DEFAULT_MODEL and meta.get("style") == "sticker" and meta.get("token") == file
+		t.check(meta.get("model") == PortraitCatalog.DEFAULT_MODEL and meta.get("style") == PortraitPrompts.DEFAULT_STYLE and meta.get("token") == file
 			and float(meta.get("cost_usd", 0)) > 0.0 and meta.get("consent", {}).get("adult") == true and meta.get("consent", {}).get("lang") == PortraitConsent.BOTH,
 			"the record keeps the model and style that made the token (not the pickers changed afterwards), its file, the cost and the consent")
 	var jdir := PortraitJobs.dir_of(JOBS, str(job.get("id", "")))

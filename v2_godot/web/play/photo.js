@@ -10,10 +10,10 @@
   var MAX_SIDE = 1024;
   var QUALITY = 0.85;
   var CHUNK = 12 * 1024;
-  var STYLES = [["sticker", "Sticker"], ["classic", "Classic"], ["painted", "Painted"]];
+  var STYLES = [["realistic", "Realistic"], ["sticker", "Sticker"], ["classic", "Classic"], ["painted", "Painted"]];
   var consent = null;
   var shown = { step: "", status: "" };
-  var P = window.__photo = { step: "", lang: "en+sl", adult: false, img: null, url: "", crop: null, style: "sticker", extra: "",
+  var P = window.__photo = { step: "", lang: "en+sl", adult: false, img: null, url: "", crop: null, style: "realistic", extra: "",
     job: "", sent: 0, total: 0, bytes: 0, size: [0, 0], error: "" };
 
   fetch("/app/consent.json").then(function (r) { return r.json(); }).then(function (c) { consent = c; render(); })
