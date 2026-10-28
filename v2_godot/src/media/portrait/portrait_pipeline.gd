@@ -143,7 +143,7 @@ func check(req: Dictionary) -> String:
 	var b := PortraitBudget.problem(cost)
 	if b != "":
 		return b
-	if not GeminiHttp.has_api_key():
+	if not GeminiHttp.can_make_images():
 		return GeminiHttp.NO_KEY_MESSAGE
 	return ""
 

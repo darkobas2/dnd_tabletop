@@ -142,7 +142,7 @@ func start(req: Dictionary) -> Error:
 	if absf(float(req.get("confirmed_cost_usd", -1.0)) - cost) > 0.005:
 		return _refuse(ERR_UNAUTHORIZED, "The cost (%s) was not confirmed." % VeoCatalog.format_usd(cost))
 	if not VeoClient.has_api_key():
-		return _refuse(ERR_UNAUTHORIZED, VeoClient.NO_KEY_MESSAGE)
+		return _refuse(ERR_UNAUTHORIZED, VeoClient.NO_VEO_KEY_MESSAGE)
 	_job = _new_job(KIND_VEO, common, req)
 	_job.merge({"model": model, "resolution": res, "duration_s": secs, "prompt": prompt,
 		"prompt_source": String(req.get("prompt_source", "auto")), "cost_usd": cost, "operation": ""}, true)
@@ -246,7 +246,7 @@ func resume(job_id: String, accept_drift: bool = false) -> Error:
 	if not VeoJobs.is_resumable(rec):
 		return _refuse(ERR_UNAVAILABLE, "That generation cannot be resumed (%s)." % rec.get("state", "?"))
 	if String(rec.get("state", "")) in ["new", "prepared", "submitting", "submitted"] and not VeoClient.has_api_key():
-		return _refuse(ERR_UNAUTHORIZED, VeoClient.NO_KEY_MESSAGE)
+		return _refuse(ERR_UNAUTHORIZED, VeoClient.NO_VEO_KEY_MESSAGE)
 	_job = rec
 	if accept_drift:
 		_job["accept_drift"] = true

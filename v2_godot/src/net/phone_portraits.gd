@@ -54,7 +54,7 @@ func problem() -> String:
 	var keep := PortraitFiles.problem()
 	if keep != "":
 		return "AI tokens cannot be kept on the DM's computer now (%s)." % keep
-	if not GeminiHttp.has_api_key():
+	if not GeminiHttp.can_make_images():
 		return "The DM's computer has no Gemini API key, so no AI token can be made."
 	return ""
 

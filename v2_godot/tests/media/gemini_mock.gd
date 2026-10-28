@@ -54,6 +54,8 @@ func stop() -> void:
 ## No API key, and the Gemini and Veo APIs on DEAD_URL: whatever runs next in this process cannot reach Google.
 static func offline() -> void:
 	OS.unset_environment(GeminiHttp.ENV_KEY)
+	OS.unset_environment(SiteAccount.ENV_TOKEN)
+	OS.set_environment(SiteAccount.ENV_URL, DEAD_URL.trim_suffix("/v1beta"))
 	OS.set_environment(GeminiImageClient.ENV_BASE_URL, DEAD_URL)
 	OS.set_environment(VeoClient.ENV_BASE_URL, DEAD_URL)
 

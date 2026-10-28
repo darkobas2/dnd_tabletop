@@ -139,7 +139,7 @@ func setup(p_pipeline: StandInPipeline, p_campaign: Dictionary, p_encounter: Dic
 	if not pipeline.models.is_empty():
 		_models_state = &"ready"
 		_fill_choices()
-	elif GeminiHttp.has_api_key():
+	elif GeminiHttp.can_make_images():
 		load_models()
 	_refresh()
 
@@ -202,7 +202,7 @@ func blocker() -> String:
 	var keep := CampaignStore.writable_error()
 	if keep != "":
 		return "The map could not be kept: " + keep
-	if not GeminiHttp.has_api_key():
+	if not GeminiHttp.can_make_images():
 		return GeminiHttp.NO_KEY_MESSAGE
 	match _models_state:
 		&"ready":

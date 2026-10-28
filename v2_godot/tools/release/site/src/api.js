@@ -1,5 +1,7 @@
-// The game's API: sign in for a token (Authorization: Bearer), who am I and today's limits, sign out.
+// The game's API: sign in for a token (Authorization: Bearer), who am I and today's limits, sign out, and the AI
+// services on the DM's keys (gemini.js).
 import { LIMITS, hex, json, login, sha256, usedToday } from "./lib.js";
+import { googleError, handleGemini } from "./gemini.js";
 
 const TOKEN_PREFIX = "5e_";
 
@@ -36,7 +38,12 @@ export async function handleApi(req, env, ctx, path) {
     return json({ token, user: user.name });
   }
   const user = await tokenUser(req, env, ctx);
-  if (!user) return json({ error: "signed_out", message: "Sign in to 5e.illegal.audio again." }, 401);
+  const gemini = path.startsWith("/api/gemini/v1beta/");
+  if (!user) {
+    const msg = "Sign in to 5e.illegal.audio again (🔑 API key in the launcher).";
+    return gemini ? googleError(401, "SITE_SIGNED_OUT", msg) : json({ error: "signed_out", message: msg }, 401);
+  }
+  if (gemini) return handleGemini(req, env, ctx, user, path);
   if (path === "/api/me") return me(env, user);
   if (path === "/api/logout" && req.method === "POST") {
     await env.DB.prepare("UPDATE app_tokens SET revoked = 1 WHERE id = ?").bind(user.token_id).run();

@@ -2205,11 +2205,22 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
   caster is removed. `dismiss(enc, caster_id, spell_id := "", concentration_only := false) -> int`, `active(enc)`.
 - `GeminiHttp.api_key()`: `GEMINI_API_KEY`, else the key saved with `save_key(key)` (`user://gemini_key.cfg`, encrypted
   with `OS.get_unique_id()`; "" removes it; never read while `DND_ASSETS_READONLY` is set). `key_source()` →
-  `&"env"` / `&"saved"` / `&""`. The launcher's 🔑 API key opens `ApiKeyDialog`.
+  `&"env"` / `&"saved"` / `&""`. The launcher's 🔑 API key opens `ApiKeyDialog` (site sign-in above the own key).
+- `SiteAccount` (`src/io/site_account.gd`, static): the download site's account (`url()`: `DND_SITE_URL` or
+  https://5e.illegal.audio). `sign_in(parent, user, pass)` saves a token (`user://site_account.cfg`, encrypted like the
+  key; `DND_SITE_TOKEN` wins; never read under `DND_ASSETS_READONLY`), `me(parent)` → `{user, limits, used}`,
+  `sign_out(parent)`. `GeminiHttp.can_make_images()` = own key or signed in; without an own key
+  `GeminiImageClient.via_site()` sends portraits and stand-ins to `SiteAccount.gemini_base()` with
+  `Authorization: Bearer` (the Worker adds the DM's key, counts the user's daily limit and answers errors in Google's
+  shape with a `SITE_*` status whose message is shown as is). Veo never goes through the site (`NO_VEO_KEY_MESSAGE`).
+- Site Worker (`tools/release/site/`): users, game tokens (sha256) and daily usage in D1 `5e-site` (`migrations/`);
+  `/admin` for admins (add, limits, block, password, sign out games); `/api/login`, `/api/me`, `/api/logout`;
+  `/api/gemini/v1beta/` (`gemini.js`: the model list and image models' `generateContent` only, secret
+  `GEMINI_API_KEY`). `add_user.mjs` prints the SQL for a first user.
 - Exported builds (`OS.has_feature("template")`): `ConfigManager.get_base_dir()` is the executable's folder (the data
   folders ship beside it) and `ConfigManager.raw_path(res_path)` maps files Godot does not import (`data/kits`,
   `.gdignore`) there too. `tools/release/package.sh <version>` exports Linux and Windows and zips each with the
-  committed public assets; `tools/release/site/` is the download Worker (login, R2 bucket `5e-releases`);
+  committed public assets; `tools/release/site/` is the download Worker (login, R2 bucket `5e-releases`, see below);
   `tools/release/addon_backgrounds/` is a mechanics-only backgrounds addon unzipped beside the program.
 - `PortraitFiles.write_token` starts `DND_FIGURE_CMD <token path>` in the background when set (the DM's
   `tools/figures/pc_figure.sh`: mesh on the GPU server, rig here, into `_figures_rigged/player_sprites`). The launcher's

@@ -1,7 +1,8 @@
 class_name GeminiImageClient
 extends GeminiHttp
 ## Gemini image generation (generateContent, always "store": false): a prompt plus input images -> one image. Never
-## retries: a refusal arrives as HTTP 200 and may be billed, so only the DM's click starts another call.
+## retries: a refusal arrives as HTTP 200 and may be billed, so only the DM's click starts another call. Without an own
+## key a signed-in SiteAccount's calls go through the site, on the DM's key and within the user's daily limit.
 
 const ENV_BASE_URL := "GEMINI_BASE_URL"
 const METHOD := "generateContent"
@@ -28,6 +29,22 @@ var images_required := true
 
 func _init() -> void:
 	base_url = base_url_from_env(ENV_BASE_URL)
+
+
+static func via_site() -> bool:
+	return not has_api_key() and SiteAccount.signed_in()
+
+
+func _key() -> String:
+	return SiteAccount.token() if via_site() else api_key()
+
+
+func _endpoint() -> String:
+	return SiteAccount.gemini_base() if via_site() else base_url
+
+
+func _auth_header(key: String) -> String:
+	return "Authorization: Bearer " + key if via_site() else super(key)
 
 
 ## Against a list_models() result: {ok, error, input_token_limit}.
@@ -62,7 +79,7 @@ func generate(model: String, prompt: String, images: Array, image_size: String, 
 				or not String(im.get("mime", "")) in ["image/jpeg", "image/png"]:
 			return {"ok": false, "error": "An input image is missing or not a JPEG/PNG image.", "billed": "no"}
 	var body := JSON.stringify(request_body(prompt, images, image_size, aspect_ratio))
-	var r := await _json_call(base_url + "/models/%s:%s" % [model, METHOD], key, HTTPClient.METHOD_POST, body,
+	var r := await _json_call(_endpoint() + "/models/%s:%s" % [model, METHOD], key, HTTPClient.METHOD_POST, body,
 		generate_timeout_s, _serial)
 	if not r.ok:
 		if r.get("cancelled", false):

@@ -3,13 +3,14 @@ extends Node
 ## Gemini API plumbing shared by the Veo and image clients (HTTPRequest only, must be inside the tree). Every public call
 ## is a coroutine returning at least {ok, error}; cancel() makes pending calls return {ok: false, cancelled: true}.
 ## The API key comes from GEMINI_API_KEY or, when that is unset, the key the user saved in the app (user://, encrypted
-## with this machine's id); it is never printed, logged or put in a URL.
+## with this machine's id); it is never printed, logged or put in a URL. Without one, image calls may go through the
+## download site on the DM's key (SiteAccount, GeminiImageClient).
 
 const DEFAULT_BASE_URL := "https://generativelanguage.googleapis.com/v1beta"
 const ENV_KEY := "GEMINI_API_KEY"
 const MAX_MODEL_PAGES := 20
 const KEY_FILE := "user://gemini_key.cfg"
-const NO_KEY_MESSAGE := "No API key: enter your Gemini API key under 🔑 API key in the launcher (a key with billing enabled, from aistudio.google.com)."
+const NO_KEY_MESSAGE := "No API key: sign in to 5e.illegal.audio or enter your own Gemini API key under 🔑 API key in the launcher (a key with billing enabled, from aistudio.google.com)."
 
 var base_url := DEFAULT_BASE_URL
 var request_timeout_s := 60.0        ## model list and other small calls
@@ -47,6 +48,11 @@ static func base_url_from_env(env_name: String) -> String:
 
 static func has_api_key() -> bool:
 	return not api_key().is_empty()
+
+
+## Own key, or signed in to the site (images only: animated maps need an own key).
+static func can_make_images() -> bool:
+	return has_api_key() or SiteAccount.signed_in()
 
 
 ## GEMINI_API_KEY when set, else the saved key; "" = none.
@@ -111,7 +117,7 @@ func list_models() -> Dictionary:
 	var models: Array[Dictionary] = []
 	var token := ""
 	for page in MAX_MODEL_PAGES:
-		var url := base_url + "/models?pageSize=1000" + ("&pageToken=" + token.uri_encode() if token != "" else "")
+		var url := _endpoint() + "/models?pageSize=1000" + ("&pageToken=" + token.uri_encode() if token != "" else "")
 		var r := await _json_call(url, key, HTTPClient.METHOD_GET, "", request_timeout_s, serial)
 		if not r.ok:
 			r["models"] = []
@@ -144,6 +150,15 @@ func _key() -> String:
 	return api_key()
 
 
+## Where the API is (the site for a site account).
+func _endpoint() -> String:
+	return base_url
+
+
+func _auth_header(key: String) -> String:
+	return "x-goog-api-key: " + key
+
+
 ## Hooks for a subclass that shows download progress.
 func _on_download_started(_http: HTTPRequest) -> void:
 	pass
@@ -159,7 +174,7 @@ func _on_cancelled() -> void:
 
 ## {ok, error, data, code, result, retryable}
 func _json_call(url: String, key: String, method: int, body: String, timeout: float, serial: int) -> Dictionary:
-	var headers := PackedStringArray(["x-goog-api-key: " + key])
+	var headers := PackedStringArray([_auth_header(key)])
 	if method == HTTPClient.METHOD_POST:
 		headers.append("Content-Type: application/json")
 	var r := await _call(url, headers, method, body, timeout, "", serial)
@@ -269,6 +284,8 @@ func _describe_failure(r: Dictionary, url: String, key: String) -> Dictionary:
 			if d is Dictionary and d.has("reason"):
 				reason = String(d.reason)
 	message = _scrub(message, key).strip_edges().left(400)
+	if status.begins_with("SITE_"):
+		return {"error": message, "retryable": false}
 	var tag := ("HTTP %d %s" % [code, status]).strip_edges()
 	var tail := (": " + message) if message != "" else "."
 	if reason == "API_KEY_INVALID" or (code == 400 and message.contains("API key")):

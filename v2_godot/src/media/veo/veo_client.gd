@@ -6,6 +6,7 @@ extends GeminiHttp
 signal polled(elapsed_s: float, attempt: int)
 signal download_progress(bytes: int, total: int)   ## total -1 when unknown
 
+const NO_VEO_KEY_MESSAGE := "Animated maps need your own Gemini API key: enter it under 🔑 API key in the launcher (a key with billing enabled, from aistudio.google.com)."
 const ENV_BASE_URL := "VEO_BASE_URL"
 const MAX_REDIRECTS := 8
 
@@ -42,7 +43,7 @@ static func validate_model(model_id: String, models: Array) -> Dictionary:
 func submit(model: String, prompt: String, image: PackedByteArray, mime: String, params: Dictionary) -> Dictionary:
 	var key := _key()
 	if key == "":
-		return {"ok": false, "error": NO_KEY_MESSAGE, "no_key": true}
+		return {"ok": false, "error": NO_VEO_KEY_MESSAGE, "no_key": true}
 	if not _valid_model_id(model):
 		return {"ok": false, "error": "'%s' is not a valid model id." % model}
 	if prompt.strip_edges() == "":
@@ -72,7 +73,7 @@ func submit(model: String, prompt: String, image: PackedByteArray, mime: String,
 func get_operation(operation: String) -> Dictionary:
 	var key := _key()
 	if key == "":
-		return {"ok": false, "error": NO_KEY_MESSAGE, "no_key": true}
+		return {"ok": false, "error": NO_VEO_KEY_MESSAGE, "no_key": true}
 	if not _valid_operation(operation):
 		return {"ok": false, "error": "Invalid operation name."}
 	var r := await _json_call(base_url + "/" + operation, key, HTTPClient.METHOD_GET, "", request_timeout_s, _serial)
@@ -149,7 +150,7 @@ func wait_for_operation(operation: String, started_unix: float = 0.0) -> Diction
 func download(uri: String, dest: String) -> Dictionary:
 	var key := _key()
 	if key == "":
-		return {"ok": false, "error": NO_KEY_MESSAGE, "no_key": true}
+		return {"ok": false, "error": NO_VEO_KEY_MESSAGE, "no_key": true}
 	var serial := _serial
 	var part := dest + ".part"
 	DirAccess.make_dir_recursive_absolute(dest.get_base_dir())

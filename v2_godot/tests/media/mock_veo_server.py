@@ -12,13 +12,16 @@
   POST /v1beta/models/<model>:generateContent        -> the image scenario's answer
   POST /__mock/image_scenario {"mode", "image", "delay"} -> image requests made afterwards
   GET  /__mock/image_requests                        -> summaries of every image request (no payloads)
+  The download site (SiteAccount): /api/gemini/v1beta/... is the API above with "Authorization: Bearer 5e_..." as
+  the key; POST /api/login {"user", "pass"} -> a token when pass is "right"; GET /api/me; POST /api/logout.
 
 Scenario modes: ok, block (safety filter), op_error, submit_500, quota (429), bad_request (400), download_404,
 drop_poll (closes the connection on every poll), drop_poll_once (only the first poll), hang_poll (sleeps 5 s).
 MOCK_BLOCK=1 in the environment makes "block" the default mode.
 Image modes: png, jpeg (the scenario's "image" file as it is), thought (a thought image first, then the image),
 image_safety (finishReason IMAGE_SAFETY), block (promptFeedback.blockReason), text_stop (a text refusal with STOP),
-not_image, bad_request (400), quota (429), server_error (500), hang (sleeps "delay" seconds, then answers png).
+not_image, bad_request (400), quota (429), server_error (500), hang (sleeps "delay" seconds, then answers png),
+site_limit (the site's daily limit, 429 SITE_LIMIT).
 
 The API key is required on every API call but is NEVER logged or stored: only the first 12 hex digits of its
 SHA-256 are recorded, so tests can prove the key was sent without the key ever touching the disk.
@@ -95,6 +98,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _key_ok(self):
         key = self.headers.get("x-goog-api-key", "")
+        auth = self.headers.get("Authorization", "")
+        if not key and getattr(self, "via_site", False) and auth.startswith("Bearer 5e_"):
+            key = auth[len("Bearer "):]
         if not key:
             self._error(403, "PERMISSION_DENIED", "Method doesn't allow unregistered callers (callers without "
                         "established identity). Please use API Key or other form of API consumer identity to call this API.")
@@ -107,6 +113,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(n)
+        if self._site(body):
+            return
         path = urlparse(self.path).path
         if path == "/__mock/scenario":
             cfg = json.loads(body or b"{}")
@@ -207,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
             summary = {"model": model, "store": req.get("store"), "texts": len(texts), "images": images,
                        "prompt": texts[0] if texts else "", "modalities": gc.get("responseModalities"),
                        "aspect": ic.get("aspectRatio"), "size": ic.get("imageSize"), "body_kb": len(body) // 1024,
-                       "key_sha": key_hash(key)}
+                       "key_sha": key_hash(key), "via_site": getattr(self, "via_site", False)}
         except Exception as e:  # noqa: BLE001 - every malformed body is a 400
             return self._error(400, "INVALID_ARGUMENT", f"bad request: {e}")
         with LOCK:
@@ -221,6 +229,8 @@ class Handler(BaseHTTPRequestHandler):
         if mode == "quota":
             return self._error(429, "RESOURCE_EXHAUSTED", "You exceeded your current quota, please check your plan "
                                "and billing details.")
+        if mode == "site_limit":
+            return self._error(429, "SITE_LIMIT", "You have made today's 10 AI portraits on 5e.illegal.audio.")
         if mode == "server_error":
             return self._error(500, "INTERNAL", "Internal error encountered.")
         if mode == "hang":
@@ -252,7 +262,34 @@ class Handler(BaseHTTPRequestHandler):
             cand["content"]["parts"].append({"inlineData": {"mimeType": mime, "data": base64.b64encode(data).decode()}})
         return self._json(200, {"candidates": [cand], "usageMetadata": USAGE, "modelVersion": model})
 
+    def _site(self, body=b""):
+        """The download site's own API, and its Gemini pass-through rewritten to the plain API; True = answered."""
+        self.via_site = self.path.startswith("/api/gemini/")
+        if self.via_site:
+            self.path = self.path[len("/api/gemini"):]
+            return False
+        path = urlparse(self.path).path
+        if path == "/api/login":
+            cfg = json.loads(body or b"{}")
+            if cfg.get("pass") != "right":
+                self._json(401, {"error": "wrong_login", "message": "Wrong user or password."})
+            else:
+                self._json(200, {"token": "5e_mocktoken", "user": cfg.get("user", "")})
+            return True
+        if path == "/api/me":
+            ok = self.headers.get("Authorization", "").startswith("Bearer 5e_")
+            self._json(200 if ok else 401, {"user": "mock", "limits": {"portrait": 10, "figure": 2},
+                                            "used": {"portrait": 3, "figure": 0}} if ok else
+                       {"error": "signed_out", "message": "Sign in to 5e.illegal.audio again."})
+            return True
+        if path == "/api/logout":
+            self._json(200, {"ok": True})
+            return True
+        return False
+
     def do_GET(self):
+        if self._site():
+            return
         u = urlparse(self.path)
         p = u.path
         if p == "/__mock/requests":

@@ -95,7 +95,7 @@ func _ready() -> void:
 	if s != null:
 		PortraitBudget.set_cap(float(s.call("get_setting", PortraitBudget.SETTING, PortraitBudget.DEFAULT_CAP_USD)))
 	cap_spin.set_value_no_signal(PortraitBudget.cap_usd)
-	if _models_state == &"" and PortraitFiles.problem() == "" and GeminiHttp.has_api_key():
+	if _models_state == &"" and PortraitFiles.problem() == "" and GeminiHttp.can_make_images():
 		load_models()
 	_refresh()
 
@@ -119,7 +119,7 @@ func blocker() -> String:
 	var keep := PortraitFiles.problem()
 	if keep != "":
 		return keep
-	if not GeminiHttp.has_api_key():
+	if not GeminiHttp.can_make_images():
 		return GeminiHttp.NO_KEY_MESSAGE + " Library tokens work without it."
 	match _models_state:
 		&"ready":
