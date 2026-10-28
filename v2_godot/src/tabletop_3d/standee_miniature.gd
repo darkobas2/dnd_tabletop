@@ -565,6 +565,7 @@ func _rebuild() -> void:
 	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_sprite.region_enabled = true
+	_sprite.layers = Vision3D.MINI_LAYER
 	_sprite.visible = false
 	_art_pivot.add_child(_sprite)
 	_fig_pivot = Node3D.new()
@@ -927,6 +928,8 @@ func _set_figure(fig: TokenFigures.Figure) -> void:
 	if fig != null:
 		_figure = fig.instance()
 		_fig_pivot.add_child(_figure)
+		for mi in TokenFigures.meshes_of(_figure):
+			mi.layers = Vision3D.MINI_LAYER
 		_bind_animations()
 	_layout_art()
 	_apply_art_look()

@@ -8,7 +8,7 @@ extends RefCounted
 
 const KEY := "v2_grid"
 const CACHE_DIR := "user://grid_cache"
-const CACHE_VERSION := 1
+const CACHE_VERSION := 2
 ## Same 8 % rule as the detector: a WxH fits an image when both axes give the same cell size.
 const FIT_TOL := 0.08
 ## What source values mean: dm = entered by the DM, detected = printed grid, filename / filename_rotated /

@@ -475,6 +475,10 @@ a few ms) > V1's grid `provisional(file, entry, dims, px)` at once while `detect
 native_px)`, scaled from a video's poster to the native size — replaces the grid when it arrives. A saved
 `w/h` that is not V1's 20-column default and does not fit the image within 8 % is never used and is reported
 in `flagged` (`override_warning`), e.g. Witchs Herbgarden's 20×20 on a 795×555 image → the file name's 32×22.
+A file name whose grid divides the image into square cells within 0.5 % (`GridDetector.EXACT_TOL`; the random
+dungeons and caves, exports) fixes the cell size: a matching lattice is snapped to it (its phase kept only when it
+was measured within that share), any other lattice (3-cell floor tiles) gives way to the file name's grid.
+`MapCalibration.CACHE_VERSION` is part of the cache key: raising it drops older detections.
 `hint_for(file, entry)` gives the detector the file-name dims and the DM's `w/h`; `analysis_image(map_path)`
 is the map or an animated map's poster; `to_geometry(cal, map_px)`, `to_saved(cal)`, `from_fields(fields,
 map_px)`, `fits(map_px, cols, rows)`, `describe(cal)`, `source_label(cal)`, `short_label(cal)`, `kind_label(cal)`
@@ -764,7 +768,7 @@ L / the ✨ button toggle, popover patches and the Animate dialog's saved overri
 persisted through `Session.set_map_setting("living", …)`.
 Input: GUI first; presses in `_unhandled_input` reach one tool state machine (`TabletopTools`,
 `tools`; `begin_place_effect(e, aim_only)` places a built effect such as a cast spell's area): `&"select"` (click selects, drag moves with the 5-10-5 movement range and the real path,
-out of range → nearest reachable cell, Shift = DM free move, right-click cancels a drag, empty drag /
+out of range → nearest reachable cell, Shift = DM free move (every move before combat: setting up the scene), right-click cancels a drag, empty drag /
 middle = pan, wheel = zoom at the cursor), `&"walls"` (W: left stroke paints or erases — the first
 cell decides — right stroke erases, Bresenham fill, live preview, exactly one `paint_walls` per
 stroke), `&"ruler"` (R: drag measures with the diagonal rule; the map menu's "Measure from here"
@@ -1609,8 +1613,8 @@ address; no `peer_filter`, the guard and everything else as on the LAN). Message
 `[type u8][stream id u32 LE][payload]` with `T_OPEN` (`{ip}`), `T_DATA`, `T_CLOSE`, `T_ACK` (the server writes at
 most `TunnelPeer.WINDOW` 4 MB unacknowledged, in 64 KB chunks), and text `{t: "ready", base}`; the site refuses with
 close codes 4401 (signed out), 4403 (the code is another account's: a new code), 4409 (opened again elsewhere: off).
-While live, `get_urls()` / `get_link_bases()` start with `base` (`https://play.5e.illegal.audio/join/<code>/`) and its
-host is an allowed name; `get_tunnel_message()` says why it is not live.
+While live, `get_urls()` / `get_link_bases()` start with `base` (`https://play.5e.illegal.audio/join/<code>/`),
+`get_link_base()` is `base` (join links, pairing, cards) and its host is an allowed name; `get_tunnel_message()` says why it is not live.
 `PlayerHttpServer` additions: `ws_paths`, `upgrade_guard(conn, path, headers)` (429 answers), per-connection
 `max_message` / `ping_ms` / `timeout_ms`, the upgrade's `path` / `origin` / `user_agent` on `Conn`, `send_many` (one
 encoding for many sockets), `disconnect_conn`, `ws_clients(path)`, `ws_count_from(ip)`, a route's `csp`.
@@ -2275,3 +2279,7 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
   tables. On the 3D table `Vision3D` scales the room's ambient, sun and fill light (`apply_room`, after `apply_mood`)
   and gives each PC or summon a `SightLight` (what it sees by, `vision_radius_ft`; a carried light replaces it), a warm
   `CarriedLight` and a cool `DarkvisionLight` (OmniLight3D children of its mini).
+  In dim or dark, `apply_minis` adds `MiniFill`, a directional light aimed the way the camera looks that only lights
+  `MINI_LAYER` (figures and standee art, on that layer only), so the minis stay readable while the room is dark; a
+  mini's own lights (`NOT_MINIS`) skip the minis. `TokenFigures` makes loaded figures matte (`_matte`: the generated
+  .glb files are fully metallic, black in the dark and shiny under a light).

@@ -55,6 +55,22 @@ func _test_load() -> void:
 	var box := TokenFigures._bounds(inst, Transform3D.IDENTITY)
 	t.check(is_zero_approx(box.position.y) and box.get_center().x == 0.0 and is_zero_approx(box.get_center().z),
 		"normalized: feet on y = 0, centered (%s)" % str(box))
+	var shiny := 0
+	for mi in TokenFigures.meshes_of(inst):
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if m != null and (m.metallic > 0.0 or m.roughness < 0.8):
+				shiny += 1
+	t.check(shiny == 0, "matte like a painted mini (no metal: black in the dark, a shiny spot under a light)")
+	var metal := MeshInstance3D.new()
+	metal.mesh = BoxMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.metallic = 1.0
+	mat.roughness = 0.3
+	metal.mesh.surface_set_material(0, mat)
+	TokenFigures._matte(metal)
+	t.check(mat.metallic == 0.0 and mat.roughness >= 0.8, "a fully metallic generated figure is made matte")
+	metal.free()
 	inst.free()
 	var again: Array = []
 	TokenFigures.request(base.path_join("monster_tokens/Ogre.png"), func(f: TokenFigures.Figure) -> void: again.append(f))

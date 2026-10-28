@@ -132,9 +132,15 @@ func _test_2d() -> void:
 	t2.begin_token_drag(c.id)
 	var far := c.position + Vector2i(0, 12)
 	t2.drop_token(far)
+	t.check(c.position == far, "before combat a drop goes anywhere, out of range too (%s)" % c.position)
+	enc.move_creature(c.id, target)
+	enc.start_combat()
+	t2.begin_token_drag(c.id)
+	t2.drop_token(far)
 	var pf := S.make_pathfinder(c.id) as TabletopPathfinder
-	pf.compute(target, c.speed)
-	t.check(c.position != far and c.position == pf.nearest_reachable(far), "a drop out of range lands on the nearest reachable cell")
+	pf.compute(target, TurnEconomy.budget_for(enc, c))
+	t.check(c.position != far and c.position == pf.nearest_reachable(far), "in combat a drop out of range lands on the nearest reachable cell")
+	enc.end_combat()
 	# damage / conditions through the encounter reach the token and the file
 	var hp := c.hp
 	S.encounter.damage(c.id, 3)

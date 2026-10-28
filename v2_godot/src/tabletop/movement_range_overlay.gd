@@ -3,7 +3,8 @@ extends Node2D
 
 ## Where a dragged creature may move (TabletopPathfinder: 5-10-5 or PHB diagonals, walls, no corner
 ## cutting, footprint, occupied cells passable but not end-able), the real path to the drop cell and a
-## distance badge beside the token. Shift = DM free move (ignores range and walls, stays on the grid).
+## distance badge beside the token. Shift = DM free move (ignores range and walls, stays on the grid); before combat
+## every move is free (setting up the scene).
 
 const TILE_FILL := Color(0.16, 0.75, 0.42, 0.22)
 const TILE_EDGE := Color(0.16, 0.75, 0.42, 0.65)
@@ -15,6 +16,8 @@ var start_cell: Vector2i = Vector2i.ZERO
 var target_cell: Vector2i = Vector2i.ZERO
 var speed_ft: int = 30
 var free_move: bool = false
+## No fight yet: creatures go anywhere on the grid.
+var setup: bool = false
 var is_active: bool = false
 var drag_world_pos: Vector2 = Vector2.ZERO
 var view_scale: float = 1.0
@@ -48,6 +51,7 @@ func show_range(c: CreatureState, pf: TabletopPathfinder, geo: GridGeometry, enc
 	start_cell = c.position
 	target_cell = c.position
 	speed_ft = TurnEconomy.budget_for(enc, c) # what is left of its turn in a fight
+	setup = enc != null and not enc.initiative.in_combat
 	pf.compute(start_cell, speed_ft)
 	_cover.clear()
 	for anchor: Vector2i in pf.get_reachable():
@@ -55,7 +59,7 @@ func show_range(c: CreatureState, pf: TabletopPathfinder, geo: GridGeometry, enc
 			for dx in footprint:
 				_cover[anchor + Vector2i(dx, dy)] = true
 	is_active = true
-	free_move = false
+	free_move = setup
 	drag_world_pos = geo.footprint_center(start_cell, footprint)
 	_redraw()
 
@@ -65,7 +69,7 @@ func update_drag_pos(world_pos: Vector2, p_free_move: bool = false) -> void:
 	if not is_active:
 		return
 	drag_world_pos = world_pos
-	free_move = p_free_move
+	free_move = p_free_move or setup
 	target_cell = geometry.world_to_anchor(world_pos, footprint)
 	_redraw()
 
@@ -89,9 +93,9 @@ func _redraw() -> void:
 
 
 ## Where a drop on [param target] lands: the target when the move may end there, else the nearest
-## reachable anchor. Free move: the target clamped onto the grid.
+## reachable anchor. Free move (and before combat): the target clamped onto the grid.
 func get_drop_cell(target: Vector2i, p_free_move: bool = false) -> Vector2i:
-	if p_free_move:
+	if p_free_move or setup:
 		return geometry.clamp_cell(target, footprint)
 	if pathfinder == null:
 		return start_cell
@@ -137,7 +141,8 @@ func _draw() -> void:
 func badge_text() -> String:
 	var cost := pathfinder.cost_to(target_cell)
 	if free_move:
-		return "Free move (%d ft)" % TabletopPathfinder.distance_ft(start_cell, target_cell, pathfinder.diagonal_rule)
+		return "%s (%d ft)" % ["Before combat: anywhere" if setup else "Free move",
+			TabletopPathfinder.distance_ft(start_cell, target_cell, pathfinder.diagonal_rule)]
 	if cost >= 0 and pathfinder.can_end_at(target_cell):
 		return "%d ft / %d ft" % [cost, speed_ft]
 	if cost >= 0:

@@ -157,6 +157,11 @@ func _test_prior_harmonic() -> void:
 	check(r20.source == "detected" and _near(r20.cell_px, 40.0, 0.1), "20 px tiles + '20x15' -> 40 px cells (got %.2f; %s)" % [r20.cell_px, r20.notes])
 	var r40 := GridDetector.detect(tiles, {"cols": 40, "rows": 30})
 	check(r40.source == "detected" and _near(r40.cell_px, 20.0, 0.1), "20 px tiles + '40x30' -> 20 px cells (got %.2f)" % r40.cell_px)
+	# a made map (the random dungeons): 3-cell floor tiles over 30x22 cells of exactly 100 px, no printed grid
+	var rooms := _grid_image(3000, 2200, 300.0, Vector2(0, 0), Color.BLACK, 0.5, 1.0, 22, 3)
+	var made := GridDetector.detect(rooms, {"file_name": "Dungeon 1 - 30x22.png"})
+	check(made.cols == 30 and made.rows == 22 and _near(made.cell_px, 100.0, 0.01) and made.origin_px == Vector2.ZERO,
+		"300 px tiles + an exact '30x22' file name -> the file name's 100 px grid, not the tiles (%s; %s)" % [made.cell_px, made.notes])
 
 
 func _test_fallbacks() -> void:

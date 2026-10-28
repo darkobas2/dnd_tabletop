@@ -135,7 +135,7 @@ func poll() -> void:
 func _connect() -> void:
 	var tok := SiteAccount.token()
 	if tok == "":
-		_wait("Sign in to 5e.illegal.audio first (🔑 API key in the launcher).", RETRY_MAX_MS)
+		_wait("Sign in to 5e.illegal.audio first (🔑 API key in the launcher).", RETRY_MIN_MS)   # opens soon after signing in
 		return
 	var url := room_url(room_code())
 	var refused := GeminiHttp.refusal(url.replace("wss://", "https://").replace("ws://", "http://"))

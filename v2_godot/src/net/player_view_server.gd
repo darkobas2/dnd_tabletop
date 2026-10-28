@@ -482,7 +482,10 @@ func get_link_bases() -> PackedStringArray:
 	return out
 
 
+## The internet address while the room on 5e.illegal.audio is live, else the DM's pick of the local ones.
 func get_link_base() -> String:
+	if _running and tunnel.is_live():
+		return tunnel.base
 	var bases := get_link_bases()
 	var chosen := str(Session.get_setting(SETTING_LINK_BASE, ""))
 	if chosen in bases:

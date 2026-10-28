@@ -86,4 +86,17 @@ func _test_3d() -> void:
 	var torch := st.get_node_or_null(^"CarriedLight") as OmniLight3D
 	check(st.get_node_or_null(^"SightLight") == null and torch != null and is_equal_approx(torch.omni_range, 8.0),
 		"dark with a torch: the torch's 40 ft instead")
+	var table := Node3D.new()
+	root.add_child(table)
+	v.apply_minis(table)
+	var fill := table.get_node_or_null(NodePath(Vision3D.MINI_FILL_NAME)) as DirectionalLight3D
+	check(fill != null and fill.visible and fill.light_cull_mask == Vision3D.MINI_LAYER and fill.light_energy > 1.0,
+		"dark: a fill light that reaches only the minis keeps them readable")
+	v.lighting = "bright"
+	v.apply_minis(table)
+	check(not fill.visible, "bright: no mini fill light")
+	var sprite := st.get_node(^"Motion/Art/Sprite") as Sprite3D if st.has_node(^"Motion/Art/Sprite") else null
+	check(sprite == null or sprite.layers == Vision3D.MINI_LAYER, "the standee's art is on the minis' layer only")
+	check(torch.light_cull_mask & Vision3D.MINI_LAYER == 0, "a mini's own light skips the minis (no bright spot on the head)")
+	table.queue_free()
 	st.queue_free()

@@ -243,12 +243,18 @@ func _test_drag_rules() -> void:
 	t.check(not t3.overlay.is_active and not t3.drop_indicator.visible, "range overlay and drop indicator hidden after the drop")
 	t.check(dirty_at_drop, "the move is pending for autosave")
 	var far := target + Vector2i(10, 0)
+	_drag(_base_screen(st), _cell_screen(far))
+	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
+	t.check(aasimar.position == far, "before combat a drop goes anywhere, out of range too (%s)" % aasimar.position)
+	enc.move_creature(aasimar.id, target)
+	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
+	enc.start_combat()
 	var pf: TabletopPathfinder = S.make_pathfinder(aasimar.id)
 	pf.compute(target, aasimar.speed)
 	_drag(_base_screen(st), _cell_screen(far))
 	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
 	t.check(aasimar.position != far and aasimar.position == pf.nearest_reachable(far),
-		"a drop out of range lands on the nearest reachable cell (%s)" % aasimar.position)
+		"in combat a drop out of range lands on the nearest reachable cell (%s)" % aasimar.position)
 	var pos := aasimar.position
 	var wall_cell := pos + Vector2i(1, 0)
 	enc.paint_walls([wall_cell], true)
@@ -256,6 +262,7 @@ func _test_drag_rules() -> void:
 	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout
 	t.check(aasimar.position != wall_cell and not enc.has_wall(aasimar.position), "a drop onto a wall is refused (nearest reachable cell)")
 	enc.paint_walls([wall_cell], false)
+	enc.end_combat()
 	var free_target := Vector2i(1, 12)
 	_drag(_base_screen(st), _cell_screen(free_target), true)
 	await t.create_timer(StandeeMiniature.MAX_WALK_TIME + 0.2).timeout

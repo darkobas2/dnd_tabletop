@@ -2,7 +2,7 @@ class_name MovementOverlay3D
 extends Node3D
 
 ## Movement range while a standee is dragged (reachable cells, real path, distance badge; Shift =
-## free move) and the ruler (distance between two cells with the table's diagonal rule).
+## free move; before combat every move is free) and the ruler (distance between two cells with the table's diagonal rule).
 
 const TILE_Y := 0.03
 const PATH_Y := 0.04
@@ -18,6 +18,8 @@ var start_cell := Vector2i.ZERO
 var target_cell := Vector2i.ZERO
 var speed_ft := 30
 var free_move := false
+## No fight yet: creatures go anywhere on the grid.
+var setup := false
 var is_active := false
 var ruler_active := false
 var diagonal_rule := TabletopPathfinder.DiagonalRule.FIVE_TEN_FIVE
@@ -78,7 +80,8 @@ func show_range(c: CreatureState, pf: TabletopPathfinder, enc: EncounterState = 
 	start_cell = c.position
 	target_cell = c.position
 	speed_ft = TurnEconomy.budget_for(enc, c) # what is left of its turn in a fight
-	free_move = false
+	setup = enc != null and not enc.initiative.in_combat
+	free_move = setup
 	pf.compute(start_cell, speed_ft)
 	var cover := {}
 	for anchor: Vector2i in pf.get_reachable():
@@ -97,6 +100,7 @@ func show_range(c: CreatureState, pf: TabletopPathfinder, enc: EncounterState = 
 	is_active = true
 	_pointer = Vector2(start_cell) + Vector2.ONE * footprint * 0.5
 	_set_visible(true)
+	_tiles.visible = not setup
 	_refresh()
 
 
@@ -105,8 +109,8 @@ func update_target(center_cells: Vector2, p_free: bool) -> void:
 	if not is_active:
 		return
 	_pointer = center_cells
-	free_move = p_free
-	_tiles.visible = not p_free
+	free_move = p_free or setup
+	_tiles.visible = not free_move
 	target_cell = Vector2i((center_cells - Vector2.ONE * footprint * 0.5).round())
 	_refresh()
 
@@ -116,7 +120,7 @@ func update_target(center_cells: Vector2, p_free: bool) -> void:
 func get_drop_cell(target: Vector2i, p_free: bool) -> Vector2i:
 	if pathfinder == null:
 		return start_cell
-	if p_free:
+	if p_free or setup:
 		return Vector2i(clampi(target.x, 0, maxi(0, pathfinder.cols - footprint)),
 			clampi(target.y, 0, maxi(0, pathfinder.rows - footprint)))
 	return pathfinder.nearest_reachable(target)
@@ -125,7 +129,7 @@ func get_drop_cell(target: Vector2i, p_free: bool) -> Vector2i:
 func can_end_at(cell: Vector2i, p_free: bool) -> bool:
 	if pathfinder == null:
 		return false
-	return p_free or pathfinder.can_end_at(cell)
+	return p_free or setup or pathfinder.can_end_at(cell)
 
 
 func hide_range() -> void:
@@ -191,7 +195,8 @@ func _refresh() -> void:
 		_path.mesh = _ribbon(tail, 0.06, true, mesh)
 	var text := ""
 	if free_move:
-		text = "Free move (%d ft)" % TabletopPathfinder.distance_ft(start_cell, target_cell, diagonal_rule)
+		text = "%s (%d ft)" % ["Before combat: anywhere" if setup else "Free move",
+			TabletopPathfinder.distance_ft(start_cell, target_cell, diagonal_rule)]
 	elif cost >= 0 and can_end:
 		text = "%d ft / %d ft" % [cost, speed_ft]
 	elif cost >= 0:

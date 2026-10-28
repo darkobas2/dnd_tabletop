@@ -105,7 +105,22 @@ static func _load(path: String) -> Dictionary:
 	root.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	for mi in meshes_of(root):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_matte(mi)
 	return {"scene": holder, "size": box.size}
+
+
+## Painted minis are matte: the generated figures come out fully metallic, which leaves them black wherever the room is
+## dark and puts a shiny spot on their heads under a light.
+static func _matte(mi: MeshInstance3D) -> void:
+	if mi.mesh == null:
+		return
+	for i in mi.mesh.get_surface_count():
+		var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+		if m != null:
+			m.metallic = 0.0
+			m.metallic_texture = null
+			m.metallic_specular = 0.25
+			m.roughness = maxf(m.roughness, 0.8)
 
 
 static func _on_loaded(result: Dictionary, path: String, stamp: String) -> void:

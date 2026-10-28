@@ -153,6 +153,16 @@ func _test_settings() -> void:
 	p._port_spin.value = 18995
 	await _frames(1)
 	t.check(PV.get_configured_port() == 18995, "the port spin box stores the port")
+	p._tunnel_check.button_pressed = true
+	await _frames(2)
+	var signin: Array = p.get_children().filter(func(n: Node) -> bool: return n is ApiKeyDialog)
+	t.check(PV.is_tunnel_enabled() and signin.size() == 1 and (signin[0] as ApiKeyDialog).visible,
+		"phones over the internet while signed out: the sign-in window opens by itself")
+	t.check(p._tunnel_sign_in.visible, "and the Sign in… button stays beside the note")
+	(signin[0] as ApiKeyDialog).hide()
+	p._tunnel_check.button_pressed = false
+	await _frames(2)
+	t.check(not PV.is_tunnel_enabled() and not p._tunnel_sign_in.visible, "off again: no sign-in note")
 	p.get_parent().queue_free()
 	await _frames(2)
 

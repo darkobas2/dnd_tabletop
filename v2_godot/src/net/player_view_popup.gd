@@ -23,6 +23,7 @@ var _autostart_check: CheckBox
 var _living_check: CheckBox
 var _tunnel_check: CheckBox
 var _tunnel_label: Label
+var _tunnel_sign_in: Button
 var _names_edit: LineEdit
 var _refused_label: Label
 var _error_label: Label
@@ -181,13 +182,26 @@ func _build() -> void:
 	_tunnel_check.add_theme_icon_override("checked", check_icon(true))
 	_tunnel_check.toggled.connect(func(on: bool) -> void:
 		PlayerView.set_tunnel_enabled(on)
-		_refresh())
+		_refresh()
+		if on and not SiteAccount.signed_in():
+			open_sign_in())
 	opts.add_child(_tunnel_check)
+	var tunnel_row := HBoxContainer.new()
+	tunnel_row.add_theme_constant_override("separation", 8)
+	root.add_child(tunnel_row)
 	_tunnel_label = dim_label("")
 	_tunnel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tunnel_label.custom_minimum_size = Vector2(680, 0)
+	_tunnel_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tunnel_label.add_theme_color_override("font_color", COLOR_GOLD)
 	_tunnel_label.visible = false
-	root.add_child(_tunnel_label)
+	tunnel_row.add_child(_tunnel_label)
+	_tunnel_sign_in = Button.new()
+	_tunnel_sign_in.text = "🔑 Sign in…"
+	_tunnel_sign_in.tooltip_text = "Sign in to 5e.illegal.audio: the table opens there a moment later"
+	_tunnel_sign_in.focus_mode = Control.FOCUS_NONE
+	_tunnel_sign_in.visible = false
+	_tunnel_sign_in.pressed.connect(open_sign_in)
+	tunnel_row.add_child(_tunnel_sign_in)
 	var names_row := HBoxContainer.new()
 	names_row.add_theme_constant_override("separation", 10)
 	root.add_child(names_row)
@@ -404,6 +418,19 @@ func _refresh() -> void:
 	_refresh_connections()
 
 
+## The sign-in window (the room opens a moment after signing in).
+func open_sign_in() -> ApiKeyDialog:
+	var d := ApiKeyDialog.new()
+	d.visibility_changed.connect(func() -> void:
+		if not d.visible:
+			_refresh_tunnel()
+			d.queue_free())
+	add_child(d)
+	d.popup_centered()
+	d.site_user.grab_focus.call_deferred()
+	return d
+
+
 func _refresh_tunnel() -> void:
 	var why: String = PlayerView.get_tunnel_message()
 	var text := ""
@@ -413,6 +440,7 @@ func _refresh_tunnel() -> void:
 		text = why
 	_tunnel_label.text = text
 	_tunnel_label.visible = text != ""
+	_tunnel_sign_in.visible = PlayerView.is_tunnel_enabled() and not SiteAccount.signed_in()
 
 
 ## One line per socket: who (the character, the TV, the shared page), the device and address, since when, messages.

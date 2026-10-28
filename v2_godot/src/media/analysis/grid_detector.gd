@@ -63,6 +63,10 @@ static func parse_dims(file_name: String) -> Vector2i:
 	return d if d.x >= 1 and d.y >= 1 else NO_PRIOR
 
 
+## A file name whose grid gives square cells within this share is taken as the grid.
+const EXACT_TOL := 0.005
+
+
 ## Picks the grid from the lattices (priors decide between harmonics) or falls back to the priors.
 static func decide(results: Array[Dictionary], w: int, h: int, hint: Dictionary, scale: int) -> Dictionary:
 	var fn := _hint_dims(hint, "cols", "rows")
@@ -81,6 +85,8 @@ static func decide(results: Array[Dictionary], w: int, h: int, hint: Dictionary,
 		priors.append({"source": "override", "cell": float(w) / ov.x, "count": ov.x, "axis": "cols"})
 		priors.append({"source": "override", "cell": float(h) / ov.y, "count": ov.y, "axis": "rows"})
 	var notes := PackedStringArray()
+	# the file name's grid divides the image into square cells (made maps, exports): its cell size is exact
+	var exact := fn != NO_PRIOR and absf(float(w) / fn.x - float(h) / fn.y) <= EXACT_TOL * float(w) / fn.x
 	var valid: Array[Dictionary] = []
 	for c in results:
 		if c.z >= 4.0 and c.conf > 0.0:
@@ -128,12 +134,23 @@ static func decide(results: Array[Dictionary], w: int, h: int, hint: Dictionary,
 				if not mm.is_empty():
 					notes.append("prior %s %d %s is %.2fx the detected lattice" % [mm[0].source, mm[0].count, mm[0].axis, k])
 					break
+		if exact and not m.any(func(p: Dictionary) -> bool: return p.source == "filename"):
+			notes.append("file name %dx%d divides the image exactly; the detected %.2f px lattice does not match it" % [
+				fn.x, fn.y, chosen.P * scale])
+			return _fallback(w, h, scale, "filename", fn.x, 0.9, notes, cand_list)
 		var needed := WEAK_CONF if not m.is_empty() else (DETECT_CONF if not priors.is_empty() else DETECT_CONF_ALONE)
 		if conf < needed:
 			notes.append("weak lattice %.2f px ignored (confidence %.2f)" % [chosen.P * scale, conf])
 		else:
 			var period: float = chosen.P * scale
 			var offset := Vector2(fposmod(chosen.phx * scale, period), fposmod(chosen.phy * scale, period))
+			if exact and m.any(func(p: Dictionary) -> bool: return p.source == "filename"):
+				var cell := float(w) * scale / fn.x
+				# a lattice measured off the exact size has no reliable phase either: the grid starts at the corner
+				offset = offset if absf(period - cell) <= EXACT_TOL * cell else Vector2.ZERO
+				period = cell
+				offset = Vector2(fposmod(offset.x, period), fposmod(offset.y, period))
+				notes.append("cell size from the file name, which divides the image exactly")
 			var origin := Vector2(offset.x - period if offset.x >= 0.5 * period else offset.x,
 				offset.y - period if offset.y >= 0.5 * period else offset.y)
 			for r in rel:

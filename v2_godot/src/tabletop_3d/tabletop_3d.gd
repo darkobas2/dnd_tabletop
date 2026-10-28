@@ -208,8 +208,17 @@ func apply_mood() -> void:
 	hud.set_toggle_state(&"mood", on)
 	vision.shadows = TableLook3D.rich_enabled()
 	vision.apply_room(world_env.environment, [get_node_or_null(^"Sun"), get_node_or_null(^"Fill")])
+	vision.apply_minis(self)
+	_aim_mini_fill()
 	for st: StandeeMiniature in standees.values():
 		vision.update(st)
+
+
+## The minis' fill light shines the way the camera looks, onto the faces the table sees.
+func _aim_mini_fill() -> void:
+	var fill := get_node_or_null(NodePath(Vision3D.MINI_FILL_NAME)) as DirectionalLight3D
+	if fill != null and rig != null and rig.camera.is_inside_tree():
+		fill.global_basis = rig.camera.global_basis
 
 
 func _flat_quad(node_name: String, color: Color, y: float) -> MeshInstance3D:
@@ -433,6 +442,7 @@ func _process(delta: float) -> void:
 		_orient_dirty = false
 		for st: StandeeMiniature in standees.values():
 			st.face_camera(rig.yaw, rig.pitch)
+		_aim_mini_fill()
 	if hud == null or hud.is_text_input_focused() or not DisplayServer.window_is_focused():
 		return
 	var dir := Vector2.ZERO

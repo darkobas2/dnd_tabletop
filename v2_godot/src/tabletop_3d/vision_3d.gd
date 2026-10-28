@@ -14,6 +14,13 @@ const SCALE := {"bright": 1.0, "dim": 0.25, "dark": 0.03}
 const WARM := Color(1.0, 0.78, 0.48)
 const DARKVISION := Color(0.62, 0.70, 0.95)
 const SIGHT := Color(0.95, 0.92, 0.85)
+## Render layer of the minis (figures and standees, only this layer): the mini fill light reaches only them, a mini's
+## own lights (just above its head) skip them.
+const MINI_LAYER := 1 << 10
+const NOT_MINIS := 0xFFFFF & ~MINI_LAYER
+const MINI_FILL_NAME := "MiniFill"
+## The mini fill light's energy: in dim or dark the minis stay readable while the room goes dark.
+const MINI_FILL := {"bright": 0.0, "dim": 0.9, "dark": 1.6}
 
 var lighting: String = "bright"
 ## (CreatureState) -> int darkvision in feet.
@@ -31,6 +38,21 @@ func apply_room(env: Environment, lights: Array) -> void:
 	for l: Variant in lights:
 		if l is Light3D:
 			(l as Light3D).light_energy *= k
+
+
+## The light that keeps the minis readable in dim and dark rooms (made under [param parent] on first use).
+func apply_minis(parent: Node3D) -> void:
+	var fill := parent.get_node_or_null(NodePath(MINI_FILL_NAME)) as DirectionalLight3D
+	if fill == null:
+		fill = DirectionalLight3D.new()
+		fill.name = MINI_FILL_NAME
+		fill.light_color = Color(0.95, 0.9, 0.82)
+		fill.light_cull_mask = MINI_LAYER
+		fill.light_specular = 0.0
+		fill.shadow_enabled = false
+		parent.add_child(fill)
+	fill.light_energy = float(MINI_FILL.get(lighting, 0.0))
+	fill.visible = fill.light_energy > 0.0
 
 
 ## The carried and darkvision lights of [param st] for the lighting now.
@@ -76,5 +98,6 @@ func _light(st: StandeeMiniature, light_name: String, on: bool) -> OmniLight3D:
 		l = OmniLight3D.new()
 		l.name = light_name
 		l.position = Vector3(0, HEIGHT, 0)
+		l.light_cull_mask = NOT_MINIS
 		st.add_child(l)
 	return l
