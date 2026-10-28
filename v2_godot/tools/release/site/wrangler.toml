@@ -8,4 +8,11 @@ routes = [{ pattern = "5e.illegal.audio", custom_domain = true }]
 binding = "FILES"
 bucket_name = "5e-releases"
 
-# Secrets (wrangler secret put): USERS = {"name": "<hash from add_user.mjs>"}, SESSION_SECRET = long random string
+# Users, the game's sign-in tokens and daily usage (migrations/).
+[[d1_databases]]
+binding = "DB"
+database_name = "5e-site"
+database_id = "7013822e-e3c1-4608-b0b7-ca7415c1a761"
+migrations_dir = "migrations"
+
+# Secrets (wrangler secret put): SESSION_SECRET = long random string
