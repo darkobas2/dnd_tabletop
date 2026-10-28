@@ -28,11 +28,15 @@ async function downloads(env, user) {
 <a class="btn" href="/dl/${encodeURIComponent(name)}">Download</a></div>`;
   };
   return page("5e Tabletop: downloads", `<main><h1>🐉 5e Tabletop</h1>
-<p>A virtual tabletop for 5e: 2D and 3D tables on the DM's computer, players join from their phones on the same Wi-Fi.</p>
+<p>A virtual tabletop for 5e: 2D and 3D tables on the DM's computer, players join from their phones on the same Wi-Fi
+or over the internet.</p>
 ${files.length ? files.map(row).join("") : `<div class="card">No builds uploaded yet.</div>`}
 <div class="card"><strong>Getting started</strong><p>Unzip anywhere and run <code>5e-Tabletop.exe</code> (Windows) or
 <code>5e-Tabletop.x86_64</code> (Linux, <code>chmod +x</code> first). Keep the folders next to it: maps and tokens live there.
-AI portraits and animated maps need your own Gemini API key: <strong>🔑 API key</strong> in the launcher.</p></div>
+Sign in with this site's user and password under <strong>🔑 API key</strong> in the launcher for AI portraits
+(${user.portraits_per_day} a day) and 3D figures of new characters (${user.figures_per_day} a day), and to let phones join
+your table over the internet (<strong>📡 Player View</strong> → “Phones over the internet”). Animated maps need your own Gemini
+API key.</p></div>
 <small>Signed in as ${esc(user.name)} · ${user.admin ? '<a href="/admin">users</a> · ' : ""}<a href="/logout">sign out</a> · Rules content: SRD 5.1 / 5.2.1, CC-BY-4.0.
 Not affiliated with Wizards of the Coast.</small></main>`);
 }
