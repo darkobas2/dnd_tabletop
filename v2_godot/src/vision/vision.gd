@@ -78,7 +78,7 @@ static func sight(c: CreatureState, lighting: String, darkvision_ft: int, sight_
 	var dim := int(lit.get("dim", 0))
 	match lighting:
 		"dark":
-			return {"sight_ft": bright + dim if bright > 0 else 5, "sight_energy": 1.25 if bright > 0 else 0.3,
+			return {"sight_ft": bright + dim if bright > 0 else 10, "sight_energy": 1.25 if bright > 0 else 0.75,
 				"bright_ft": bright, "dim_ft": dim, "darkvision_ft": darkvision_ft}
 		"dim":
 			return {"sight_ft": maxi(sight_ft, bright + dim), "sight_energy": 1.0 if bright > 0 else 0.6,

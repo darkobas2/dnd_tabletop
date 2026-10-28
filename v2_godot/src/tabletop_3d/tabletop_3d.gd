@@ -102,6 +102,7 @@ func _ready() -> void:
 	vision.darkvision_of = func(c: CreatureState) -> int:
 		return Vision.darkvision_for(c, Session.characters, Session.spells.table_ruleset())
 	vision.lighting = Vision.lighting_of(Session.get_map_settings(), Session.map_path)
+	vision.sight_ft = int(Session.get_setting("vision_radius_ft"))
 	_build_scene()
 	_build_hud()
 	hud.set_lighting(vision.lighting)

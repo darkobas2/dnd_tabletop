@@ -2,20 +2,25 @@ class_name Vision3D
 extends RefCounted
 
 ## The map's lighting on the 3D table (Vision): dim or dark turns the room's ambient, key and fill light down, and each
-## PC or summon gets the light it carries (a warm OmniLight3D, its range the bright plus dim radius) and a faint cool
-## darkvision light, both children of its mini so they walk with it. 1 world unit = 1 cell (5 ft).
+## PC or summon gets a sight light (what it sees by, as the 2D fog's vision light), the light it carries (warm, its
+## range the bright plus dim radius) and a cool darkvision light, all children of its mini so they walk with it.
+## 1 world unit = 1 cell (5 ft).
 
+const SIGHT_NAME := "SightLight"
 const LIGHT_NAME := "CarriedLight"
 const DARKVISION_NAME := "DarkvisionLight"
 const HEIGHT := 1.4
-const SCALE := {"bright": 1.0, "dim": 0.45, "dark": 0.1}
+const SCALE := {"bright": 1.0, "dim": 0.25, "dark": 0.03}
 const WARM := Color(1.0, 0.78, 0.48)
 const DARKVISION := Color(0.62, 0.70, 0.95)
+const SIGHT := Color(0.95, 0.92, 0.85)
 
 var lighting: String = "bright"
 ## (CreatureState) -> int darkvision in feet.
 var darkvision_of: Callable = Callable()
 var shadows: bool = true
+## The table's vision radius in good light (the vision_radius_ft setting).
+var sight_ft: int = 60
 
 
 ## Scales the room's light for the lighting; call after anything that resets it (the mood, the rich look).
@@ -33,8 +38,16 @@ func update(st: StandeeMiniature) -> void:
 	var c := st.creature
 	var gives := FogOfWarManager.has_vision(c) and lighting != "bright"
 	var dv := int(darkvision_of.call(c)) if darkvision_of.is_valid() else Vision.creature_darkvision(c)
-	var s := Vision.sight(c, lighting, dv, 0)
+	var s := Vision.sight(c, lighting, dv, sight_ft)
 	var bright := int(s["bright_ft"])
+	var seen := _light(st, SIGHT_NAME, gives and bright == 0)
+	if seen != null:
+		seen.light_color = SIGHT
+		seen.omni_range = maxf(1.5, float(s["sight_ft"]) / GridGeometry.FEET_PER_CELL)
+		seen.omni_attenuation = 0.4
+		seen.light_energy = 3.0 * float(s["sight_energy"])
+		seen.light_specular = 0.2
+		seen.shadow_enabled = shadows
 	var carried := _light(st, LIGHT_NAME, gives and bright > 0)
 	if carried != null:
 		carried.light_color = WARM
@@ -46,8 +59,8 @@ func update(st: StandeeMiniature) -> void:
 	if sees != null:
 		sees.light_color = DARKVISION
 		sees.omni_range = float(s["darkvision_ft"]) / GridGeometry.FEET_PER_CELL
-		sees.omni_attenuation = 0.5
-		sees.light_energy = 1.8 if lighting == "dim" else 1.4
+		sees.omni_attenuation = 0.3
+		sees.light_energy = 3.0
 		sees.light_specular = 0.0
 		sees.shadow_enabled = false
 

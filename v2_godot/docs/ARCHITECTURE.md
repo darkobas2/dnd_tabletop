@@ -2228,7 +2228,9 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
   the light a creature carries (`extra.light_source`: torch, lantern, light cantrip, candle; token menu 🔦 Light) and
   its darkvision (a character's species or lineage, a party sprite's file-name race, else `extra.darkvision`).
   `sight(c, lighting, darkvision_ft, sight_ft)` sizes `FogOfWarManager`'s lights: in bright light the vision radius;
-  in the dark the carried light (bright core, dim rim) plus a grey `DarkvisionLight`; in dim light darkvision sees
+  in the dark the carried light (bright core, dim rim; without one only 10 ft around the creature) plus a grey
+  `DarkvisionLight`; in dim light darkvision sees
   normally. A dim or dark map opens with the fog on. `Vision.darkvision_for(c, sync, ruleset)` is shared by both
   tables. On the 3D table `Vision3D` scales the room's ambient, sun and fill light (`apply_room`, after `apply_mood`)
-  and gives each PC or summon a warm `CarriedLight` and a cool `DarkvisionLight` (OmniLight3D children of its mini).
+  and gives each PC or summon a `SightLight` (what it sees by, `vision_radius_ft`; a carried light replaces it), a warm
+  `CarriedLight` and a cool `DarkvisionLight` (OmniLight3D children of its mini).

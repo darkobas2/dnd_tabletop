@@ -236,11 +236,14 @@ func _tabletop_3d_dark_shot() -> bool:
 	_copy_figures()
 	var enc: EncounterState = session.encounter
 	var pcs := enc.creatures.filter(func(c: CreatureState) -> bool: return c.is_player)
-	if pcs.size() > 0:
-		enc.update_creature((pcs[0] as CreatureState).id, {Vision.LIGHT_KEY: "torch"})
-	if pcs.size() > 1:
-		enc.update_creature((pcs[1] as CreatureState).id, {Vision.DARKVISION_KEY: 60})
-	session.set_map_setting(Vision.LIGHTING_SETTING, "dark")
+	var lighting := OS.get_environment("CAPTURE_LIGHTING")
+	if lighting == "":
+		lighting = "dark"
+		if pcs.size() > 0:
+			enc.update_creature((pcs[0] as CreatureState).id, {Vision.LIGHT_KEY: "torch"})
+		if pcs.size() > 1:
+			enc.update_creature((pcs[1] as CreatureState).id, {Vision.DARKVISION_KEY: 60})
+	session.set_map_setting(Vision.LIGHTING_SETTING, lighting)
 	session.goto_tabletop_3d()
 	await _frames(60)
 	var ok := await _save("tabletop_3d_dark")
