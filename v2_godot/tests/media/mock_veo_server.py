@@ -285,7 +285,61 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/logout":
             self._json(200, {"ok": True})
             return True
+        if path.startswith("/api/figures") or path == "/__mock/figure_scenario" or path == "/__mock/figures":
+            self._figures(path, body)
+            return True
         return False
+
+    def _figures(self, path, body):
+        """3D figures through the site: queued, then two steps of work per poll, then done (or failed / over the limit)."""
+        with LOCK:
+            figs = STATE.setdefault("figures", {})
+            scen = STATE.setdefault("figure_scenario", {"mode": "ok", "glb": ""})
+            if path == "/__mock/figure_scenario":
+                scen.update(json.loads(body or b"{}"))
+                return self._json(200, {"ok": True})
+            if path == "/__mock/figures":
+                return self._json(200, {"figures": figs})
+            if not self.headers.get("Authorization", "").startswith("Bearer 5e_"):
+                return self._json(401, {"error": "signed_out", "message": "Sign in to 5e.illegal.audio again."})
+            if path == "/api/figures" and self.command == "POST":
+                if scen["mode"] == "limit":
+                    return self._json(429, {"error": "limit", "message": "You have ordered today's 2 3D figures on 5e.illegal.audio. More tomorrow."})
+                fid = "%024x" % (len(figs) + 1)
+                figs[fid] = {"status": "queued", "polls": 0, "png": len(body), "name": parse_qs(urlparse(self.path).query).get("name", [""])[0],
+                             "png_ok": body[:4] == b"\x89PNG", "deleted": False}
+                return self._json(200, {"id": fid, "status": "queued", "stage": "", "progress": 0, "position": 2, "message": ""})
+            parts = path.split("/")
+            fid = parts[3] if len(parts) > 3 else ""
+            f = figs.get(fid)
+            if f is None or f["deleted"]:
+                return self._json(404, {"error": "not_found", "message": "This figure is gone from 5e.illegal.audio."})
+            if self.command == "DELETE":
+                f["deleted"] = True
+                return self._json(200, {"ok": True})
+            if len(parts) > 4 and parts[4] == "glb":
+                data = open(scen["glb"], "rb").read()
+                self.send_response(200)
+                self.send_header("Content-Type", "model/gltf-binary")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            f["polls"] += 1
+            steps = [("queued", "", 0.0), ("working", "views", 0.3), ("working", "mesh", 0.7)]
+            if f["polls"] < len(steps):
+                f["status"], stage, prog = steps[f["polls"]]
+            elif scen["mode"] == "fail":
+                f["status"], stage, prog = "failed", "", 0.0
+            else:
+                f["status"], stage, prog = "done", "done", 1.0
+            return self._json(200, {"id": fid, "status": f["status"], "stage": stage, "progress": prog, "position": 1,
+                                    "message": "The figure could not be made on the server. The daily count was given back."
+                                    if f["status"] == "failed" else ""})
+
+    def do_DELETE(self):
+        if not self._site():
+            self._json(404, {})
 
     def do_GET(self):
         if self._site():

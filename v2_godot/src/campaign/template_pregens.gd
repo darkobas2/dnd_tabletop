@@ -281,7 +281,7 @@ static func install(t: Dictionary, ruleset: String, count: int, warnings: Array)
 		if taken.has(sprite):
 			copy = PortraitFiles.token_file_name(cid, name, taken.keys() + used)
 			var img: Variant = MediaFiles.load_image_file(src).get("image")
-			if not img is Image or PortraitFiles.write_token(copy, img) == "":
+			if not img is Image or PortraitFiles.write_token(copy, img, false) == "":
 				warnings.append("%s was not added: %s is another character's sprite and its copy was not written (%s)" % [
 					name, sprite, PortraitFiles.last_error if img is Image else "the sprite cannot be read"])
 				continue

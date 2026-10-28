@@ -2230,6 +2230,12 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
   `GEMINI_API_KEY`); `/api/room/<code>` and `play.5e.illegal.audio` (`room.js`: a Durable Object `Room` per code,
   owned by the first account that opens it; `/join/<code>/<rest>` sets the `5e_room` cookie and redirects to `/<rest>`,
   then GET/HEAD and WebSockets go to the game as streams, phone WebSockets framed and pings answered in the room).
+  `/api/figures` (`figures.js`, D1 `figure_jobs`, R2 `figures/in|out/`): the game's POST (PNG ≤ 8 MB, the user's
+  `figures_per_day`, at most 3 open), GET status (`position` while queued), `/glb`, DELETE; `/api/runner/` for a user
+  with `runner = 1` (claim, token, progress = heartbeat, glb, fail = count back; a job silent 15 min is queued again,
+  finished ones go after 7 days). The runner is `tools/figures/runner.py` on darkllm (`~/opt/mini3d/runner.py`, token
+  in `runner/token`, systemd user unit `figure-runner.service`; views, Hunyuan3D-2 and the rig with `venv_rig`'s bpy;
+  `~/opt/mini3d/.gpu.lock` shared with `pc_figure.sh`; `--once` = one job).
   `add_user.mjs` prints the SQL for a first user. Local check: `wrangler dev --local --var DEV_PLAY:1` (dev rewrites
   every host, so phone requests carry an `x-dev-play` header there).
 - Exported builds (`OS.has_feature("template")`): `ConfigManager.get_base_dir()` is the executable's folder (the data
@@ -2237,8 +2243,17 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
   `.gdignore`) there too. `tools/release/package.sh <version>` exports Linux and Windows and zips each with the
   committed public assets; `tools/release/site/` is the download Worker (login, R2 bucket `5e-releases`, see below);
   `tools/release/addon_backgrounds/` is a mechanics-only backgrounds addon unzipped beside the program.
-- `PortraitFiles.write_token` starts `DND_FIGURE_CMD <token path>` in the background when set (the DM's
-  `tools/figures/pc_figure.sh`: mesh on the GPU server, rig here, into `_figures_rigged/player_sprites`). The launcher's
+- `PortraitFiles.write_token(file, img, site_order := true, display_name := "")` starts `DND_FIGURE_CMD <token path>`
+  in the background when set (the DM's `tools/figures/pc_figure.sh`: mesh on the GPU server, rig here, into
+  `_figures_rigged/player_sprites`); without it, a player signed in to the site orders the figure there:
+  `SiteFigures.order(token_path, name)` (`src/media/site_figures.gd`, one node under the tree root, `instance()`; open
+  jobs kept in `user://site_figures.json`) uploads the PNG to `/api/figures`, polls it every 5 s, downloads the rigged
+  `.glb` to `SiteFigures.figure_path(token)` (= `_figures_rigged/<token folder>/<stem>.glb`), deletes the job, emits
+  `TokenDisplay.events.changed(&"figures")` and asks for the window's attention; `jobs` `[{key, token, name, id,
+  status (uploading, queued, working, downloading, done, failed), stage, progress, position, message}]`, `dismiss(key)`
+  (an open job is deleted on the site; still queued = the day's count back), signals `changed`, `finished(job)`.
+  `FigureProgressPanel` (CanvasLayer 90, bottom right over every screen) shows each with `status_text(job)` and a bar.
+  Campaign pregens' token copies pass `site_order = false`. The launcher's
   random dungeon / cave starts `tools/render/render_level.sh` for it when Blender's bpy is set up (not in exports).
 - `TableLook3D.rich_default()`: the ✨ Rich 3D look starts off on integrated GPUs; off, the torchlit look drops
   volumetric fog, SSAO, glow and torch shadows (`KitDressing3D.set_torch_shadows`) and `apply_scaling` renders 3D at

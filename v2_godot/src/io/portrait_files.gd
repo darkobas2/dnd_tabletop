@@ -109,7 +109,8 @@ static func gitignore_problem() -> String:
 
 
 ## Writes the token (rim kept, so the outline modes work) as player_sprites/[param file]; the path or "" (last_error).
-static func write_token(file: String, img: Image) -> String:
+## A new token gets its 3D figure (see _request_figure); [param site_order] false skips ordering it from the site.
+static func write_token(file: String, img: Image, site_order: bool = true, display_name: String = "") -> String:
 	if not is_token_file(file) or file.contains("/") or file.contains(".."):
 		last_error = "Not an AI token file name: %s" % file
 		return ""
@@ -122,15 +123,20 @@ static func write_token(file: String, img: Image) -> String:
 	var path := dir.path_join(file)
 	if _write_png(path, img) != OK:
 		return ""
-	_request_figure(path)
+	_request_figure(path, site_order, display_name)
 	return path
 
 
-## The DM's own figure maker (DND_FIGURE_CMD, e.g. tools/figures/pc_figure.sh) gets each new token in the background.
-static func _request_figure(token_path: String) -> void:
+## The DM's own figure maker (DND_FIGURE_CMD, e.g. tools/figures/pc_figure.sh) gets each new token in the background;
+## without one, a player signed in to 5e.illegal.audio orders the figure there (SiteFigures).
+static func _request_figure(token_path: String, site_order: bool, display_name: String) -> void:
+	if OS.has_environment(ConfigManager.ASSETS_READONLY_ENV):
+		return
 	var cmd := OS.get_environment(FIGURE_CMD_ENV).strip_edges()
-	if cmd != "" and not OS.has_environment(ConfigManager.ASSETS_READONLY_ENV):
+	if cmd != "":
 		OS.create_process(cmd, [token_path])
+	elif site_order and SiteAccount.signed_in():
+		SiteFigures.order(token_path, display_name)
 
 
 ## Writes _characters/<id>/portrait.png; the path or "" (last_error).
@@ -218,7 +224,7 @@ static func save_token(sync: CharacterSync, character_id: String, token: Image, 
 	var old_sprite := Coerce.to_str(live.get("sprite"), "")
 	var portrait_file := portrait_path(character_id)
 	var old_portrait := FileAccess.get_file_as_bytes(portrait_file) if FileAccess.file_exists(portrait_file) else PackedByteArray()
-	var token_path := write_token(file, token)
+	var token_path := write_token(file, token, true, name)
 	if token_path == "" or write_portrait(character_id, portrait) == "":
 		take_back(character_id, token_path, old_portrait)
 		return {"ok": false, "error": "The token was not saved: %s" % last_error, "code": ERR_FILE_CANT_WRITE}

@@ -23,6 +23,8 @@ ssh "$HOST" bash -s -- "$STEM" <<'REMOTE_EOF'
 set -euo pipefail
 STEM=$1
 cd ~/opt/mini3d
+exec 8>.gpu.lock   # shared with runner.py: one figure on the GPU at a time
+flock 8
 rm -f "views/player_sprites/$STEM.png" "figures/player_sprites/$STEM.glb"
 printf '[{"src": "player_sprites/%s.png", "folder": "player_sprites", "stem": "%s", "kind": "keep", "what": "a character"}]' \
 	"$STEM" "$STEM" > "jobs_$STEM.json"

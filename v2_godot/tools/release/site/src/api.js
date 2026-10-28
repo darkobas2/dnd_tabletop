@@ -1,8 +1,9 @@
 // The game's API: sign in for a token (Authorization: Bearer), who am I and today's limits, sign out, the AI
-// services on the DM's keys (gemini.js) and the DM's table over the internet (room.js).
+// services on the DM's keys (gemini.js), 3D figures from the DM's GPU server (figures.js) and the DM's table over the internet (room.js).
 import { LIMITS, hex, json, login, sha256, usedToday } from "./lib.js";
 import { googleError, handleGemini } from "./gemini.js";
 import { hostRoom } from "./room.js";
+import { handleFigures, handleRunner } from "./figures.js";
 
 const TOKEN_PREFIX = "5e_";
 
@@ -46,6 +47,8 @@ export async function handleApi(req, env, ctx, path) {
     return gemini ? googleError(401, "SITE_SIGNED_OUT", msg) : json({ error: "signed_out", message: msg }, 401);
   }
   if (gemini) return handleGemini(req, env, ctx, user, path);
+  if (path === "/api/figures" || path.startsWith("/api/figures/")) return handleFigures(req, env, user, path);
+  if (path.startsWith("/api/runner/")) return handleRunner(req, env, user, path);
   if (path === "/api/me") return me(env, user);
   if (path === "/api/logout" && req.method === "POST") {
     await env.DB.prepare("UPDATE app_tokens SET revoked = 1 WHERE id = ?").bind(user.token_id).run();

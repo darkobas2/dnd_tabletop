@@ -1,0 +1,12 @@
+# darkllm: ~/.config/systemd/user/figure-runner.service, then: systemctl --user enable --now figure-runner
+[Unit]
+Description=3D figure runner for 5e.illegal.audio
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -u %h/opt/mini3d/runner.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target
