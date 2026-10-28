@@ -29,6 +29,8 @@ const BASE_HEADERS := "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-re
 class Conn:
 	extends RefCounted
 	var tcp: StreamPeerTCP
+	## Set instead of [member tcp] for a phone that came through the site (SiteTunnel).
+	var tunnel: TunnelPeer
 	var host := ""
 	var inbuf := PackedByteArray()
 	var out := PackedByteArray()
@@ -95,13 +97,26 @@ func start(port: int, bind: String = "*") -> Error:
 	return _listener.listen(port, bind)
 
 
+## A connection through the site's room from the phone at [param ip]: false when the server is full.
+func add_tunnel(peer: TunnelPeer, ip: String) -> bool:
+	if _conns.size() >= MAX_CONNECTIONS:
+		return false
+	var c := Conn.new()
+	c.tunnel = peer
+	c.host = ip
+	c.last_activity_ms = Time.get_ticks_msec()
+	c.last_ping_ms = c.last_activity_ms
+	_conns.append(c)
+	return true
+
+
 ## Flushes what it can, closes every connection and stops listening.
 func stop() -> void:
 	for c in _conns:
 		if c.is_ws and not c.close_when_flushed:
 			c.out.append_array(ws_frame(0x8, _close_payload(1001, "Server shutting down")))
 		if not c.dead and not c.out.is_empty():
-			c.tcp.put_partial_data(c.out)
+			_put(c, c.out)
 		_drop(c)
 	_conns.clear()
 	_listener.stop()
@@ -220,18 +235,26 @@ func disconnect_conn(c: Conn) -> void:
 
 
 func _poll_conn(c: Conn, now: int) -> void:
-	c.tcp.poll()
-	if c.tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-		_drop(c)
-		return
-	var avail := c.tcp.get_available_bytes()
-	if avail > 0:
-		var r: Array = c.tcp.get_partial_data(avail)
-		if r[0] != OK:
+	if c.tunnel != null:
+		if not c.tunnel.is_open():
 			_drop(c)
 			return
-		c.inbuf.append_array(r[1])
-		c.last_activity_ms = now
+		if not c.tunnel.inbox.is_empty():
+			c.inbuf.append_array(c.tunnel.read_all())
+			c.last_activity_ms = now
+	else:
+		c.tcp.poll()
+		if c.tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			_drop(c)
+			return
+		var avail := c.tcp.get_available_bytes()
+		if avail > 0:
+			var r: Array = c.tcp.get_partial_data(avail)
+			if r[0] != OK:
+				_drop(c)
+				return
+			c.inbuf.append_array(r[1])
+			c.last_activity_ms = now
 	if c.is_ws:
 		if c.close_when_flushed:
 			c.inbuf.clear()   # only the peer's Close reply is expected now
@@ -430,11 +453,10 @@ func _pump(c: Conn) -> void:
 				c.file_remaining -= c.out.size()
 			else:
 				break
-		var r: Array = c.tcp.put_partial_data(c.out)
-		if r[0] != OK:
+		var sent := _put(c, c.out)
+		if sent < 0:
 			_drop(c)
 			return
-		var sent: int = r[1]
 		budget -= sent
 		_budget_left -= sent
 		bytes_sent_last_poll += sent
@@ -456,12 +478,23 @@ func _pump(c: Conn) -> void:
 			c.responding = false
 
 
+## Bytes taken by the socket (or the tunnel), -1 when it failed.
+func _put(c: Conn, data: PackedByteArray) -> int:
+	if c.tunnel != null:
+		return c.tunnel.write(data)
+	var r: Array = c.tcp.put_partial_data(data)
+	return int(r[1]) if r[0] == OK else -1
+
+
 func _drop(c: Conn) -> void:
 	if c.dead:
 		return
 	c.dead = true
 	c.file = null
-	c.tcp.disconnect_from_host()
+	if c.tunnel != null:
+		c.tunnel.close()
+	else:
+		c.tcp.disconnect_from_host()
 	if c.is_ws:
 		ws_closed.emit(c)
 

@@ -2,7 +2,11 @@ name = "5e-downloads"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
 workers_dev = false
-routes = [{ pattern = "5e.illegal.audio", custom_domain = true }]
+routes = [
+  { pattern = "5e.illegal.audio", custom_domain = true },
+  # Phones of a table opened over the internet (room.js).
+  { pattern = "play.5e.illegal.audio", custom_domain = true },
+]
 
 [[r2_buckets]]
 binding = "FILES"
@@ -16,3 +20,12 @@ database_id = "7013822e-e3c1-4608-b0b7-ca7415c1a761"
 migrations_dir = "migrations"
 
 # Secrets (wrangler secret put): SESSION_SECRET = long random string
+
+# One room per table opened over the internet (room.js).
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

@@ -21,6 +21,8 @@ var _toggle_btn: Button
 var _port_spin: SpinBox
 var _autostart_check: CheckBox
 var _living_check: CheckBox
+var _tunnel_check: CheckBox
+var _tunnel_label: Label
 var _names_edit: LineEdit
 var _refused_label: Label
 var _error_label: Label
@@ -166,6 +168,26 @@ func _build() -> void:
 	_living_check.add_theme_icon_override("checked", check_icon(true))
 	_living_check.toggled.connect(func(on: bool) -> void: PlayerView.set_living_web_enabled(on))
 	root.add_child(_living_check)
+	_tunnel_check = CheckBox.new()
+	_tunnel_check.text = "Phones over the internet (5e.illegal.audio)"
+	_tunnel_check.tooltip_text = "Phones open the 5e.illegal.audio address in the list below, from any network: no firewall or port to open on this computer. Needs you signed in to 5e.illegal.audio (🔑 API key in the launcher)."
+	_tunnel_check.focus_mode = Control.FOCUS_NONE
+	_tunnel_check.button_pressed = PlayerView.is_tunnel_enabled()
+	for prop in ["font_color", "font_pressed_color"]:
+		_tunnel_check.add_theme_color_override(prop, COLOR_TEXT)
+	for prop in ["font_hover_color", "font_hover_pressed_color"]:
+		_tunnel_check.add_theme_color_override(prop, COLOR_GOLD)
+	_tunnel_check.add_theme_icon_override("unchecked", check_icon(false))
+	_tunnel_check.add_theme_icon_override("checked", check_icon(true))
+	_tunnel_check.toggled.connect(func(on: bool) -> void:
+		PlayerView.set_tunnel_enabled(on)
+		_refresh())
+	opts.add_child(_tunnel_check)
+	_tunnel_label = dim_label("")
+	_tunnel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tunnel_label.custom_minimum_size = Vector2(680, 0)
+	_tunnel_label.visible = false
+	root.add_child(_tunnel_label)
 	var names_row := HBoxContainer.new()
 	names_row.add_theme_constant_override("separation", 10)
 	root.add_child(names_row)
@@ -378,7 +400,19 @@ func _refresh() -> void:
 	_qr_pick.visible = running and _qr_pick.item_count > 1
 	_set_qr_url(urls[0] + "play" if running and not urls.is_empty() else "")
 	_update_refused()
+	_refresh_tunnel()
 	_refresh_connections()
+
+
+func _refresh_tunnel() -> void:
+	var why: String = PlayerView.get_tunnel_message()
+	var text := ""
+	if PlayerView.is_tunnel_enabled() and PlayerView.is_running() and not PlayerView.tunnel.is_live():
+		text = why if why != "" else "Opening the table on 5e.illegal.audio…"
+	elif why != "":
+		text = why
+	_tunnel_label.text = text
+	_tunnel_label.visible = text != ""
 
 
 ## One line per socket: who (the character, the TV, the shared page), the device and address, since when, messages.

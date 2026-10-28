@@ -38,6 +38,8 @@ const SETTING_MOVE_OWN_TURN := "player_view_move_own_turn"
 const SETTING_CLASSIC_MOVES := "player_view_classic_moves"
 ## The address join links, QR codes and cards use.
 const SETTING_LINK_BASE := "player_view_link_base"
+## Phones may join through the download site's room as well (SiteTunnel).
+const SETTING_TUNNEL := "player_view_tunnel"
 ## Phones may send a photo for an AI token (the DM approves each paid call).
 const SETTING_PORTRAITS := PhonePortraits.SETTING
 ## Token art is re-checked (file mtime/size, processed art ready) at most this often for the "?v=" tag on token URLs.
@@ -60,6 +62,8 @@ var requests: PlayerRequests
 var handouts := PlayerHandouts.new()
 ## Where "Print join cards" writes (tests redirect it).
 var join_cards_path := JoinCards.DEFAULT_PATH
+## The room on the download site that phones may join through (no open port needed).
+var tunnel := SiteTunnel.new()
 
 var _server := PlayerHttpServer.new()
 var _guard := PlayerViewGuard.new()
@@ -112,6 +116,7 @@ func _ready() -> void:
 	_server.ws_opened.connect(_on_ws_opened)
 	_server.ws_text.connect(_on_ws_text)
 	_server.ws_closed.connect(_on_ws_closed)
+	tunnel.changed.connect(_on_tunnel_changed)
 	hub = PlayerHub.new(_server, seats)
 	hub.desk.session = Session
 	Session.turns.changed.connect(_on_turns_changed)
@@ -189,6 +194,8 @@ func start(port: int = 0) -> Error:
 		_notice = "Port %d was busy, so port %d is used instead." % [wanted, _port]
 	_running = true
 	_urls = _make_urls(_port)
+	if is_tunnel_enabled():
+		tunnel.start(_server)
 	_seat_error = ""
 	_refused_peers.clear()
 	seats.load_file()
@@ -214,6 +221,7 @@ func stop() -> void:
 func _shutdown(log_it: bool) -> void:
 	if not _running:
 		return
+	tunnel.stop()
 	_server.stop()
 	_running = false
 	set_process(false)
@@ -233,8 +241,12 @@ func is_running() -> bool:
 
 
 ## http://<lan ip>:<port>/ for every LAN address, best first (loopback when there is none).
+## The site's room comes first while it is live.
 func get_urls() -> PackedStringArray:
-	return _urls.duplicate()
+	var out := _urls.duplicate()
+	if _running and tunnel.is_live():
+		out.insert(0, tunnel.base)
+	return out
 
 
 func get_port() -> int:
@@ -325,7 +337,39 @@ func get_extra_hosts() -> PackedStringArray:
 func set_extra_hosts(names: PackedStringArray) -> void:
 	var clean := PlayerViewGuard.parse_names(", ".join(names))
 	Session.set_setting(SETTING_EXTRA_HOSTS, ", ".join(clean))
-	_guard.extra_hosts = clean
+	_apply_hosts()
+
+
+func is_tunnel_enabled() -> bool:
+	return bool(Session.get_setting(SETTING_TUNNEL, false))
+
+
+## Phones over the internet through 5e.illegal.audio (needs the DM signed in there); applies at once.
+func set_tunnel_enabled(on: bool) -> void:
+	Session.set_setting(SETTING_TUNNEL, on)
+	if not on:
+		tunnel.stop()
+	elif _running:
+		tunnel.start(_server)
+
+
+## "" when live or off, otherwise what keeps the room from opening.
+func get_tunnel_message() -> String:
+	return tunnel.message
+
+
+func _on_tunnel_changed() -> void:
+	_apply_hosts()
+	if _running:
+		status_changed.emit(true, get_urls(), "")
+
+
+## The DM's names, plus the site's address for phones while the room is live.
+func _apply_hosts() -> void:
+	var names := get_extra_hosts()
+	if tunnel.is_live():
+		names.append(PlayerViewGuard.split_authority(tunnel.base.get_slice("://", 1).get_slice("/", 0))[0])
+	_guard.extra_hosts = names
 
 
 ## Every host name browsers may use right now (IPv6 in full form).
@@ -428,9 +472,10 @@ func join_link(seat_id: String, base: String = "") -> String:
 	return "%splay#k=%s" % [b if b.ends_with("/") else b + "/", s["token"]]
 
 
-## Addresses links can use: this computer's LAN addresses, then <hostname>.local (phones resolve it on iOS and Android 12+).
+## Addresses links can use: the site's room while live, this computer's LAN addresses, then <hostname>.local (phones
+## resolve it on iOS and Android 12+).
 func get_link_bases() -> PackedStringArray:
-	var out := _urls.duplicate()
+	var out := get_urls()
 	var host := PlayerViewGuard.machine_hostname()
 	if _running and host != "":
 		out.append("http://%s.local:%d/" % [host.get_slice(".", 0), _port])
@@ -614,6 +659,7 @@ static func lan_addresses() -> PackedStringArray:
 
 func _process(_delta: float) -> void:
 	_server.poll()
+	tunnel.poll()
 	hub.poll(Time.get_ticks_msec())
 	var n := _server.client_count()
 	if n != _last_clients:

@@ -1,7 +1,8 @@
-// The game's API: sign in for a token (Authorization: Bearer), who am I and today's limits, sign out, and the AI
-// services on the DM's keys (gemini.js).
+// The game's API: sign in for a token (Authorization: Bearer), who am I and today's limits, sign out, the AI
+// services on the DM's keys (gemini.js) and the DM's table over the internet (room.js).
 import { LIMITS, hex, json, login, sha256, usedToday } from "./lib.js";
 import { googleError, handleGemini } from "./gemini.js";
+import { hostRoom } from "./room.js";
 
 const TOKEN_PREFIX = "5e_";
 
@@ -38,6 +39,7 @@ export async function handleApi(req, env, ctx, path) {
     return json({ token, user: user.name });
   }
   const user = await tokenUser(req, env, ctx);
+  if (path.startsWith("/api/room/")) return hostRoom(req, env, user, path.slice("/api/room/".length), new URL(req.url));
   const gemini = path.startsWith("/api/gemini/v1beta/");
   if (!user) {
     const msg = "Sign in to 5e.illegal.audio again (🔑 API key in the launcher).";

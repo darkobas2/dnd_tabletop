@@ -1600,6 +1600,17 @@ style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'sel
 (`PlayerViewGuard.allows_peer`: `is_lan_peer` — loopback, RFC 1918 / ULA, link-local, 100.64/10 for VPNs such as
 Tailscale — or the same /64 as one of this computer's global IPv6 addresses, `v6_prefix`) drops every other peer at
 accept time; a refused address is toasted once and listed in the Connection tab.
+**Over the internet (opt-in):** with `PlayerView.set_tunnel_enabled(true)` (setting `player_view_tunnel`, the
+Connection tab's "Phones over the internet") and the DM signed in (`SiteAccount`), `PlayerView.tunnel` (`SiteTunnel`)
+keeps a WebSocket to `/api/room/<code>` on the site (`room_code()`: random, 12 characters without look-alikes, kept in
+`user://site_room.cfg`; `DND_ROOM_CODE` in tests). Each phone request or WebSocket arrives as a stream of raw HTTP/1.1
+bytes and becomes a `TunnelPeer` connection (`PlayerHttpServer.add_tunnel(peer, ip)`; host = the phone's public
+address; no `peer_filter`, the guard and everything else as on the LAN). Messages: binary
+`[type u8][stream id u32 LE][payload]` with `T_OPEN` (`{ip}`), `T_DATA`, `T_CLOSE`, `T_ACK` (the server writes at
+most `TunnelPeer.WINDOW` 4 MB unacknowledged, in 64 KB chunks), and text `{t: "ready", base}`; the site refuses with
+close codes 4401 (signed out), 4403 (the code is another account's: a new code), 4409 (opened again elsewhere: off).
+While live, `get_urls()` / `get_link_bases()` start with `base` (`https://play.5e.illegal.audio/join/<code>/`) and its
+host is an allowed name; `get_tunnel_message()` says why it is not live.
 `PlayerHttpServer` additions: `ws_paths`, `upgrade_guard(conn, path, headers)` (429 answers), per-connection
 `max_message` / `ping_ms` / `timeout_ms`, the upgrade's `path` / `origin` / `user_agent` on `Conn`, `send_many` (one
 encoding for many sockets), `disconnect_conn`, `ws_clients(path)`, `ws_count_from(ip)`, a route's `csp`.
@@ -2216,7 +2227,11 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
 - Site Worker (`tools/release/site/`): users, game tokens (sha256) and daily usage in D1 `5e-site` (`migrations/`);
   `/admin` for admins (add, limits, block, password, sign out games); `/api/login`, `/api/me`, `/api/logout`;
   `/api/gemini/v1beta/` (`gemini.js`: the model list and image models' `generateContent` only, secret
-  `GEMINI_API_KEY`). `add_user.mjs` prints the SQL for a first user.
+  `GEMINI_API_KEY`); `/api/room/<code>` and `play.5e.illegal.audio` (`room.js`: a Durable Object `Room` per code,
+  owned by the first account that opens it; `/join/<code>/<rest>` sets the `5e_room` cookie and redirects to `/<rest>`,
+  then GET/HEAD and WebSockets go to the game as streams, phone WebSockets framed and pings answered in the room).
+  `add_user.mjs` prints the SQL for a first user. Local check: `wrangler dev --local --var DEV_PLAY:1` (dev rewrites
+  every host, so phone requests carry an `x-dev-play` header there).
 - Exported builds (`OS.has_feature("template")`): `ConfigManager.get_base_dir()` is the executable's folder (the data
   folders ship beside it) and `ConfigManager.raw_path(res_path)` maps files Godot does not import (`data/kits`,
   `.gdignore`) there too. `tools/release/package.sh <version>` exports Linux and Windows and zips each with the

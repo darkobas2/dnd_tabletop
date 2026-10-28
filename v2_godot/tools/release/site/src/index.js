@@ -1,8 +1,12 @@
 // 5e.illegal.audio: password login, a download page for the release zips in R2 (releases/), the admin page (/admin)
-// and the game's API (/api/: sign-in tokens, and on top of them the AI services on the DM's keys).
+// and the game's API (/api/: sign-in tokens, and on top of them the AI services on the DM's keys); play.<site> is the
+// players' side of a table opened over the internet (room.js).
 import { COOKIE, esc, login, page, sessionCookie, sessionUser } from "./lib.js";
 import { handleAdmin } from "./admin.js";
 import { handleApi } from "./api.js";
+import { handlePlay } from "./room.js";
+
+export { Room } from "./room.js";
 
 const size = (n) => (n > 1e9 ? (n / 1e9).toFixed(2) + " GB" : (n / 1e6).toFixed(1) + " MB");
 
@@ -36,6 +40,8 @@ Not affiliated with Wizards of the Coast.</small></main>`);
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // wrangler dev rewrites every host to the route's; tests there mark phone requests (--var DEV_PLAY:1).
+    if (url.hostname.startsWith("play.") || (env.DEV_PLAY === "1" && req.headers.has("x-dev-play"))) return handlePlay(req, env, url);
     if (url.pathname.startsWith("/api/")) return handleApi(req, env, ctx, url.pathname);
     if (url.pathname === "/login" && req.method === "POST") {
       const form = await req.formData();
