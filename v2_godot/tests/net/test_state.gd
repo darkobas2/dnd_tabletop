@@ -49,8 +49,8 @@ func _test_snapshot() -> void:
 	var map := {"exists": true, "is_video": false, "width": 1100, "height": 800}
 	var st := PlayerViewState.snapshot(enc, map, true)
 	check_eq(st.keys(), ["type", "map_width_sq", "map_height_sq", "map_width_px", "map_height_px", "grid_cell_px", "grid_origin_px",
-		"is_video_map", "is_animated_map", "creatures", "effects", "initiative_order", "combat_started", "round_number", "active_creature_id", "map_changed"],
-		"top-level keys in V1 send order (+ grid_cell_px, grid_origin_px, is_animated_map)")
+		"is_video_map", "is_animated_map", "creatures", "effects", "initiative_order", "combat_started", "round_number", "active_creature_id", "map_changed", "hidden_cells"],
+		"top-level keys in V1 send order (+ grid_cell_px, grid_origin_px, is_animated_map, hidden_cells)")
 	check(st["grid_cell_px"] == 50.0 and st["grid_origin_px"] == [0.0, 0.0], "V1 grid: grid_cell_px = width / cols from pixel 0")
 	enc.set_geometry(GridGeometry.calibrated(34.686, Vector2(15.1, 0.2), 22, 16, Vector2(1100, 800)))
 	var cal_st := _round_trip(PlayerViewState.snapshot(enc, map, false))
