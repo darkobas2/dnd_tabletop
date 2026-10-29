@@ -117,6 +117,8 @@ let mapImg = null;
 let mapLoaded = false;
 let mapDom = false;  // animated GIF map: a DOM <img> behind the canvas (the browser animates it)
 let tokenImages = {};  // id -> Image
+let hiddenSet = {};    // unrevealed cells, "x,y" -> true
+let hiddenRuns = [];   // the same merged into runs per row, [[x0, x1, y], ...]
 let ws = null;
 let reconnectTimer = null;
 
@@ -162,6 +164,7 @@ let pinchDist0 = null, pinchZoom0 = 1;
 // Token dragging state
 let dragToken = null;       // creature being dragged (or null for pan)
 let dragTokenGX = 0, dragTokenGY = 0;  // current grid pos while dragging
+let dragFrom = null;        // its cell when the drag began (back there if dropped on an unrevealed cell)
 
 function screenToMap(sx, sy) {
   // Convert screen coords to map coords (pixels in map space)
@@ -225,6 +228,7 @@ canvas.addEventListener("mousedown", function(e) {
   var token = hitTestToken(e.clientX, e.clientY);
   if (token) {
     dragToken = token;
+    dragFrom = token.position.slice();
     dragTokenGX = token.position[0];
     dragTokenGY = token.position[1];
     canvas.style.cursor = "grabbing";
@@ -256,12 +260,7 @@ canvas.addEventListener("mousemove", function(e) {
 });
 canvas.addEventListener("mouseup", function(e) {
   if (dragToken) {
-    // Snap to grid and send move to server
-    var gx = Math.round(dragTokenGX);
-    var gy = Math.round(dragTokenGY);
-    dragToken.position = [gx, gy];
-    sendTokenMove(dragToken.id, gx, gy);
-    dragToken = null;
+    dropToken();
     canvas.style.cursor = "default";
     render();
     return;
@@ -270,11 +269,7 @@ canvas.addEventListener("mouseup", function(e) {
 });
 canvas.addEventListener("mouseleave", function() {
   if (dragToken) {
-    var gx = Math.round(dragTokenGX);
-    var gy = Math.round(dragTokenGY);
-    dragToken.position = [gx, gy];
-    sendTokenMove(dragToken.id, gx, gy);
-    dragToken = null;
+    dropToken();
     canvas.style.cursor = "default";
     render();
   }
@@ -297,6 +292,7 @@ canvas.addEventListener("touchstart", function(e) {
     var token = hitTestToken(e.touches[0].clientX, e.touches[0].clientY);
     if (token) {
       dragToken = token;
+      dragFrom = token.position.slice();
       dragTokenGX = token.position[0];
       dragTokenGY = token.position[1];
     } else {
@@ -334,15 +330,28 @@ canvas.addEventListener("touchmove", function(e) {
 }, { passive: false });
 canvas.addEventListener("touchend", function() {
   if (dragToken) {
-    var gx = Math.round(dragTokenGX);
-    var gy = Math.round(dragTokenGY);
-    dragToken.position = [gx, gy];
-    sendTokenMove(dragToken.id, gx, gy);
-    dragToken = null;
+    dropToken();
     render();
   }
   dragging = false; pinchDist0 = null;
 });
+
+// Snap the dragged token to the grid and send the move; an unrevealed cell is no target.
+function dropToken() {
+  var gx = Math.round(dragTokenGX);
+  var gy = Math.round(dragTokenGY);
+  var fp = footprintOf(dragToken), blocked = false;
+  for (var dx = 0; dx < fp; dx++) for (var dy = 0; dy < fp; dy++) {
+    if (hiddenSet[(gx + dx) + "," + (gy + dy)]) blocked = true;
+  }
+  if (blocked && dragFrom) {
+    dragToken.position = dragFrom;
+  } else {
+    dragToken.position = [gx, gy];
+    sendTokenMove(dragToken.id, gx, gy);
+  }
+  dragToken = null;
+}
 
 function sendTokenMove(creatureId, gx, gy) {
   if (ws && ws.readyState === WebSocket.OPEN) {
@@ -468,6 +477,47 @@ function updateInitiativePanel() {
   }
 }
 
+// ---- Unrevealed cells ----
+function setHidden(cells) {
+  var set = {}, rows = {};
+  (cells || []).forEach(function(c) {
+    if (!c || c.length !== 2) return;
+    var x = c[0] | 0, y = c[1] | 0;
+    set[x + "," + y] = true;
+    (rows[y] = rows[y] || []).push(x);
+  });
+  var runs = [];
+  Object.keys(rows).forEach(function(k) {
+    var xs = rows[k].sort(function(a, b) { return a - b; }), y = +k, x0 = xs[0], x1 = xs[0];
+    for (var i = 1; i < xs.length; i++) {
+      if (xs[i] <= x1 + 1) { x1 = Math.max(x1, xs[i]); continue; }
+      runs.push([x0, x1, y]);
+      x0 = x1 = xs[i];
+    }
+    runs.push([x0, x1, y]);
+  });
+  hiddenSet = set;
+  hiddenRuns = runs;
+}
+
+// Solid black over the map, one path; each run reaches ~1 screen px past its cell so no seam shows.
+function drawHidden(g) {
+  if (!hiddenRuns.length) return;
+  var pad = 1 / camZoom;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, g.mapW, g.mapH);
+  ctx.clip();
+  ctx.beginPath();
+  for (var i = 0; i < hiddenRuns.length; i++) {
+    var r = hiddenRuns[i];
+    ctx.rect(g.ox + r[0] * g.cell - pad, g.oy + r[2] * g.cell - pad, (r[1] - r[0] + 1) * g.cell + pad * 2, g.cell + pad * 2);
+  }
+  ctx.fillStyle = "#000";
+  ctx.fill();
+  ctx.restore();
+}
+
 // ---- Rendering ----
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -506,6 +556,8 @@ function render() {
     ctx.fillStyle = "#2a2a3e";
     ctx.fillRect(0, 0, mapW, mapH);
   }
+
+  drawHidden(g);
 
   // Grid overlay: the cols x rows lattice from its origin, clipped to the map
   ctx.strokeStyle = "rgba(255,255,255,0.12)";
@@ -783,6 +835,7 @@ function connectWS() {
       if (msg.type === "state") {
         var needsMapReload = !state || msg.map_changed;
         state = msg;
+        setHidden(msg.hidden_cells);
         if (needsMapReload) { loadMap(); }
         updateInitiativePanel();
         render();

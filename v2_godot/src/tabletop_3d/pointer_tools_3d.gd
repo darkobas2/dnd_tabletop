@@ -46,7 +46,7 @@ func hover(screen: Vector2, shift: bool) -> void:
 		&"place_effect":
 			if g != null:
 				_c.placer.update_pointer(_cells_of(g), shift)
-		&"walls", &"ruler":
+		&"walls", &"cover", &"ruler":
 			var cell := Board3D.cell_of(g) if g != null else Tabletop3DController.NO_CELL
 			_c.hover_cell.visible = g != null and _c.cell_in_bounds(cell)
 			if _c.hover_cell.visible:
@@ -86,7 +86,7 @@ func pressed(button: MouseButton, screen: Vector2, shift: bool) -> void:
 					_c.set_tool(&"select")
 			else:
 				_c.set_tool(&"select")
-		&"walls":
+		&"walls", &"cover":
 			if g != null:
 				press_kind = &"stroke"
 				_begin_stroke(Board3D.cell_of(g), button == MOUSE_BUTTON_RIGHT)
@@ -265,6 +265,7 @@ func cancel() -> void:
 		&"stroke":
 			stroke_cells = []
 			_c.walls.clear_stroke()
+			_c.cover.clear_stroke()
 
 
 func _end() -> void:
@@ -276,11 +277,12 @@ func _end() -> void:
 
 
 func _begin_stroke(cell: Vector2i, erase_button: bool) -> void:
-	stroke_erase = erase_button or _c.encounter.has_wall(cell)
+	var has := _c.encounter.is_hidden(cell) if _c.tool == &"cover" else _c.encounter.has_wall(cell)
+	stroke_erase = erase_button or has
 	stroke_cells = []
 	if _c.cell_in_bounds(cell):
 		stroke_cells.append(cell)
-	_c.walls.show_stroke(stroke_cells, stroke_erase, _c.encounter.walls)
+	_show_stroke()
 
 
 func _extend_stroke(cell: Vector2i) -> void:
@@ -290,15 +292,26 @@ func _extend_stroke(cell: Vector2i) -> void:
 	for c in _line_cells(last, cell):
 		if _c.cell_in_bounds(c) and not stroke_cells.has(c):
 			stroke_cells.append(c)
-	_c.walls.show_stroke(stroke_cells, stroke_erase, _c.encounter.walls)
+	_show_stroke()
 
 
-## One paint_walls call per stroke: one log entry, one walls_changed.
+func _show_stroke() -> void:
+	if _c.tool == &"cover":
+		_c.cover.show_stroke(stroke_cells, stroke_erase)
+	else:
+		_c.walls.show_stroke(stroke_cells, stroke_erase, _c.encounter.walls)
+
+
+## One paint_walls (or paint_hidden) call per stroke: one walls_changed (hidden_changed).
 func _end_stroke() -> void:
 	if not stroke_cells.is_empty():
-		_c.encounter.paint_walls(stroke_cells, not stroke_erase)
+		if _c.tool == &"cover":
+			_c.encounter.paint_hidden(stroke_cells, not stroke_erase)
+		else:
+			_c.encounter.paint_walls(stroke_cells, not stroke_erase)
 	stroke_cells = []
 	_c.walls.clear_stroke()
+	_c.cover.clear_stroke()
 
 
 ## Cells on the straight line from [param a] to [param b] (fast strokes leave no gaps).

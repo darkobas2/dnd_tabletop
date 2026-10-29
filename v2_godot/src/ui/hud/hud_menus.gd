@@ -328,6 +328,14 @@ static func fill_map_menu(hud: TabletopHUD, m: PopupMenu, cell: Vector2i) -> voi
 	m.add_item("Clear all effects…", TabletopHUD.MM_CLEAR_EFFECTS)
 	m.set_item_disabled(m.get_item_index(TabletopHUD.MM_CLEAR_EFFECTS), enc == null or enc.effects.is_empty())
 	hud.menu_sep(m)
+	m.add_item("🌑 Cover / reveal  (H)", TabletopHUD.MM_COVER)
+	m.set_item_tooltip(m.item_count - 1, TabletopHUD.COVER_TIP)
+	m.add_item("🌑 Cover the whole map", TabletopHUD.MM_COVER_ALL)
+	m.add_item("☀ Reveal the whole map", TabletopHUD.MM_REVEAL_ALL)
+	m.set_item_disabled(m.get_item_index(TabletopHUD.MM_REVEAL_ALL), enc == null or enc.hidden.is_empty())
+	m.add_check_item("Reveal around the party as it moves", TabletopHUD.MM_AUTO_REVEAL)
+	m.set_item_checked(m.get_item_index(TabletopHUD.MM_AUTO_REVEAL), bool(Session.get_setting(HiddenAreas.SETTING_AUTO)))
+	hud.menu_sep(m)
 	m.add_item("▦ Calibrate grid…", TabletopHUD.MM_CALIBRATE)
 	m.set_item_tooltip(m.item_count - 1, "Drag a rectangle over N × M cells of the map to set the cell size and origin (2D table)")
 	m.add_item("⛶ Fit map to screen", TabletopHUD.MM_FIT)
@@ -347,6 +355,10 @@ static func handle_map(id: int, hud: TabletopHUD, cell: Vector2i) -> void:
 		TabletopHUD.MM_CLEAR_EFFECTS: hud.confirm_clear_effects()
 		TabletopHUD.MM_FIT: hud.fit_requested.emit()
 		TabletopHUD.MM_ANIMATE: hud.open_animate_dialog()
+		TabletopHUD.MM_COVER: hud.tool_requested.emit(&"cover")
+		TabletopHUD.MM_COVER_ALL: hud.cover_all()
+		TabletopHUD.MM_REVEAL_ALL: hud.reveal_all()
+		TabletopHUD.MM_AUTO_REVEAL: hud.toggle_auto_reveal()
 
 
 ## Category ▸ effect submenus of the AreaEffectsCatalog; [param on_pick] gets the effect name.

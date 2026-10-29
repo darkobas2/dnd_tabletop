@@ -28,6 +28,8 @@ const AUTOSAVE_DELAY := 1.0
 ## Latest save after the first unsaved change, even while changes keep coming.
 const AUTOSAVE_MAX_LATENCY := 3.0
 const EXTERNAL_POLL_INTERVAL := 2.0
+## Seconds after a change to the hidden areas before they are written (a paint stroke is one write).
+const HIDDEN_SAVE_DELAY := 0.5
 const RETRY_BACKOFF_MIN := 2.0
 const RETRY_BACKOFF_MAX := 30.0
 const SCENE_LAUNCHER := "res://scenes/launcher.tscn"
@@ -45,6 +47,8 @@ const DEFAULT_SETTINGS := {
 	"living_map_default": false,
 	"vision_radius_ft": 60,
 	"grid_autodetect": true,
+	HiddenAreas.SETTING_AUTO: true,
+	HiddenAreas.SETTING_FT: HiddenAreas.DEFAULT_FT,
 	"names_3d_smart": true,
 	"last_map_path": "",
 	"last_category": "",
@@ -75,6 +79,8 @@ var characters: CharacterSync = CharacterSync.new()
 var spells: SpellTracker = SpellTracker.new()
 ## Action, bonus action, reaction and movement per creature per turn (TurnEconomy).
 var turns: TurnEconomy = TurnEconomy.new()
+## The DM's cover over the open map (what the players have not discovered).
+var hidden_areas: HiddenAreas = HiddenAreas.new()
 
 ## Recovery copies written for the open encounter (removed once a save succeeds).
 var _recovery_paths: PackedStringArray = []
@@ -82,6 +88,7 @@ var _detect_task: int = -1
 var _detect_holder: Dictionary = {}
 var _detect_target: String = ""
 var _save_timer: Timer = null
+var _hidden_timer: Timer = null
 var _max_timer: Timer = null
 var _poll_timer: Timer = null
 var _dirty: bool = false
@@ -100,6 +107,9 @@ func _ready() -> void:
 	_max_timer = _make_timer("AutosaveMaxLatencyTimer", true)
 	_poll_timer = _make_timer("ExternalPollTimer", false)
 	_save_timer.timeout.connect(flush_save)
+	_hidden_timer = _make_timer("HiddenSaveTimer", true)
+	_hidden_timer.timeout.connect(flush_hidden)
+	hidden_areas.store = set_map_setting
 	_max_timer.timeout.connect(flush_save)
 	_poll_timer.timeout.connect(_poll_external)
 	_poll_timer.start(EXTERNAL_POLL_INTERVAL)
@@ -240,6 +250,10 @@ func _start(p_map_path: String, dims: Vector2i, roster_rows: Array, party_rows: 
 	characters.attach(enc, records)
 	spells.attach(enc, characters)
 	turns.attach(enc, characters)
+	hidden_areas.auto_reveal = bool(get_setting(HiddenAreas.SETTING_AUTO))
+	hidden_areas.reveal_ft = int(get_setting(HiddenAreas.SETTING_FT))
+	hidden_areas.attach(enc, get_map_settings())
+	enc.hidden_changed.connect(_on_hidden_changed)
 	if enc.load_error != "":
 		last_error = enc.load_error
 		load_failed.emit(enc.load_error)
@@ -659,6 +673,29 @@ func set_map_setting(key: String, value: Variant) -> Error:
 	return err
 
 
+## Writes the cover of the open map now (it is written half a second after each change anyway).
+func flush_hidden() -> Error:
+	if _hidden_timer != null:
+		_hidden_timer.stop()
+	var err := hidden_areas.flush()
+	if err != OK:
+		push_warning("The hidden areas could not be saved: " + last_error)
+	return err
+
+
+## Uncovering around the party as it moves (a setting for every map).
+func set_auto_reveal(on: bool) -> void:
+	set_setting(HiddenAreas.SETTING_AUTO, on)
+	hidden_areas.auto_reveal = on
+	if on:
+		hidden_areas.reveal_party()
+
+
+func _on_hidden_changed() -> void:
+	if _hidden_timer != null and _hidden_timer.is_inside_tree():
+		_hidden_timer.start(HIDDEN_SAVE_DELAY)
+
+
 func _make_timer(timer_name: String, one_shot: bool) -> Timer:
 	var t := Timer.new()
 	t.name = timer_name
@@ -671,6 +708,7 @@ func _make_timer(timer_name: String, one_shot: bool) -> Timer:
 func _release_encounter() -> void:
 	if encounter == null:
 		return
+	flush_hidden()
 	if flush_save() != OK:
 		write_recovery_copy()
 	_close_encounter()
@@ -680,6 +718,9 @@ func _close_encounter() -> void:
 	_cancel_detection()
 	spells.detach()
 	turns.detach()
+	hidden_areas.detach()
+	if _hidden_timer != null:
+		_hidden_timer.stop()
 	characters.detach()
 	if encounter != null and encounter.changed.is_connected(_on_encounter_changed):
 		encounter.changed.disconnect(_on_encounter_changed)

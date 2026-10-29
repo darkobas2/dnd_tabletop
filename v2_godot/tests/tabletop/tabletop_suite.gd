@@ -321,12 +321,19 @@ func _test_token_drag() -> void:
 	t.check(c.position == target and ctl.tools.gesture == &"" and not tok.is_dragging and not ctl.range_overlay.is_active,
 		"release drops the creature on the cell under the token center (%s)" % c.position)
 	await _settle()
-	# a drop out of range lands on the nearest reachable cell
+	# before combat a drop goes anywhere; in combat out of range lands on the nearest reachable cell
 	var far := c.position + Vector2i(0, 8)
 	_drag(_cell(c.position), _cell(far))
+	t.check(c.position == far, "before combat: a drop out of range goes there (%s)" % c.position)
+	await _settle()
+	enc.move_creature(c.id, target)
+	enc.start_combat()
+	await _settle()
+	_drag(_cell(c.position), _cell(far))
 	var pf := S.make_pathfinder(c.id) as TabletopPathfinder
-	pf.compute(target, c.speed)
-	t.check(c.position != far and c.position == pf.nearest_reachable(far), "a drop out of range lands on the nearest reachable cell (%s)" % c.position)
+	pf.compute(target, TurnEconomy.budget_for(enc, c))
+	t.check(c.position != far and c.position == pf.nearest_reachable(far), "in combat: a drop out of range lands on the nearest reachable cell (%s)" % c.position)
+	enc.end_combat()
 	await _settle()
 	# Shift = DM free move: anywhere on the grid
 	var free_target := Vector2i(1, 12)

@@ -12,6 +12,8 @@ signal effect_added(e: MapEffect)
 signal effect_removed(e: MapEffect)
 signal effect_changed(e: MapEffect)
 signal walls_changed()
+## Cells covered from the players or uncovered (hidden areas; saved by HiddenAreas, not with the encounter).
+signal hidden_changed()
 ## Order, turn, round, in-combat state or membership; at most once per mutation.
 signal combat_changed()
 signal log_added(entry: Dictionary)
@@ -44,6 +46,8 @@ var creatures: Array[CreatureState] = []
 var effects: Array[MapEffect] = []
 ## Vector2i -> true: the walls of [member map_file].
 var walls: Dictionary = {}
+## Vector2i -> true: cells the players do not see yet (the DM's cover; HiddenAreas loads and saves them).
+var hidden: Dictionary = {}
 var initiative: InitiativeTracker = InitiativeTracker.new()
 @warning_ignore("shadowed_global_identifier")
 var log: CombatLog = CombatLog.new()
@@ -1040,6 +1044,99 @@ func clear_walls() -> int:
 	_emit_changed()
 	_end()
 	return n
+
+
+func is_hidden(cell: Vector2i) -> bool:
+	return hidden.has(cell)
+
+
+## Hidden from the players by the cover: every cell under [param c] is covered.
+func is_covered(c: CreatureState) -> bool:
+	if hidden.is_empty() or c == null:
+		return false
+	for cell in c.footprint_cells():
+		if not hidden.has(cell):
+			return false
+	return true
+
+
+## Sorted by y, then x.
+func get_hidden() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for k: Variant in hidden:
+		out.append(k)
+	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	return out
+
+
+## One stroke of cover ([param on]) or reveal: one hidden_changed. Returns the number of changed cells.
+func paint_hidden(cells: Array, on: bool) -> int:
+	var n := 0
+	for item: Variant in cells:
+		if typeof(item) != TYPE_VECTOR2I or not _on_grid(item):
+			continue
+		if on != hidden.has(item):
+			if on:
+				hidden[item] = true
+			else:
+				hidden.erase(item)
+			n += 1
+	if n > 0:
+		hidden_changed.emit()
+	return n
+
+
+## Replaces the cover (loading, Cover all / Reveal all); not clipped to the grid, which may still be provisional.
+func set_hidden(cells: Array) -> void:
+	var next := {}
+	for item: Variant in cells:
+		if typeof(item) == TYPE_VECTOR2I:
+			next[item] = true
+	if next == hidden:
+		return
+	hidden.clear()
+	hidden.merge(next) # the same dictionary: views keep their reference
+	hidden_changed.emit()
+
+
+## Every cell of the grid.
+func all_cells() -> Array:
+	var size := geometry.size_cells() if geometry != null and geometry.cols > 0 else dims
+	var out := []
+	for y in size.y:
+		for x in size.x:
+			out.append(Vector2i(x, y))
+	return out
+
+
+func _on_grid(cell: Vector2i) -> bool:
+	return geometry.in_bounds(cell) if geometry != null and geometry.cols > 0 else _in_dims(cell)
+
+
+## Uncovers what can be seen from [param from] within [param radius] cells: covered cells whose straight line from
+## [param from] crosses no wall (the wall cell itself is uncovered, so rooms show their walls). Returns the count.
+func reveal_around(from: Vector2i, radius: float) -> int:
+	if hidden.is_empty():
+		return 0
+	var r := ceili(radius)
+	var cells := []
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var cell := from + Vector2i(dx, dy)
+			if hidden.has(cell) and Vector2(dx, dy).length() <= radius + 0.5 and _sees(from, cell):
+				cells.append(cell)
+	return paint_hidden(cells, false)
+
+
+## No wall strictly between [param a] and [param b] on the straight line.
+func _sees(a: Vector2i, b: Vector2i) -> bool:
+	var d := b - a
+	var n := maxi(absi(d.x), absi(d.y))
+	for i in range(1, n):
+		var f := float(i) / float(n)
+		if walls.has(Vector2i(roundi(a.x + d.x * f), roundi(a.y + d.y * f))):
+			return false
+	return true
 
 
 ## Returns the PCs still waiting for a roll.

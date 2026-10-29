@@ -20,6 +20,7 @@ var map_backdrop: Polygon2D
 var map_layer: MapLayer
 var grid_overlay: GridOverlay
 var wall_layer: WallLayer
+var hidden_layer: HiddenLayer
 var range_overlay: MovementRangeOverlay
 var ruler_overlay: RulerOverlay
 var placement_overlay: EffectPlacementOverlay
@@ -78,6 +79,7 @@ func _ready() -> void:
 	hud.set_toggle_state(&"names", names_visible)
 	_set_walls_visible(bool(Session.get_setting("walls_visible", true)), false)
 	wall_layer.set_view_scale(1.0 / camera.zoom.x)
+	hidden_layer.set_view_scale(1.0 / camera.zoom.x)
 	hud.set_active_tool(tools.tool)
 	hud.set_view_mode(&"2d")
 	_load_map()
@@ -134,6 +136,7 @@ func _build_scene_hierarchy() -> void:
 	board.add_child(map_layer)
 
 	grid_overlay = _layer(GridOverlay.new(), "GridOverlay", 1)
+	hidden_layer = _layer(HiddenLayer.new(), "HiddenLayer", 2)
 	wall_layer = _layer(WallLayer.new(), "WallLayer", 2)
 	effects_node = _layer(Node2D.new(), "AreaEffects", 3)
 	range_overlay = _layer(MovementRangeOverlay.new(), "MovementRange", 5)
@@ -195,6 +198,7 @@ func _bind_encounter() -> void:
 	_link(encounter.effect_removed, _on_effect_removed)
 	_link(encounter.effect_changed, _on_effect_changed)
 	_link(encounter.walls_changed, _on_walls_changed)
+	_link(encounter.hidden_changed, hidden_layer.queue_redraw)
 	_link(encounter.combat_changed, _refresh_turn)
 	_link(encounter.geometry_changed, _on_geometry_changed)
 
@@ -286,6 +290,7 @@ func _relayout() -> void:
 	map_backdrop.polygon = PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)])
 	grid_overlay.setup(geo)
 	wall_layer.setup(geo, encounter.walls)
+	hidden_layer.setup(geo, encounter.hidden)
 	fog.build_occluders(encounter.get_walls(), geo)
 	fog.set_lighting(Vision.lighting_of(Session.get_map_settings(), Session.map_path))
 	hud.set_lighting(fog.lighting)
@@ -389,6 +394,7 @@ func _on_zoom_changed(zoom_level: float) -> void:
 		item.set_view_scale(s)
 	range_overlay.set_view_scale(s)
 	wall_layer.set_view_scale(s)
+	hidden_layer.set_view_scale(s)
 	ruler_overlay.set_view_scale(s)
 	placement_overlay.set_view_scale(s)
 	calibration_overlay.set_view_scale(s)
@@ -775,6 +781,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				_on_tool_requested(&"walls")
 		KEY_R: _on_tool_requested(&"ruler")
+		KEY_H: _on_tool_requested(&"cover")
 		KEY_A: _attack_hotkey()
 		KEY_ENTER, KEY_KP_ENTER:
 			if tools.tool != &"target":

@@ -18,6 +18,9 @@
     this.ctx = canvas.getContext("2d");
     this.opts = opts || {};
     this.snap = null;
+    // Cells the DM has not revealed: "x,y" -> true, and the same as merged runs per row [[x0, x1, y], ...].
+    this.hidden = {};
+    this.hiddenRuns = [];
     this.mapId = null;
     this.map = null;
     this.mapLoaded = false;
@@ -76,6 +79,7 @@
   Board.prototype.setState = function (snap, mapId) {
     var newMap = mapId !== this.mapId || !this.snap || (this.snap.is_video_map !== snap.is_video_map);
     this.snap = snap;
+    this.setHidden(snap.hidden_cells);
     var now = Date.now();
     var byId = {};
     (snap.creatures || []).forEach(function (c) { byId[c.id] = c; });
@@ -93,6 +97,36 @@
       this.loadMap();
     }
     this.dirty = true;
+  };
+
+  Board.prototype.setHidden = function (cells) {
+    var set = {}, rows = {};
+    (cells || []).forEach(function (c) {
+      if (!c || c.length !== 2) return;
+      var x = c[0] | 0, y = c[1] | 0;
+      set[x + "," + y] = true;
+      (rows[y] = rows[y] || []).push(x);
+    });
+    var runs = [];
+    Object.keys(rows).forEach(function (k) {
+      var xs = rows[k].sort(function (a, b) { return a - b; }), y = +k, x0 = xs[0], x1 = xs[0];
+      for (var i = 1; i < xs.length; i++) {
+        if (xs[i] <= x1 + 1) { x1 = Math.max(x1, xs[i]); continue; }
+        runs.push([x0, x1, y]);
+        x0 = x1 = xs[i];
+      }
+      runs.push([x0, x1, y]);
+    });
+    this.hidden = set;
+    this.hiddenRuns = runs;
+  };
+
+  // True when a creature of footprint [fp] at [cell] would stand on any unrevealed cell.
+  Board.prototype.coversHidden = function (cell, fp) {
+    for (var dx = 0; dx < fp; dx++) for (var dy = 0; dy < fp; dy++) {
+      if (this.hidden[(cell[0] + dx) + "," + (cell[1] + dy)]) return true;
+    }
+    return false;
   };
 
   // Ids this page may drag, and the player's own creature (drawn even while hidden from the others).
@@ -386,7 +420,9 @@
       this.drag = null;
       if (d.moved && !cancelled) {
         var cell = [Math.round(d.gx), Math.round(d.gy)];
-        if (cell[0] !== d.c.position[0] || cell[1] !== d.c.position[1]) {
+        if (this.coversHidden(cell, footprint(d.c))) {
+          if (this.opts.onHiddenDrop) this.opts.onHiddenDrop(d.c.id, cell);
+        } else if (cell[0] !== d.c.position[0] || cell[1] !== d.c.position[1]) {
           this.pending[d.c.id] = { cell: cell, at: Date.now(), acked: false };
           if (this.opts.onDrop) this.opts.onDrop(d.c.id, cell);
         }
@@ -526,12 +562,32 @@
       ctx.fillStyle = "#23233a";
       ctx.fillRect(0, 0, g.mapW, g.mapH);
     }
+    this.drawHidden(g);
     this.drawGrid(g);
     this.drawEffects(g, t);
     this.drawTokens(g, t);
     if (this.drawAim) this.drawAim(g);
     if (this.drawTarget) this.drawTarget(g);
     this.drawPings(g);
+    ctx.restore();
+  };
+
+  // Unrevealed cells as solid black over the map, one path; each run reaches ~1 screen px past its cell so no seam shows.
+  Board.prototype.drawHidden = function (g) {
+    var runs = this.hiddenRuns;
+    if (!runs.length) return;
+    var ctx = this.ctx, pad = 1 / this.cam.z;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, g.mapW, g.mapH);
+    ctx.clip();
+    ctx.beginPath();
+    for (var i = 0; i < runs.length; i++) {
+      var r = runs[i];
+      ctx.rect(g.ox + r[0] * g.cell - pad, g.oy + r[2] * g.cell - pad, (r[1] - r[0] + 1) * g.cell + pad * 2, g.cell + pad * 2);
+    }
+    ctx.fillStyle = "#000";
+    ctx.fill();
     ctx.restore();
   };
 

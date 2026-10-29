@@ -32,6 +32,7 @@ signal calibration_preview_changed(cal: Dictionary)
 ## "⚔ Attack…": the table switches to its target tool (AttackTargeting) for [param attacker_id].
 signal targeting_started(attacker_id: String)
 
+const COVER_TIP := "Cover tool (H): drag to cover what the players have not discovered (black on their phones and the TV), drag over covered squares or right-drag to reveal, Shift+drag for a rectangle"
 const LIGHTING_TIP := "The map's lighting for the fog of war (Shift+V): bright, dim or dark. In the dark a character sees by the light it carries (🔦 in its menu) and its darkvision"
 const TOP_BAR_HEIGHT := HudTopBar.HEIGHT
 const MARGIN := 8.0
@@ -73,7 +74,7 @@ enum {
 }
 # map menu ids
 enum { MM_ADD_CREATURE = 1, MM_MEASURE, MM_WALLS, MM_CLEAR_WALLS, MM_CLEAR_EFFECTS, MM_FIT, MM_ANIMATE, MM_SUGGEST_WALLS, MM_CALIBRATE,
-	MM_SHOW_WALLS }
+	MM_SHOW_WALLS, MM_COVER, MM_COVER_ALL, MM_REVEAL_ALL, MM_AUTO_REVEAL }
 ## Headers, separators and submenu entries get ids from here on (never an action id).
 const NON_ACTION_ID := 1000
 const CLEAR_EFFECTS_ID := 999
@@ -824,6 +825,8 @@ func _build_top_bar() -> void:
 	tool_buttons[&"walls"] = top_bar.add_button(&"walls", "🧱 Walls",
 		"Wall tool (W): drag to paint walls, right-drag to erase, Esc to leave",
 		func() -> void: tool_requested.emit(&"walls"), true, 3)
+	tool_buttons[&"cover"] = top_bar.add_button(&"cover", "🌑 Cover", COVER_TIP,
+		func() -> void: tool_requested.emit(&"cover"), true, 3)
 	tool_buttons[&"ruler"] = top_bar.add_button(&"ruler", "📏 Ruler", "Measure distances (R)",
 		func() -> void: tool_requested.emit(&"ruler"), true, 5)
 	toggle_buttons[&"grid"] = top_bar.add_button(&"grid", "▦ Grid", "Show/hide the grid (G)",
@@ -860,6 +863,10 @@ func _build_top_bar() -> void:
 	top_bar.add_more_item("🧱 Suggest walls…", open_wall_suggestions)
 	top_bar.add_more_item("🧱 Show walls  (Shift+W)", func() -> void: toggle_requested.emit(&"walls"), true,
 		func() -> bool: return walls_visible)
+	top_bar.add_more_item("🌑 Cover the whole map", cover_all)
+	top_bar.add_more_item("☀ Reveal the whole map", reveal_all)
+	top_bar.add_more_item("🌑 Reveal around the party as it moves", toggle_auto_reveal, true,
+		func() -> bool: return bool(Session.get_setting(HiddenAreas.SETTING_AUTO)))
 	top_bar.add_more_item("🏕 Short rest…", open_rest_dialog.bind(RestDialog.SHORT))
 	top_bar.add_more_item("🛏 Long rest…", open_rest_dialog.bind(RestDialog.LONG))
 	top_bar.add_more_item("🏆 Award XP / milestone…", func() -> void: open_xp_award())
@@ -1086,6 +1093,30 @@ func confirm_remove_effect(effect_id: String) -> void:
 		func() -> void:
 			if Session.encounter != null:
 				Session.encounter.remove_effect(effect_id), "Remove", true)
+
+
+## Covers the whole map from the players (around the party stays uncovered while auto-reveal is on).
+func cover_all() -> void:
+	if Session.encounter == null:
+		return
+	Session.hidden_areas.cover_all()
+	show_toast("The map is covered: players see only what is revealed." + (" Around the party is revealed." \
+		if Session.hidden_areas.auto_reveal else ""), &"info")
+
+
+func reveal_all() -> void:
+	if Session.encounter == null or Session.encounter.hidden.is_empty():
+		show_toast("Nothing is covered.")
+		return
+	Session.hidden_areas.reveal_all()
+	show_toast("The whole map is revealed.", &"info")
+
+
+func toggle_auto_reveal() -> void:
+	var on := not bool(Session.get_setting(HiddenAreas.SETTING_AUTO))
+	Session.set_auto_reveal(on)
+	show_toast("Covered squares are revealed as the party comes within %d ft." % Session.hidden_areas.reveal_ft if on
+		else "Covered squares stay covered until you reveal them.", &"info")
 
 
 func confirm_clear_walls() -> void:

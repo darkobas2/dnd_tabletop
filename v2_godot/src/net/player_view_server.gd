@@ -857,7 +857,7 @@ func _signal_map() -> Array:
 		[_enc.creature_added, _on_creature], [_enc.creature_removed, _on_creature],
 		[_enc.creature_changed, _on_creature_changed], [_enc.effect_added, _on_effect],
 		[_enc.effect_removed, _on_effect], [_enc.effect_changed, _on_effect],
-		[_enc.combat_changed, _mark_dirty], [_enc.geometry_changed, _on_geometry],
+		[_enc.combat_changed, _mark_dirty], [_enc.geometry_changed, _on_geometry], [_enc.hidden_changed, _mark_dirty],
 	]
 
 

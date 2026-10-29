@@ -141,6 +141,31 @@ func _test_2d() -> void:
 	pf.compute(target, TurnEconomy.budget_for(enc, c))
 	t.check(c.position != far and c.position == pf.nearest_reachable(far), "in combat a drop out of range lands on the nearest reachable cell")
 	enc.end_combat()
+	# the cover tool: a stroke, a Shift rectangle, saved in the map's entry
+	t2.set_tool(&"cover")
+	t.check(t2.tools.tool == &"cover" and t2.hidden_layer.painting and t2.hud.tool_buttons[&"cover"].button_pressed, "H / 🌑 Cover: the cover tool")
+	t2.tools._begin_stroke(geo.cell_center(Vector2i(0, 0)), MOUSE_BUTTON_LEFT)
+	t2.tools._stroke_to(geo.cell_center(Vector2i(3, 0)))
+	t2.tools._end_stroke()
+	t.check(enc.hidden.size() == 4 and enc.is_hidden(Vector2i(3, 0)), "a stroke covers its cells (%d)" % enc.hidden.size())
+	t2.tools._begin_stroke(geo.cell_center(Vector2i(0, 5)), MOUSE_BUTTON_LEFT, true)
+	t2.tools._stroke_to(geo.cell_center(Vector2i(2, 7)))
+	t2.tools._end_stroke()
+	t.check(enc.hidden.size() == 13 and enc.is_hidden(Vector2i(1, 6)), "Shift: a 3×3 rectangle (%d)" % enc.hidden.size())
+	t2.tools._begin_stroke(geo.cell_center(Vector2i(0, 0)), MOUSE_BUTTON_RIGHT)
+	t2.tools._end_stroke()
+	t.check(not enc.is_hidden(Vector2i(0, 0)), "right-drag reveals")
+	t.check(S.flush_hidden() == OK and (S.get_map_settings().get(HiddenAreas.MAP_KEY, []) as Array).size() == 12,
+		"saved in the map's entry")
+	S.hidden_areas.auto_reveal = true
+	S.hidden_areas.cover_all()
+	var party := enc.creatures.filter(HiddenAreas.is_party)
+	t.check(not party.is_empty() and not enc.is_hidden((party[0] as CreatureState).position)
+		and enc.is_hidden(Vector2i(geo.cols - 1, geo.rows - 1)), "cover all keeps the party's surroundings")
+	S.hidden_areas.reveal_all()
+	S.flush_hidden()
+	t.check(not S.get_map_settings().has(HiddenAreas.MAP_KEY), "reveal all: nothing covered is saved")
+	t2.set_tool(&"select")
 	# damage / conditions through the encounter reach the token and the file
 	var hp := c.hp
 	S.encounter.damage(c.id, 3)

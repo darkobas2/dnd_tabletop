@@ -21,6 +21,7 @@ const MESSAGES := {
 	"dead": "This creature is dead.",
 	"outside": "That square is off the map.",
 	"blocked": "A wall blocks that square.",
+	"covered": "That part of the map is not revealed yet.",
 	"locked": "The DM has paused your phone.",
 	"no_map": "No map is open.",
 	"bad_request": "That request was not understood.",
@@ -68,7 +69,8 @@ const MESSAGES := {
 }
 const _MOVE_CODES := {"id, gx and gy are required": "bad_request", "unknown creature": "not_yours",
 	"only player characters and summons can be moved by players": "not_yours", "creature is hidden": "hidden",
-	"creature is dead": "dead", "outside the map": "outside", "blocked by a wall": "blocked", "no encounter": "no_map"}
+	"creature is dead": "dead", "outside the map": "outside", "blocked by a wall": "blocked", "no encounter": "no_map",
+	"not revealed yet": "covered"}
 
 
 ## The seat's own creature and its summons.

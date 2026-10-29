@@ -23,6 +23,7 @@ var fire_lights: FireLights3D
 var rig: CameraRig3D
 var board: Board3D
 var walls: Walls3D
+var cover: Cover3D
 var trees: Trees3D
 var grass: Grass3D
 var kit: KitDressing3D
@@ -52,7 +53,7 @@ var vision := Vision3D.new()
 var effect_items: Dictionary = {}
 var selected_id := ""
 var selected_effect_id := ""
-## &"select", &"walls", &"ruler", &"place_effect" or &"target" (⚔ Attack… picking on the map).
+## &"select", &"walls", &"cover", &"ruler", &"place_effect" or &"target" (⚔ Attack… picking on the map).
 var tool: StringName = &"select"
 var names_visible := true
 ## Names of crowded standees only when selected / hovered / active (setting names_3d_smart).
@@ -166,6 +167,8 @@ func _build_scene() -> void:
 	add_child(board)
 	walls = Walls3D.new()
 	add_child(walls)
+	cover = Cover3D.new()
+	add_child(cover)
 	kit = KitDressing3D.new()
 	add_child(kit)
 	fire_lights = FireLights3D.new()
@@ -275,6 +278,8 @@ func _bind_encounter() -> void:
 	_link(encounter.effect_removed, _on_effect_removed)
 	_link(encounter.effect_changed, _on_effect_changed)
 	_link(encounter.walls_changed, _refresh_walls)
+	_link(encounter.hidden_changed, _refresh_cover)
+	_refresh_cover()
 	_link(encounter.combat_changed, _refresh_turn)
 	_link(encounter.log_added, _on_log_added)
 
@@ -745,6 +750,10 @@ func _highlight_affected() -> void:
 		(standees[id] as StandeeMiniature).set_highlight(affected.has(id))
 
 
+func _refresh_cover() -> void:
+	cover.refresh(encounter.hidden)
+
+
 func _refresh_walls() -> void:
 	var on := kit_enabled()
 	var solid := encounter.walls
@@ -843,6 +852,8 @@ func set_tool(t: StringName) -> void:
 		pointer.ruler_follow = false
 	if tool == &"walls" and t != &"walls":
 		walls.clear_stroke()
+	if tool == &"cover" and t != &"cover":
+		cover.clear_stroke()
 	if tool == &"target" and t != &"target":
 		hud.targeting.end()
 	walls.set_editing(t == &"walls")
@@ -1108,6 +1119,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				_on_tool_requested(&"walls")
 		KEY_R: _on_tool_requested(&"ruler")
+		KEY_H: _on_tool_requested(&"cover")
 		KEY_A: _attack_hotkey()
 		KEY_ENTER, KEY_KP_ENTER:
 			if tool != &"target":

@@ -8,6 +8,8 @@ extends RefCounted
 ## "is_animated_map" (a GIF map the browser animates itself) and the calibrated grid, "grid_cell_px" +
 ## "grid_origin_px" in map pixels (V1's client assumes cell = width / cols from pixel 0). "token_scale" is the scale
 ## the client draws /token/<id> at, so the drawn part of the art gets the size the DM's table shows.
+## "hidden_cells" ([x, y] each) are the DM's cover (EncounterState.hidden): drawn black; creatures wholly under it and
+## effects centred in it are left out like hidden ones.
 
 const PLAYER_KEYS: PackedStringArray = ["id", "name", "hp", "hp_max", "hp_temp", "ac", "is_player", "position",
 	"token_scale", "size_category", "footprint", "conditions", "token_url", "summoned_by", "summon_color"]
@@ -43,23 +45,26 @@ static func snapshot(enc: EncounterState, map: Dictionary, map_changed: bool, ar
 		"round_number": enc.initiative.round_number if enc.initiative.in_combat else 0,
 		"active_creature_id": null,
 		"map_changed": map_changed,
+		"hidden_cells": [],
 	}
+	for cell in enc.get_hidden():
+		st["hidden_cells"].append([cell.x, cell.y])
 	for c in enc.creatures:
-		if c.is_visible:
+		if _shown(enc, c):
 			var art: Variant = art_versions.get(c.token_path, "")
 			if art is Dictionary:
 				st["creatures"].append(creature_entry(c, str(art.get("v", "")), float(art.get("fill", 0.0))))
 			else:
 				st["creatures"].append(creature_entry(c, str(art)))
 	for e in enc.effects:
-		if e.visible:
+		if e.visible and not enc.is_hidden(Vector2i(e.position.floor())):
 			st["effects"].append(effect_entry(e))
 	if enc.initiative.in_combat:
 		for c in enc.initiative.combatants:
-			if c.is_visible:
+			if _shown(enc, c):
 				st["initiative_order"].append(initiative_entry(c))
 		var active := enc.initiative.get_active()
-		if active != null and active.is_visible:
+		if active != null and _shown(enc, active):
 			st["active_creature_id"] = active.id
 	return st
 
@@ -71,7 +76,13 @@ static func empty(map_changed: bool) -> Dictionary:
 		"grid_cell_px": 0, "grid_origin_px": [0, 0],
 		"is_video_map": false, "is_animated_map": false, "creatures": [], "effects": [], "initiative_order": [],
 		"combat_started": false, "round_number": 0, "active_creature_id": null, "map_changed": map_changed,
+		"hidden_cells": [],
 	}
+
+
+## Neither hidden by the DM nor wholly under the cover.
+static func _shown(enc: EncounterState, c: CreatureState) -> bool:
+	return c.is_visible and not enc.is_covered(c)
 
 
 ## The grid in the pixels the browser draws the map at: the served image's size (a still map) or the
@@ -195,6 +206,9 @@ static func validate_move(enc: EncounterState, msg: Variant) -> Dictionary:
 	for fc in c.footprint_cells_at(cell):
 		if enc.has_wall(fc):
 			res["error"] = "blocked by a wall"
+			return res
+		if enc.is_hidden(fc):
+			res["error"] = "not revealed yet"
 			return res
 	res["ok"] = true
 	return res

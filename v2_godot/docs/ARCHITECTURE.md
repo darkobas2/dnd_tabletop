@@ -803,6 +803,18 @@ Effects (`AreaEffectItem`, `EffectShapes`): 5e templates at any rotation, V1 cat
 (`AreaEffectsCatalog`, 30 entries), hidden = translucent + dashed, animations only while visible; the
 name pill sits above the template, or below / left / right of it when a creature (with its own name
 pill) stands on that edge (`blockers` callable from the controller, redrawn on creature moves).
+Hidden areas (`HiddenAreas`, `Session.hidden_areas`): the DM's cover over what the players have not discovered,
+`EncounterState.hidden` (Vector2i -> true; `paint_hidden(cells, on)` one `hidden_changed` per stroke, `set_hidden`,
+`is_hidden`, `is_covered(c)` = every footprint cell covered, `reveal_around(cell, radius)` uncovers within the radius
+where the straight line crosses no wall, the wall cells themselves included). Saved apart from the encounter in the
+map's entry `maps[file].v2_hidden` ([[x, y], ...]; `Session.flush_hidden`, 0.5 s after a change and on leaving).
+Auto-reveal (setting `hidden_auto_reveal`, default on, `Session.set_auto_reveal`; radius `hidden_reveal_ft` 15): a
+party-side creature (`HiddenAreas.is_party`) that moves uncovers what it sees; Cover the whole map keeps the party's
+surroundings uncovered. 2D: `HiddenLayer` (dim violet for the DM), the cover tool (H, 🌑 Cover: strokes like the
+walls tool, Shift+drag a rectangle); 3D: `Cover3D` tiles and the same tool; the ⋯ and map menus: Cover / Reveal the
+whole map, Reveal around the party as it moves. Phones, TV and the shared page get `hidden_cells` in the state and draw
+them black over the map (below grid, tokens and effects); creatures wholly under the cover, effects centred in it and
+their initiative rows are left out; a move into a covered cell is refused (`covered`).
 Fog (`FogOfWarManager`): translucent DM darkness, vision lights only for living PCs / summons
 (`vision_radius_ft`), occluders rebuilt on `walls_changed`. `WallLayer`: while playing every wall run is a
 translucent stone-grey fill with one crisp dark + light outline per run edge (`outline_loops()`, from

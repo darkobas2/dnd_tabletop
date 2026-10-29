@@ -535,6 +535,7 @@
     onDrop: function (id, cell) {
       act({ t: "move", id: id, cell: cell });
     },
+    onHiddenDrop: function () { toast("That part of the map is not revealed yet.", "warn"); },
     onLongPress: function (cell) { emit("longpress", cell); },
     onTap: function (c) {
       if (board.target) { board.target.onPick(c); return; }

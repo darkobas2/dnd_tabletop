@@ -10,7 +10,8 @@ const ZOOM_STEP := 1.15
 
 var ctl: TabletopController
 var tool: StringName = &"select"
-## &"" (idle), &"token", &"effect", &"pan", &"wall", &"ruler", &"measure" (the calibrate tool's rectangle).
+## &"" (idle), &"token", &"effect", &"pan", &"wall" (a stroke of the walls or the cover tool), &"ruler", &"measure" (the
+## calibrate tool's rectangle).
 var gesture: StringName = &""
 var drag_token: TokenItem = null
 var drag_effect: AreaEffectItem = null
@@ -27,6 +28,9 @@ var _stroke: Dictionary = {}
 var _stroke_on: bool = true
 var _stroke_button: MouseButton = MOUSE_BUTTON_LEFT
 var _stroke_last: Vector2i = NO_CELL
+## The cover tool with Shift: the stroke is the rectangle from its first cell.
+var _stroke_rect: bool = false
+var _stroke_first: Vector2i = NO_CELL
 var _measure_start: Vector2 = Vector2.ZERO
 
 
@@ -34,7 +38,7 @@ func _init(controller: TabletopController) -> void:
 	ctl = controller
 
 
-## Switches to &"select", &"walls", &"ruler" or &"calibrate" (placement starts through begin_place()).
+## Switches to &"select", &"walls", &"cover", &"ruler" or &"calibrate" (placement starts through begin_place()).
 func set_tool(t: StringName) -> void:
 	if t == &"place_effect":
 		return
@@ -49,6 +53,7 @@ func set_tool(t: StringName) -> void:
 		ctl.hud.targeting.end()
 	tool = t
 	ctl.wall_layer.set_painting(t == &"walls")
+	ctl.hidden_layer.set_painting(t == &"cover")
 	if t != &"ruler":
 		_clear_ruler()
 	if t == &"calibrate":
@@ -161,8 +166,8 @@ func _left_press(world: Vector2, mb: InputEventMouseButton) -> bool:
 		_place_click(world, mb.shift_pressed)
 		return true
 	match tool:
-		&"walls":
-			_begin_stroke(world, MOUSE_BUTTON_LEFT)
+		&"walls", &"cover":
+			_begin_stroke(world, MOUSE_BUTTON_LEFT, mb.shift_pressed)
 			return true
 		&"ruler":
 			if ruler_follow:
@@ -200,8 +205,8 @@ func _right_press(world: Vector2, mb: InputEventMouseButton) -> bool:
 		_end_place()
 		return true
 	match tool:
-		&"walls":
-			_begin_stroke(world, MOUSE_BUTTON_RIGHT)
+		&"walls", &"cover":
+			_begin_stroke(world, MOUSE_BUTTON_RIGHT, mb.shift_pressed)
 			return true
 		&"ruler":
 			_clear_ruler()
@@ -271,6 +276,9 @@ func _motion(mm: InputEventMouseMotion) -> bool:
 	if tool == &"walls":
 		ctl.wall_layer.set_hover(ctl.geometry().world_to_cell(world))
 		return true
+	if tool == &"cover":
+		ctl.hidden_layer.set_hover(ctl.geometry().world_to_cell(world))
+		return true
 	if tool == &"target":
 		var tok := ctl.token_at(world)
 		ctl.hud.targeting.hover(mm.position, tok.creature if tok != null else null)
@@ -298,6 +306,7 @@ func cancel_gesture() -> void:
 		&"wall":
 			_stroke.clear()
 			ctl.wall_layer.clear_stroke()
+			ctl.hidden_layer.clear_stroke()
 		&"ruler":
 			ctl.ruler_overlay.clear()
 		&"measure":
@@ -380,17 +389,21 @@ func _end_pan() -> void:
 	ctl.camera.end_pan()
 
 
-func _begin_stroke(world: Vector2, button: MouseButton) -> void:
+## A stroke of the walls or the cover tool: left paints, or erases when the first cell already has it; right erases.
+func _begin_stroke(world: Vector2, button: MouseButton, shift: bool = false) -> void:
 	var geo := ctl.geometry()
 	var cell := geo.world_to_cell(world)
 	if not geo.in_bounds(cell):
 		return
 	gesture = &"wall"
 	_stroke_button = button
-	_stroke_on = (not ctl.encounter.has_wall(cell)) if button == MOUSE_BUTTON_LEFT else false
+	var has := ctl.encounter.is_hidden(cell) if tool == &"cover" else ctl.encounter.has_wall(cell)
+	_stroke_on = not has if button == MOUSE_BUTTON_LEFT else false
 	_stroke = {cell: true}
 	_stroke_last = cell
-	ctl.wall_layer.set_stroke(_stroke, _stroke_on)
+	_stroke_first = cell
+	_stroke_rect = shift and tool == &"cover"
+	_show_stroke(cell)
 
 
 func _stroke_to(world: Vector2) -> void:
@@ -398,20 +411,41 @@ func _stroke_to(world: Vector2) -> void:
 	var cell := geo.world_to_cell(world)
 	if cell == _stroke_last:
 		return
-	for c in line_cells(_stroke_last, cell): # no gaps on fast moves
-		if geo.in_bounds(c):
-			_stroke[c] = true
+	if _stroke_rect:
+		_stroke = {}
+		var a := Vector2i(mini(_stroke_first.x, cell.x), mini(_stroke_first.y, cell.y))
+		var b := Vector2i(maxi(_stroke_first.x, cell.x), maxi(_stroke_first.y, cell.y))
+		for y in range(a.y, b.y + 1):
+			for x in range(a.x, b.x + 1):
+				if geo.in_bounds(Vector2i(x, y)):
+					_stroke[Vector2i(x, y)] = true
+	else:
+		for c in line_cells(_stroke_last, cell): # no gaps on fast moves
+			if geo.in_bounds(c):
+				_stroke[c] = true
 	_stroke_last = cell
-	ctl.wall_layer.set_hover(cell)
-	ctl.wall_layer.set_stroke(_stroke, _stroke_on)
+	_show_stroke(cell)
+
+
+func _show_stroke(cell: Vector2i) -> void:
+	if tool == &"cover":
+		ctl.hidden_layer.set_hover(cell)
+		ctl.hidden_layer.set_stroke(_stroke, _stroke_on)
+	else:
+		ctl.wall_layer.set_hover(cell)
+		ctl.wall_layer.set_stroke(_stroke, _stroke_on)
 
 
 func _end_stroke() -> void:
 	gesture = &""
 	var cells := _stroke.keys()
 	_stroke = {}
-	ctl.wall_layer.clear_stroke()
-	ctl.encounter.paint_walls(cells, _stroke_on) # one walls_changed + one log line per stroke
+	if tool == &"cover":
+		ctl.hidden_layer.clear_stroke()
+		ctl.encounter.paint_hidden(cells, _stroke_on) # one hidden_changed per stroke
+	else:
+		ctl.wall_layer.clear_stroke()
+		ctl.encounter.paint_walls(cells, _stroke_on) # one walls_changed + one log line per stroke
 
 
 ## Cells after [param a] on the straight line to [param b] (both axes stepped, inclusive of b).
@@ -500,6 +534,7 @@ func begin_place_effect(e: MapEffect, aim_only: bool = false) -> MapEffect:
 		_end_place(false)
 	tool = &"place_effect"
 	ctl.wall_layer.set_painting(false)
+	ctl.hidden_layer.set_painting(false)
 	_clear_ruler()
 	placing = true
 	place_effect = e
