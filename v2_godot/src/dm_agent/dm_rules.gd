@@ -149,6 +149,47 @@ func saves(targets: Array, ability: String, dc: int) -> Array:
 	return out
 
 
+## Rules text for [param query]: the core rules' sections, conditions, spells, class features, feats, weapons and
+## monsters whose name matches (best first, at most [param limit]): [{kind, name, text}].
+func look_up(query: String, limit: int = 3) -> Array:
+	var q := query.strip_edges().to_lower()
+	if q == "":
+		return []
+	var exact := []
+	var partial := []
+	var add := func(kind: String, rule_name: String, text: String) -> void:
+		var n := rule_name.to_lower()
+		var hit := {"kind": kind, "name": rule_name, "text": text.strip_edges().left(1800)}
+		if n == q:
+			exact.append(hit)
+		elif n.contains(q) or (q.length() > 3 and q.contains(n)):
+			partial.append(hit)
+	for sec in DmPrompt.core_rules().split("\n## "):
+		var lines := sec.split("\n", true, 1)
+		if lines.size() == 2:
+			add.call("core rules", lines[0].trim_prefix("# ").strip_edges(), lines[1])
+	for c: String in ConditionCatalog.names():
+		add.call("condition", c, ConditionCatalog.description_of(c))
+	var db := RulesDB.load_ruleset(ruleset)
+	for id in db.spell_ids():
+		var sp := db.spell(id)
+		add.call("spell", str(sp.get("name", id)), "Level %s %s; casting time %s; range %s; duration %s%s.\n%s%s" % [
+			sp.get("level", 0), sp.get("school", ""), sp.get("cast", ""), sp.get("range", ""), sp.get("duration", ""),
+			"; concentration" if sp.get("concentration", false) else "", sp.get("text", ""),
+			"\nAt higher levels: " + str(sp["higher"]) if str(sp.get("higher", "")) != "" else ""])
+	for kind in ["features", "feats", "weapons"]:
+		for id in db.ids_of(kind):
+			var r: Dictionary = db.feature(id) if kind == "features" else (db.feat(id) if kind == "feats" else db.weapon(id))
+			var text := str(r.get("text", "")) if kind != "weapons" else JSON.stringify(r)
+			add.call(kind.trim_suffix("s"), str(r.get("name", id)), text)
+	var out := exact + partial
+	if out.size() < limit:
+		var m := AttackMath.monster_named(query.strip_edges(), ruleset)
+		if not m.is_empty():
+			out.append({"kind": "monster", "name": str(m.get("name", "")), "text": "Use creature_details for a creature on the map; CR %s, AC %s, HP %s." % [m.get("cr", ""), m.get("ac", ""), m.get("hp", "")]})
+	return out.slice(0, limit)
+
+
 ## Skill or ability checks of monsters ([param check]: a skill id like "stealth", or STR...CHA): [{name, total, bonus}]
 ## (logged; their stat block's skill bonus, else the ability modifier).
 func checks(targets: Array, check: String) -> Array:

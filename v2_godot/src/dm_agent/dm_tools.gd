@@ -6,7 +6,7 @@ extends RefCounted
 ## reveals come back with an undo.
 
 ## Run at once: they only read.
-const READ := ["look_at_table", "read_log", "creature_details"]
+const READ := ["look_at_table", "read_log", "creature_details", "look_up_rule"]
 ## Run at once when the DM lets safe actions go ahead: they change nothing on the map.
 const SAFE := ["narrate", "roll_dice", "ask_roll", "monster_saves", "monster_checks", "whisper", "show_read_aloud"]
 const LOG_MAX := 40
@@ -69,6 +69,9 @@ static func declarations() -> Array:
 			["creature_ids", "kind", "key"]),
 		_decl("creature_details", "A creature's stat block: abilities, saves, skills, senses, traits, actions and its attacks "
 			+ "with their bonus, reach and damage. Look before you run a monster's turn.", {"creature_id": id_p}, ["creature_id"]),
+		_decl("look_up_rule", "The rules text for a spell, a condition, a class feature, a feat, a weapon or a core rule "
+			+ "(surprise, cover, grapple, opportunity attack, resting, ...), from the table's SRD.",
+			{"query": _p("STRING", "The name to look up, e.g. Fireball, Grappled, Sneak Attack, Surprise")}, ["query"]),
 		_decl("monster_attack", "A monster's attack roll against a target: the game rolls to hit against the target's AC "
 			+ "(Advantage, Disadvantage and cover from the situation), the damage after resistances, and deals it. "
 			+ "count 0 = its Multiattack count.",
@@ -173,6 +176,7 @@ func describe(tool_name: String, args: Dictionary) -> String:
 		"set_temp_hp": return "🛡 %d temporary HP for %s" % [int(args.get("amount", 0)), who]
 		"whisper": return "🤫 To %s: %s" % [who, args.get("text", "")]
 		"show_read_aloud": return "📨 Show read-aloud text %d to the players" % int(args.get("index", 0))
+		"look_up_rule": return "📖 Looks up %s" % args.get("query", "")
 		"look_at_table": return "👀 Looks at the table"
 		"read_log": return "📜 Reads the log"
 	return "%s %s" % [tool_name, JSON.stringify(args)]
@@ -211,6 +215,9 @@ func run(tool_name: String, args: Dictionary) -> Dictionary:
 				if c.is_player:
 					d.merge(player_info.call(c))
 			return _ok(d)
+		"look_up_rule":
+			var found := rules.look_up(str(args.get("query", "")))
+			return _ok({"found": found}) if not found.is_empty() else _err("Nothing called %s in the rules." % args.get("query", ""))
 		"monster_attack": return _monster_attack(args)
 		"save_attack": return _save_attack(args)
 		"monster_saves":

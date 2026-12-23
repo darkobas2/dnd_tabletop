@@ -180,6 +180,9 @@ static func campaign() -> Dictionary:
 	if str(ctx.get("dir", "")) == "" or str(ctx.get("from", "")) != "map":
 		return {}
 	var out := {"title": str(ctx.get("title", ""))}
+	var m := CampaignStore.load_campaign(str(ctx["dir"]))
+	if m["ok"]:
+		out["ruleset"] = Coerce.to_str((m["data"] as Dictionary).get("ruleset"), RulesDB.DEFAULT_RULESET)
 	var enc_dir := str(ctx.get("enc_dir", ""))
 	if enc_dir != "":
 		var e := CampaignStore.load_encounter(enc_dir)

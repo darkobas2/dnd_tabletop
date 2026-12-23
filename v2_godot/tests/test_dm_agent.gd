@@ -135,6 +135,9 @@ func _test_prompt() -> void:
 	check(p.contains("## Read-aloud 0: Temple\nVines cover the steps.") and p.contains("## DM notes (secret)\nThe werewolf is Mavren."), "read-aloud texts, notes marked secret")
 	check(p.contains("Goal (milestone): Reach the temple") and p.contains("# The table now\n{\"creatures\":[]}"), "the goal and the table")
 	check(not DmPrompt.build("en", {}, {}).contains("# The campaign"), "no campaign: no campaign section")
+	check(p.contains("This table plays the 2024 rules (SRD 5.2.1)") and p.contains("## Surprise and starting combat"),
+		"the core rules and which rules the table plays")
+	check(DmPrompt.build("en", {"ruleset": "srd-5.1"}, {}).contains("the 2014 rules (SRD 5.1)"), "a 2014 campaign says so")
 	write_text(DmPrompt.own_path(), "You are a grumpy dwarf DM.")
 	check(DmPrompt.build("en", {}, {}).begins_with("You are a grumpy dwarf DM."), "the DM's own instructions win")
 	ConfigManager.base_dir_override = ""
@@ -320,6 +323,14 @@ func _test_rules() -> void:
 	var saves: Array = t.run("monster_saves", {"creature_ids": ["gob"], "ability": "DEX", "dc": 12})["result"]["saves"]
 	check(saves.size() == 1 and saves[0]["bonus_known"], "a monster's save with its stat block bonus")
 	check(not t.run("monster_saves", {"creature_ids": ["mira"], "ability": "DEX", "dc": 12})["ok"], "players save with ask_roll")
+	var fb: Array = t.run("look_up_rule", {"query": "fireball"})["result"]["found"]
+	check(fb[0]["kind"] == "spell" and str(fb[0]["text"]).contains("Dexterity") and str(fb[0]["text"]).contains("Level 3"), "Fireball's rules text")
+	var gr: Array = t.run("look_up_rule", {"query": "Grappled"})["result"]["found"]
+	check(gr[0]["kind"] == "condition", "a condition")
+	var su: Array = t.run("look_up_rule", {"query": "surprise"})["result"]["found"]
+	check(su[0]["kind"] == "core rules" and str(su[0]["text"]).contains("passive Perception"), "a core rule: surprise")
+	check(not t.run("look_up_rule", {"query": "zzzzqq"})["ok"], "nothing found: says so")
+	check(DmTools.is_read("look_up_rule"), "looking up only reads")
 	var st: Array = t.run("monster_checks", {"creature_ids": ["gob"], "check": "Stealth"})["result"]["checks"]
 	check(st.size() == 1 and int(st[0]["bonus"]) == 6 and st[0]["stat_block"], "a goblin's Stealth with its stat block's +6")
 	check(enc.log.get_entries().back()["data"].get("vis") == "dm", "rolled secretly (for the DM only)")
@@ -391,7 +402,7 @@ func _test_rules() -> void:
 	for n in ["monster_attack", "save_attack", "add_monster", "remove_creature", "place_effect", "remove_effect", "set_temp_hp"]:
 		check(not DmTools.is_safe(n), "%s waits for the DM" % n)
 	var names := DmTools.declarations().map(func(x: Dictionary) -> String: return x["name"])
-	for n in ["creature_details", "monster_attack", "save_attack", "monster_saves", "monster_checks", "add_monster", "remove_creature",
+	for n in ["creature_details", "look_up_rule", "monster_attack", "save_attack", "monster_saves", "monster_checks", "add_monster", "remove_creature",
 			"place_effect", "remove_effect", "set_temp_hp", "whisper", "show_read_aloud"]:
 		check(n in names and t.describe(n, {}) != "", "%s is declared and described" % n)
 

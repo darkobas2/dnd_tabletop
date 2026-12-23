@@ -6,6 +6,8 @@ extends RefCounted
 ## read-aloud texts, notes, its milestone) and the table now (DmTools.snapshot).
 
 const DEFAULT_FILE := "res://data/dm_agent/instructions.md"
+const RULES_FILE := "res://data/dm_agent/core_rules.md"
+const RULESETS := {"srd-5.2.1": "the 2024 rules (SRD 5.2.1)", "srd-5.1": "the 2014 rules (SRD 5.1)"}
 const OWN_FOLDER := "_dm_agent"
 const OWN_FILE := "instructions.md"
 const LANGUAGES := {"en": "English", "sl": "Slovenian (slovenščina)"}
@@ -25,10 +27,17 @@ static func instructions() -> String:
 	return ""
 
 
-## [param campaign]: {title, encounter (encounter.json data), chapter} or {}; [param table]: DmTools.snapshot().
+static func core_rules() -> String:
+	return FileAccess.get_file_as_string(RULES_FILE).strip_edges() if FileAccess.file_exists(RULES_FILE) else ""
+
+
+## [param campaign]: {title, ruleset, encounter (encounter.json data), chapter} or {}; [param table]: DmTools.snapshot().
 static func build(language: String, campaign: Dictionary, table: Dictionary) -> String:
 	var out := PackedStringArray([instructions()])
 	out.append("# The table's language\nSpeak %s." % LANGUAGES.get(language, language))
+	var rs := str(campaign.get("ruleset", RulesDB.DEFAULT_RULESET))
+	out.append("# The table's rules\nThis table plays %s. Look up spells, conditions, class features, feats and "
+		% RULESETS.get(rs, rs) + "weapons with look_up_rule before you rule on them.\n\n" + core_rules())
 	var c := campaign_section(campaign)
 	if c != "":
 		out.append(c)
