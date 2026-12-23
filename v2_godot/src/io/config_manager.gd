@@ -448,18 +448,6 @@ static func set_map_entry(dir: String, file: String, fields: Dictionary, default
 
 
 ## Absolute, simplified (res:// and user:// globalized).
-## A token saved on another computer (an absolute path that is not here): the file of that name in BASE/player_sprites,
-## monster_tokens or summon_tokens when there is one, else [param path] unchanged.
-static func local_token_path(path: String) -> String:
-	if path == "" or not path.is_absolute_path() or FileAccess.file_exists(path):
-		return path
-	for d in ["player_sprites", "monster_tokens", "summon_tokens"]:
-		var p := get_base_dir().path_join(d).path_join(path.get_file())
-		if FileAccess.file_exists(p):
-			return p
-	return path
-
-
 static func absolute_path(path: String) -> String:
 	var p := path
 	if p.begins_with("res://") or p.begins_with("user://"):
