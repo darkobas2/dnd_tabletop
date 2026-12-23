@@ -27,6 +27,8 @@ var talk_btn: Button
 var speak_check: CheckBox
 ## Push-to-talk pressed: true = start listening, false = stop and send (the HUD records and transcribes).
 var talk_toggled: Callable = func(_on: bool) -> void: pass
+## While listening: the status line ("Listening… 3 s ▮▮▮▯▯").
+var listen_level: Callable = func() -> String: return ""
 ## The 🔊 switch (the HUD speaks the narration while it is on).
 var speak_toggled: Callable = func(_on: bool) -> void: pass
 ## Called with the language the DM picked (the HUD saves it).
@@ -172,3 +174,16 @@ func set_listening(on: bool, note: String = "") -> void:
 	talk_btn.disabled = false if on else (agent.busy or DmBrainGemini.available() != "")
 	if note != "":
 		status_label.text = note
+
+
+func _process(_delta: float) -> void:
+	if visible and talk_btn.text != "🎤":
+		var t: String = listen_level.call()
+		if t != "":
+			status_label.text = t
+
+
+## A five-step level meter for [param peak] (0..1, louder speech fills more).
+static func meter(peak: float) -> String:
+	var n := clampi(int(ceil(sqrt(clampf(peak, 0.0, 1.0)) * 5.0)), 0, 5)
+	return "▮".repeat(n) + "▯".repeat(5 - n)

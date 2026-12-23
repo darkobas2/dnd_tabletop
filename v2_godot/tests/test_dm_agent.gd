@@ -406,9 +406,18 @@ func _test_voice() -> void:
 		peak = maxi(peak, absi(wav.decode_s16(44 + i * 2)))
 	check(peak > 8000 and peak <= 10000, "the sound kept its level (peak %d)" % peak)
 	check(DmAudio.to_wav(PackedByteArray(), 48000, true).size() == 44, "silence: just the header")
+	var floats := PackedFloat32Array()
+	floats.resize(44100)
+	for i in 44100:
+		floats[i] = sin(i * TAU * 440.0 / 44100.0) * 0.5
+	var fw := DmAudio.floats_to_wav(floats, 44100)
+	check(fw.size() == 44 + 16000 * 2 and absi(DmAudio.wav_peak(fw) - 16383) < 600, "the microphone's samples become the same WAV (peak %d)" % DmAudio.wav_peak(fw))
+	check(DmAudio.wav_peak(DmAudio.floats_to_wav(PackedFloat32Array([0.0, 0.0, 0.0]), 44100)) < DmVoice.MIN_PEAK, "silence is below the threshold: not sent")
+	check(DmAgentPanel.meter(0.0) == "▯▯▯▯▯" and DmAgentPanel.meter(1.0) == "▮▮▮▮▮" and DmAgentPanel.meter(0.05) == "▮▮▯▯▯", "the level meter")
 
 	var tb := DmVoice.transcribe_body(wav, "sl")
 	var parts: Array = tb["contents"][0]["parts"]
+	check(str(parts[0]["text"]).contains(DmVoice.NOTHING), "it is told never to guess")
 	check(str(parts[0]["text"]).contains("Slovenian") and parts[1]["inlineData"]["mimeType"] == "audio/wav"
 		and Marshalls.base64_to_raw(parts[1]["inlineData"]["data"]) == wav, "the clip goes to Gemini as WAV, in the table's language")
 	var sb := DmVoice.speak_body("Goblin plane nate.", "Charon")

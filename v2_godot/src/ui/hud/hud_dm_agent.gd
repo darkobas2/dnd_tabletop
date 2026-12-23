@@ -46,6 +46,8 @@ func _init(p_hud: TabletopHUD) -> void:
 			_to_speak.clear()
 			audio.stop_speaking()
 	panel.talk_toggled = _on_talk
+	panel.listen_level = func() -> String:
+		return "Listening… %d s  %s" % [int(audio.recording_seconds()), DmAgentPanel.meter(audio.level())]
 	agent.said.connect(_on_said)
 	hud.root.add_child(panel)
 	button = hud.top_bar.add_button(&"dm_agent", "🤖 AI DM",
@@ -78,6 +80,9 @@ func _on_talk(start: bool) -> void:
 	panel.set_listening(false, "Writing down what was said…")
 	if wav.size() <= 44 + DmAudio.RATE / 5:
 		panel.set_listening(false, "Nothing was recorded.")
+		return
+	if DmAudio.wav_peak(wav) < DmVoice.MIN_PEAK:
+		panel.set_listening(false, "The microphone heard nothing: check the input device in the system's sound settings.")
 		return
 	var r := await voice.transcribe(wav, agent.language)
 	if not r["ok"]:

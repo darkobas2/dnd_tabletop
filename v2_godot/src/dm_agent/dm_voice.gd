@@ -7,6 +7,9 @@ extends GeminiHttp
 const ENV_BASE_URL := "GEMINI_BASE_URL"
 const TIMEOUT_S := 60.0
 const DEFAULT_VOICE := "Charon"
+const NOTHING := "(nothing)"
+## The quietest recording worth sending (a peak of about 1 %): below it the microphone heard nothing.
+const MIN_PEAK := 300
 
 var model := DmBrainGemini.DEFAULT_MODEL
 var tts_model := ""
@@ -28,14 +31,15 @@ func transcribe(wav: PackedByteArray, language: String) -> Dictionary:
 	if not r["ok"]:
 		return {"ok": false, "error": str(r["error"])}
 	var p := DmBrainGemini.parse(r["data"])
-	return {"ok": p["ok"], "error": str(p.get("error", "")), "text": str(p.get("text", "")).strip_edges()}
+	var text := str(p.get("text", "")).strip_edges()
+	return {"ok": p["ok"], "error": str(p.get("error", "")), "text": "" if text.to_lower().trim_suffix(".") == NOTHING else text}
 
 
 static func transcribe_body(wav: PackedByteArray, language: String) -> Dictionary:
 	var lang: String = DmPrompt.LANGUAGES.get(language, language)
 	return {"contents": [{"role": "user", "parts": [
 		{"text": "Write down exactly what is said in this recording from a tabletop game (the DM and the players, "
-			+ "mostly in %s). Only the words, no comments. If nobody speaks, answer with nothing." % lang},
+			+ "mostly in %s). Only the words, no comments. Never guess: if there is no clear speech, answer exactly %s" % [lang, NOTHING]},
 		{"inlineData": {"mimeType": "audio/wav", "data": Marshalls.raw_to_base64(wav)}}]}],
 		"generationConfig": {"temperature": 0.0}}
 
