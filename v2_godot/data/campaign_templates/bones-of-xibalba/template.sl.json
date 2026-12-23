@@ -1,0 +1,207 @@
+{
+  "title": "Kosti Xibalbe",
+  "pitch": "Globoko v deževnem gozdu vodi stopnišče iz zelenega kamna navzdol v Xibalbo, pot starega mesta v deželo mrtvih. Tja se je odpravila odprava iskat žad; vrnila se je ena sama preživela, od takrat pa se ob vsaki temni luni iz džungle privlečejo mrtvi. Nekdo spodaj jih kliče domov.",
+  "hooks": [
+    "Rečno mesto Greenstep najema stražarje, potem ko so tri noči zapored iz krošenj prilezla trupla.",
+    "Marisol Vey, edina preživela iz odprave, ponuja svoj delež žada tistemu, ki ji pripelje nazaj brata Tea, živega ali mrtvega.",
+    "Učenjak iz templja plača za odtise koledarskega kamna, ki naj bi odšteval noči do „regentovega prebujenja“."
+  ],
+  "quests": [
+    {
+      "id": "q-teo",
+      "title": "Pripeljite Tea domov",
+      "text": "Teo Vey je ostal spodaj, ko je odprava zbežala. Marisol verjame, da je še vedno živ nekje pod stopniščem.",
+      "reward": "Marisolin delež žada, vreden 300 zl"
+    },
+    {
+      "id": "q-regent",
+      "title": "Regentovo prebujenje",
+      "text": "Koledarski kamen šteje noči do takrat, ko se Koščeni regent povsem prebudi. Prekinite obred, preden štetje pride do konca.",
+      "reward": "hvaležnost Greenstepa in 400 zl iz mestne blagajne"
+    },
+    {
+      "id": "q-rubbings",
+      "title": "Kamnite besede",
+      "text": "Brat Anselm iz greenstepskega templjiča želi odtise koledarskega kamna in vseh rezbarij, ki jih najdete spodaj.",
+      "reward": "50 zl in Spell Scroll (Lesser Restoration)"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-journal",
+      "title": "Teov dnevnik, zadnja stran",
+      "text": "Deveti dan. Stopnišče se spušča globlje, kot kaže katerikoli zemljevid. Rezbarije prikazujejo kralja z ogrlico iz lobanj, pod njim pa vrste in vrste klečečih mrtvecev. Marisol se hoče vrniti. Rekel sem ji, da je žad tik za koščeno jamo. Če ne bova našla poti ven, bom vsaj vedel, kaj se skriva tu spodaj."
+    },
+    {
+      "id": "h-calendar",
+      "title": "Koledarski kamen",
+      "text": "Devet obročev z glifi se vrti okrog enega samega izklesanega očesa. Osem obročev je temnih; deveti rahlo zeleno žari in eden od glifov na njem bledi, medtem ko ga gledate. Pod očesom je vklesana vrstica v jeziku, starejšem od vseh, ki jih poznate, a tistim, ki so se dotaknili smrti, nenavadno jasna: KO SE DEVETA NOČ KONČA, VSTANE REGENT."
+    },
+    {
+      "id": "h-mural",
+      "title": "Regentova poslikava",
+      "text": "Poslikana stena prikazuje visoko postavo s krono iz lobanj na prestolu nad tolmunom. Pred njo kleči devet služabnikov, reka drobnih postav pa se spušča po stopnišču naravnost v njena odprta usta. Barva okrog postavinega srca je postrgana, kot bi jo nekdo skušal izbrisati."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Jaguarjevo stopnišče",
+      "summary": "Skupina sledi sledi odprave do porušenega mesta in si izbori pot do Koščene jame, vhoda v Xibalbo.",
+      "milestone": "Liki ob koncu tega poglavja dosežejo 4. stopnjo.",
+      "encounters": [
+        {
+          "title": "Jaguarjevo stopnišče",
+          "monsters": [
+            {
+              "name": "Stari Kolobar"
+            },
+            {
+              "name": "Jaguar"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Pročelje templja",
+              "text": "Džungla se odpre pred steno iz izklesanega zelenega kamna, ki so jo korenine napol pogoltnile. Z vrha širokega stopnišča zre navzdol mogočna jaguarjeva glava, v oči ima vdelana kamna, ki rahlo rožnato žarita. Pod njo se zelo počasi vrti okrogel koledarski kamen in pri tem škripa, kot bi škrtali zobje."
+            }
+          ],
+          "notes": {
+            "tactics": "Jaguarji, vitki in zlati s črnimi rozetami, zalezujejo skupino z dvorišč in planejo na vsakogar, ki se začne vzpenjati. Stari Kolobar, orjaški udav z mahovnato zelenimi zvitki, debelimi kot človek, in starimi brazgotinami po hrbtu, čaka na ploščadi ob jaguarjevi glavi in zgrabi prvo bitje, ki pride na vrh. Jaguarji se umaknejo, ko jih pade polovica.",
+            "terrain": "Stopnišče je visoko 15 čevljev: ploščad daje branilcem višji položaj. Džungla ob robovih je težaven teren, podrti kipi in stebri na dvoriščih pa dajejo polovično kritje. Kdor pleza po izklesanem pročelju (Moč (Atletika) DC 12), se stopnišču izogne.",
+            "secrets": "Koledarski kamen je številčnica z devetimi obroči; osem jih je temnih. Če pritisneš na jaguarjev jezik, se odpre stopnišče navzdol do Koščene jame. Oprema odprave leži blizu vzhodnega dvorišča, z njo tudi Teov dnevnik.",
+            "development": "Pod jaguarjevim gobcem se stopnišče vije v globino, zrak pa diši po starih kosteh."
+          },
+          "loot": {
+            "other": "žadaste jagode, vredne 60 zl, v nahrbtniku, ki ga je odprava pustila za sabo"
+          }
+        },
+        {
+          "title": "Koščena jama",
+          "monsters": [
+            {
+              "name": "Varuh jame"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Tla v obliki lobanje",
+              "text": "Stopnišče se konča na prostranih kamnitih tleh, izklesanih v obliki režeče se lobanje. Njene oči, nos in usta so jaški, ki padajo v temo, iz njih pa prihaja suho rožljanje, kot kocke v lončku. Iz režečih se ust spleza nekaj ogromnega z rogovi in za sabo vleče verigo."
+            }
+          ],
+          "notes": {
+            "tactics": "Varuh jame, okostnjak minotavra z mogočnimi zavitimi rogovi in zarjavelo verigo, ki mu visi z zapestja, naskoči junaka, ki se zdi najmočnejši, in skuša koga poriniti v jašek. Okostnjaki streljajo izza robov jaškov. Ghuli, sivi in izsušeni, z dolgimi črnimi kremplji in cunjami mrtvaških prtov, v drugem krogu prilezejo iz očesnih jaškov in se lotijo vsakogar, ki je ohromljen.",
+            "terrain": "Jaški so globoki 40 čevljev, na dnu so kupi kosti (4d6 udarne škode, kosti jo prepolovijo). Porušeno zahodno stopnišče, zasuto s podrtimi kamni (težaven teren), je edina pot naprej, razen če se spustiš po jašku v ustih, kjer visi vrvna lestev do kostnice spodaj.",
+            "secrets": "Teo Vey se je dva dni skrival v severni niši, nato pa se je spustil po lestvi; tam leži njegova svetilka, v kateri je zmanjkalo olja.",
+            "development": "Vrvna lestev v jašku ust vodi do poplavljene kostnice. Jaguarjevo stopnišče se za skupino zapre v trenutku, ko Varuh pade."
+          },
+          "loot": {
+            "other": "žadasta posmrtna maska v obliki lobanje, vredna 120 zl"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Dol med mrtve",
+      "summary": "Pod jamo ležita poplavljena kostnica in Dvorane devete noči, kjer regentovi služabniki skrbijo, da so mrtvi v redu.",
+      "milestone": "Liki ob koncu tega poglavja dosežejo 5. stopnjo.",
+      "encounters": [
+        {
+          "title": "Potopljena kostnica",
+          "monsters": [
+            {
+              "name": "Čuvaj lobanj"
+            },
+            {},
+            {},
+            {
+              "name": "Teo Vey"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Poplavljena dvorana",
+              "text": "Lestev se konča na suhi polici nad dvorano, ki je utonila v mirni zeleni vodi. Med lokvanji plavajo kosti, v nišah vseh sten so zložene lobanje, skozi razpoke visoko zgoraj pa padajo snopi blede svetlobe. Pod vodo se nekaj premakne in dolga, mokra roka se iztegne ter zgrabi rob potopljenega loka."
+            }
+          ],
+          "notes": {
+            "tactics": "Zombiji vstanejo iz vode, ko kdo zabrede vanjo. Ghuli ostanejo pod gladino in grabijo za noge. Čuvaj lobanj, napihnjen vijoličasto siv ghast, obešen z ogrlico iz drobnih lobanj, čaka v globoki sredini, dokler se skupina ne razkropi, njegov smrad pa se vali čez vodo.",
+            "terrain": "Voda je globoka 4 čevlje (težaven teren; majhna bitja morajo plavati) in skriva razbita tla: bitje, ki teče skoznjo, opravi rešilni met Spretnosti DC 12 ali pade na tla. Suha polica, mostovža ob stranskih stenah in oba loka nudijo trdno oporo.",
+            "secrets": "Teov dnevnik omenja „vrata devetih lobanj“. Ležijo pod južnim lokom, napol pod vodo: če v pravem zaporedju pritisneš devet lobanj na podboju (Inteligenca (Preiskovanje) DC 14, da v rezbariji razbereš zaporedje), se odprejo. Prehod za polico je nekaj korakov naprej zasut s podrtim kamenjem.",
+            "npcs": "Teo Vey, živ, se stiska v suhem kotu na severnem koncu vzhodnega mostovža, napol skrit za koreninami, sestradan in prestrašen do smrti. Ve, da se regentovi služabniki „vsako noč vrnejo prešteti mrtve“.",
+            "development": "Za vrati devetih lobanj se suh prehod vzpenja do Dvoran devete noči."
+          },
+          "loot": {
+            "other": "premočena mošnjička z žadom, vrednim 90 zl"
+          }
+        },
+        {
+          "title": "Dvorane devete noči",
+          "monsters": [
+            {
+              "name": "Deveti oskrbnik"
+            },
+            {
+              "name": "Klečeča duša"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Dvorane",
+              "text": "Od stopnišča se proti severu razteza dolga dvorana, po njeni sredini pa kot grob teče ozek črn tolmun. Na vse strani se odpirajo vhodi v grobnice, h kipom in porušenim svetiščem, vse preraščeno z bledimi koreninami. Daleč na vzhodu okrog ukrivljenega oltarja trepeta svetloba ognja, izza njega pa prihaja počasno, suho klikanje, kot bi nekdo eno za drugo štel jagode."
+            },
+            {
+              "title": "Oltar",
+              "text": "Za oltarjem stoji visoka postava v zarjaveli bronasti opravi, popolnoma negibna. Premikajo se le njeni prsti, ki štejejo drobne lobanje, nanizane na vrvico v njenih rokah."
+            }
+          ],
+          "notes": {
+            "tactics": "Okostnjaki stražijo dolgo dvorano in zaženejo preplah. Deveti oskrbnik, wight, čaka na podiju za ukrivljenim oltarjem in skozi stene pošilja klečeče duše, prikazni (specter), da izsesajo vsakogar, ki zaostane. Bori se do konca, toda kdor drži njegove jagode za štetje lobanj, mu lahko za en krog ukaže, naj poklekne.",
+            "terrain": "Črni tolmun je globok 10 čevljev in tako mrzel, da jemlje sapo (vsak krog rešilni met Konstitucije DC 12 ali 1 stopnja Izčrpanosti). Ruševine v stranskih grobnicah so težaven teren. Žerjavnice v sobi z oltarjem osvetljujejo 20 čevljev naokrog; vse drugo je v temi. Grobnica južno od prehoda v sobo z oltarjem nima vrat; vanjo in iz nje prehajajo le klečeče duše, skozi njene stene.",
+            "secrets": "V svetišču na severnem koncu dvorane je regentova poslikava. Oskrbnikove jagode za štetje lobanj so ključ do Zakopanega templja: odprejo njegova sončna vrata.",
+            "development": "Jagode zažarijo, ko jih usmeriš proti severnemu stopnišču, ki se vzpenja do zakopanega templja v osrčju starega mesta."
+          },
+          "loot": {
+            "other": "oskrbnikove jagode za štetje lobanj"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Srce",
+      "summary": "V zakopanem templju v osrčju mesta se prebuja Koščeni regent. Skupina mora prekiniti njegov obred, preden se deveta noč izteče.",
+      "milestone": "Liki ob koncu kampanje dosežejo 6. stopnjo.",
+      "encounters": [
+        {
+          "title": "Srce zakopanega templja",
+          "monsters": [
+            {
+              "name": "Koščeni regent"
+            },
+            {
+              "name": "Regentov stražar"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Sončna vrata se odprejo",
+              "text": "Sončna vrata se z ropotom odprejo na pogreznjen trg pod stropom iz korenin in skale. Na njegovem skrajnem koncu na oltarju v obliki sonca gori ogenj, čeprav ga nič ne hrani, njegova svetloba pa meče dolge sence čez devet obročev, vklesanih v tla. Ko stopite noter, se dim nad oltarjem zbere in zavrtinči, iz njega pa počasen, suh glas ukaže svojim služabnikom, naj vstanejo."
+            },
+            {
+              "title": "Regent se prebudi",
+              "text": "Nad plameni lebdi podoba iz črnega dima s krono iz lobanj. Okrog obročev povite postave v popolnem soglasju obrnejo glave proti vam."
+            }
+          ],
+          "notes": {
+            "tactics": "Regentova stražarja, mumiji, povita v trhlo bombažno platno in obešena z žadastimi jagodami, napredujeta z ramo ob rami in uporabljata Dreadful Glare na tistem, ki se zdi najpogumnejši. Koščeni regent, wraith, se drži blizu plamenov in vsako bitje, ki tu umre, spremeni v prikazen (specter). Če oltarni ogenj ugasne, regent trga ne more več zapustiti.",
+            "terrain": "Podrti kamni okrog trga dajejo polovično kritje. Devet obročev v tleh označuje obred: bitje, ki ob koncu svoje poteze stoji v osrednjem obroču, utrpi 2d6 nekrotične škode. Oltarni ogenj povzroči 3d6 ognjene škode vsakemu, ki stopi vanj; pogasi ga sveta voda ali galona vode. Vhodi v stranskih stenah so nekaj čevljev naprej zasuti s koreninami in podrtim kamenjem.",
+            "secrets": "Regent je bil zadnji svečenik kralj starega mesta, ki je posmrtno življenje svojega ljudstva zamenjal za svoje. Ko razbiješ žadasto srce v oltarju (AC 15, 20 HP), se obred konča: regent izgubi svoje odpornosti, vsi nemrtvi pod stopniščem pa razpadejo v prah.",
+            "development": "Ko regent pade, deveti obroč ugasne, ob zori pa se odpre stopnišče navzgor v džunglo. Mrtvi v Greenstepu nehajo hoditi."
+          },
+          "loot": {
+            "other": "regentova krona iz devetih žadastih lobanj (750 zl, toda vsako noč, ko jo kdo hrani, se njenemu nosilcu sanja o stopnišču)"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "title": "Naročilo iz mesečevega jekla",
+  "pitch": "Mojstrica kovačica Orla Venn je skovala meč iz železa padlega meteorja, prav tistega, ki je lani spomladi izginil iz Templja svetilke. Sodnik ga prevzame ob zori. Tempelj ga hoče nazaj še nocoj, po tihem, kovačnica pa je bolje varovana kot marsikatera banka.",
+  "hooks": [
+    "Brat Calder iz Templja svetilke ponuja 250 zl za rezilo in še več, če nihče ne bo ubit.",
+    "Nekdanji vajenec Orle Venn skupini proda skico kovačnice in obhodov nočne straže."
+  ],
+  "quests": [
+    {
+      "id": "q-blade",
+      "title": "Rezilo iz mesečevega jekla",
+      "text": "Odnesite meč iz mesečevega jekla iz kovačnice Orle Venn, preden ga sodnik ob zori prevzame. Prelita kri bi tempelj stala ugleda.",
+      "reward": "250 zl ali 350 zl, če nihče ne umre"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-sketch",
+      "title": "Vajenčeva skica",
+      "text": "Spredaj trgovina, zadaj kovačija, ob strani skladišče. Brann spi pri ognjišču z enim očesom odprtim. Čuvaji vsako uro obhodijo trgovino. Psa sta Pike in Ash in obožujeta prekajeno klobaso. Naročilo visi v kovačiji na severni steni, zavito v modro blago. NE dotikajte se razstavnih oklepov."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Noč pred zoro",
+      "summary": "Rop pri kovačici: izmuznite se mimo straže ali se v kovačiji spopadite s kovačičinim telesnim stražarjem.",
+      "milestone": "Liki dosežejo 4. stopnjo, ko rezilo predajo.",
+      "encounters": [
+        {
+          "title": "Kovačnica Orle Venn",
+          "monsters": [
+            {},
+            {
+              "name": "Čuvaj"
+            },
+            {}
+          ],
+          "read_aloud": [
+            {
+              "title": "Kovačnica ponoči",
+              "text": "Kovačnica Orle Venn čepi na koncu Ulice kladiv; polkna trgovine so zaprta, izpod vrat kovačije pa še vedno rdeče žari. Skozi špranjo med polkni vidite stojala z meči in oklep iz polirane kovine, ki stoji na straži ob pultu. Nekje v notranjosti zazeha pes, mimo oken pa počasi zaplava luč svetilke."
+            }
+          ],
+          "notes": {
+            "tactics": "Nočna straža v počasnem krogu obhodi trgovino; lik, ki se plazi mimo, opravi preizkus Spretnosti (Prikrivanje) proti pasivni Zaznavi čuvajev. Psa ob prvem nenavadnem zvoku zagnata alarm in Brann prihiti z izvlečenim mečem. Brann se bori, da bi zaščitil naročilo, a se preda, ko čuvaji padejo; sodnika sovraži prav tako kot tempelj.",
+            "terrain": "Trgovina je natrpana z razstavnimi mizami in stojali za orožje (težaven teren). Kovačijo osvetljuje ogenj (močna svetloba v polmeru 20 čevljev); vse drugo je v temi. Samo ognjišče povzroči 3d6 ognjene škode vsakomur, ki ga kdo potisne vanj. Razstavni oklepi v trgovini so zgolj oklepi, čeprav tega nihče drug ne ve. Vratca z zadnje uličice vodijo na tlakovano dvorišče, z dvorišča pa vodijo zadnja vrata v trgovino.",
+            "secrets": "Rezilo visi na severni steni kovačije, zavito v modro blago. Orla Venn ni vedela, od kod je meteorsko železo: prodal ji ga je sodnik. Potrdilo o nakupu s sodnikovim podpisom je v železni skrinji v zadnji sobi (preizkus Spretnosti DC 15 s tatinskim orodjem).",
+            "npcs": "Brann Coldhammer: Orlin bratranec in telesni stražar, osoren in pošten. Orla Venn: spi v zgornjem nadstropju; če izve resnico, se postavi na stran skupine.",
+            "development": "Z rezilom in potrdilom lahko tempelj sodnika osramoti pred vsem mestom. Brez potrdila bo sodnik trdil, da je kovačica meteor ukradla."
+          },
+          "loot": {
+            "other": "meč iz mesečevega jekla (orožje +1, ki oddaja šibko svetlobo kot sveča) in sodnikovo podpisano potrdilo"
+          }
+        }
+      ]
+    }
+  ]
+}

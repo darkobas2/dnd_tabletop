@@ -2207,7 +2207,8 @@ through it: §13.4; `map_source` {kind: library, category, file}, rights third-p
 
 `CampaignRun.party_rows` places a character without its own `party_start` entry on the next `"*"` cell; Keep setup keeps
 `"*"`. The Campaign tab's 📚 (`TemplatePickerDialog`) lists the templates (levels, chapters, own or library maps found,
-✔ when installed already) and installs the pick with the chosen rules and number of characters; "Add the ready-made
+✔ when installed already) and installs the pick with the chosen rules, number of characters and language (Language is
+always shown, greyed for a template in English only); "Add the ready-made
 characters" (on by default, shown when the template has them for the chosen rules) names the ones that join — as many as
 play — and makes them the party (`install_requested(id, ruleset, party_size, with_characters)`), so Run puts them on the map
 and the phones' lobby offers them. **Install all (N)…** (`install_all_requested`): `CampaignTab.confirm_install_all` asks once
@@ -2267,7 +2268,8 @@ and installs every template under each ruleset; `tools/capture/template_night_sh
   `.glb` to `SiteFigures.figure_path(token)` (= `_figures_rigged/<token folder>/<stem>.glb`), deletes the job, emits
   `TokenDisplay.events.changed(&"figures")` and asks for the window's attention; `jobs` `[{key, token, name, id,
   status (uploading, queued, working, downloading, done, failed), stage, progress, position, message}]`, `dismiss(key)`
-  (an open job is deleted on the site; still queued = the day's count back), signals `changed`, `finished(job)`.
+  (an open job is deleted on the site; still queued = the day's count back), `retry(key)` (a failed job is ordered
+  again from its token, the ↻ button), signals `changed`, `finished(job)`.
   `FigureProgressPanel` (CanvasLayer 90, bottom right over every screen) shows each with `status_text(job)` and a bar.
   Campaign pregens' token copies pass `site_order = false`. The launcher's
   random dungeon / cave starts `tools/render/render_level.sh` for it when Blender's bpy is set up (not in exports).

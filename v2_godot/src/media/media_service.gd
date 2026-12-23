@@ -69,6 +69,7 @@ func _ready() -> void:
 	if _detect == Detect.NOT_STARTED:
 		detect_tools()
 	_cleanup_caches.call_deferred()
+	SiteFigures.resume()
 	set_process(_has_work())
 
 

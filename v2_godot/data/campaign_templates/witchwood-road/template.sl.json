@@ -1,0 +1,204 @@
+{
+  "title": "Pot skozi Čarovniški gozd",
+  "pitch": "Gozdna pot med Hollowellom in Brackenridgeem je utihnila: ob mraku po obrobju hodijo volkovi, vozovi izginjajo, popotniki, ki se vrnejo domov, pa se ne spomnijo več svojih imen. Ceh voznikov dobro plača, kdor pot spet odpre – in nekdo v gozdu zbira imena.",
+  "hooks": [
+    "Edda Quill iz gostišča Pri laterni pošlje po stražarje: volkove so videli na njeni verandi, predrzne kot pse.",
+    "Ceh voznikov iz Hollowella razpiše nagrado za tistega, ki pot skozi Čarovniški gozd spet naredi varno.",
+    "Deklica iz Brackenridgea prosi skupino, naj poišče materino ime, ki se ga mati ne spomni več."
+  ],
+  "quests": [
+    {
+      "id": "q-road",
+      "title": "Očistite pot skozi Čarovniški gozd",
+      "text": "Ceh voznikov iz Hollowella plača tistemu, ki pot naredi varno: nobenih volkov pri gostišču, nobenih razbojnikov pri hrastu, nobenih izginulih vozov več.",
+      "reward": "150 zl od ceha voznikov"
+    },
+    {
+      "id": "q-courier",
+      "title": "Izginuli sel",
+      "text": "Tam Fennick je pred dvema dnevoma odšel iz gostišča Pri laterni z zapečateno torbo za ceh, a v Hollowell ni nikoli prispel.",
+      "reward": "25 zl od Tamove matere, pekarice iz Brackenridgea, in zastonj kruh do konca življenja"
+    },
+    {
+      "id": "q-names",
+      "title": "Ukradena imena",
+      "text": "Štirje prebivalci Brackenridgea se ne spomnijo svojih imen. Vsak od njih se je nekoč v gozdu ustavil na čaju pri prijazni zeliščarki.",
+      "reward": "hvaležnost Brackenridgea in Potion of Healing od vsake družine"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-letter",
+      "title": "Selova torba",
+      "text": "Spoštovani starešine ceha voznikov – štirje naši ljudje so pozabili svoja imena, volkovi pa hodijo po poti že podnevi. Ceh rotimo, naj pošlje meče, preden prvi sneg zapre prelaz. Kar koli nas pesti, je prišlo iz gozda. – Odo Brack, župan Brackenridgea"
+    },
+    {
+      "id": "h-pell-map",
+      "title": "Pellov zemljevid",
+      "text": "Risba na brezovem lubju: potok, krog gob in črtkana črta do tolmuna ob pokončnem kamnu. Pod kamnom z drobnimi, skrbno izpisanimi črkami: IZGOVORI IME – A NIKOLI SVOJEGA."
+    },
+    {
+      "id": "h-recipe",
+      "title": "Stran iz knjige matere Hollin",
+      "text": "Čaj za dolgi spanec. Trije listi žalne mete, žlica vresovega medu, eno prostovoljno dano ime. Namakaj, dokler gost ne zazeha. Ime hrani v kozarcu z dobrim zamaškom: v vlagi se imena postarajo."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Pot po slemenu",
+      "summary": "Skupina brani gostišče Pri laterni pred volčjim tropom in odkrije, kdo ropa na poti.",
+      "milestone": "Liki ob koncu tega poglavja dosežejo 2. stopnjo.",
+      "encounters": [
+        {
+          "title": "Volkovi pri gostišču Pri laterni",
+          "monsters": [
+            {
+              "name": "Sivogobec"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Mrak pri gostišču",
+              "text": "S borov se usipa sneg, ko se pred vami prikaže gostišče Pri laterni, njegova veranda je okrašena z nizom drobnih pisanih lučk, ki se zibljejo v vetru. Iz dimnika se vali dim, a polkna so zapahnjena in vrata hleva so na stežaj odprta. Nekje med drevesi zavija volk, preostali trop pa mu odgovori od veliko bliže."
+            }
+          ],
+          "notes": {
+            "tactics": "Volkovi so sestradani in predrzni. V parih krožijo okrog skupine, tarčo podrejo na tla in jo skušajo odvleči proti drevesom. Volk zbeži, ko je okrvavljen (Bloodied), ves trop pa se razbeži, ko pade Sivogobec.",
+            "terrain": "Globok sneg zunaj steptanih stez je težaven teren. Ograja verande daje polovično kritje, okrašena jelka pa zakriva pogled. Goreče poleno z ognjišča, vrženo v volka, mu povzroči 1d4 ognjene škode in ga za en krog prežene.",
+            "secrets": "Sivogobec nosi ovratnico iz spletene rdeče niti. Preizkus Inteligence (Arkana) ali Modrosti (Narava) DC 12 razkrije, da je to pastirski čar: nekdo žene trop proti poti.",
+            "npcs": "Edda Quill, gostilničarka: praktična, vzkipljiva in zadolžena pri cehu voznikov. Pred dvema dnevoma je videla, kako je sel Tam Fennick z zapečateno torbo odjahal proti vzhodu.",
+            "development": "Edda skupini ponudi postelje, toplo večerjo in razglas ceha o nagradi. Zjutraj jo pošlje na vzhod k Podrtemu hrastu, kjer izginjajo vozovi."
+          },
+          "loot": {
+            "other": "ovratnica iz spletene rdeče niti"
+          }
+        },
+        {
+          "title": "Podrti hrast",
+          "monsters": [
+            {
+              "name": "Wick"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Zaprta pot",
+              "text": "Čez pot leži mogočen hrast, zemlja okrog njegovega štora je razrita, lubje pa je še mokro od soka. Ob njem se je na zlomljeni osi sesedel voznikov voz, njegov tovor je že izginil. Nato ves gozd naenkrat utihne, kot bi ga nekaj v grmovju prestrašilo."
+            }
+          ],
+          "notes": {
+            "tactics": "Wick in njegova druščina se skrivajo v grmovju in streljajo, medtem ko skupina pregleduje voz. Wick ščiti njihov umik in se preda, ko mu ostane 5 HP ali manj. Razbojniki se razbežijo, ko Wick pade ali ko jih pade polovica.",
+            "terrain": "Podrto deblo je visoko 4 čevlje: prečkanje stane 5 čevljev dodatnega gibanja, deblo pa daje polovično kritje. Šopi praproti so težaven teren. Razbiti voz daje tričetrtinsko kritje.",
+            "secrets": "Hrast so podrle sekire, ne vihar (Modrost (Preživetje) DC 10). Raztrgana torba Tama Fennicka leži pod vozom, v njej je županovo pismo. Ujeti razbojnik prizna, da druščina „plačuje Materi“, da volkovi ne hodijo blizu njihovega tabora.",
+            "npcs": "Wick: žilav, brez dveh prstov, boji se Rdeče Cass, še bolj pa „stare ženske v gozdu“. Kar ve, zamenja za svoje življenje.",
+            "development": "Wick jih usmeri na vzhod v Kotanjo prašnic, kjer tolpa trguje z gobjim ljudstvom, in na jug do tabora Rdeče Cass v močvirju."
+          },
+          "loot": {
+            "other": "voznikova železna skrinjica s trgovskim srebrom za 25 zl"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Globoki gozd",
+      "summary": "Vilinsko vas v Kotanji prašnic so preplavile pošasti, Rdeča Cass pa sela drži ujetega v svojem močvirskem taboru.",
+      "milestone": "Liki ob koncu tega poglavja dosežejo 3. stopnjo.",
+      "encounters": [
+        {
+          "title": "Kotanja prašnic",
+          "read_aloud": [
+            {
+              "title": "Tiha vas",
+              "text": "Drevesa se razmaknejo in pred vami se odpre jasa z gobami, visokimi kot koče, na njihovih klobukih pa so naslikana okrogla okenca. Čez bister potok vodijo vrvni mostovi, z vsakega beta visijo drobne svetilke, a nobena ne gori. Na travniku na soncu sedi nekaj ogromnega in bradavičastega, trstičje okrog njega pa kvaka z mnogimi manjšimi glasovi."
+            }
+          ],
+          "notes": {
+            "tactics": "Orjaška krastača drži sredino travnika in pogoltne vsakogar, ki ga doseže; žabe skačejo z bregov in grabijo tiste, ki zaostajajo. To so lačne živali: če krastačo preženeš v potok ali jo nahraniš, je boja konec.",
+            "terrain": "Potok je globok 5 čevljev in deroč (Moč (Atletika) DC 10 za plavanje). Bitje, ki ga kdo porine na mostu, opravi rešilni met Spretnosti DC 10 ali pade v vodo. Orjaške gobe so hiše vilinčkov in onemogočajo gibanje. Od sonca segret blaten grič na travniku je težaven teren.",
+            "secrets": "Vilinčki se skrivajo v klobukih. Njihov starešina pove, da je žabe „s Tolmuna starih kamnov priklicala“ zeliščarka in da Rdeča Cass tabori v močvirju na jugu.",
+            "npcs": "Pell Thistlewick: vilinček, ne večji od dlani, uraden in siten. Pell vodi vaško knjigo izgubljenih imen; v njej so štirje prebivalci Brackenridgea, ki so „pozabili sami sebe“.",
+            "development": "Hvaležni vilinčki skupini dajo Pellov zemljevid in dva napoja ter obljubijo, da ji bodo osvetlili pot do Tolmuna, ko bo opravila z Rdečo Cass."
+          }
+        },
+        {
+          "title": "Tabor Rdeče Cass",
+          "monsters": [
+            {
+              "name": "Rdeča Cass"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Otok v močvirju",
+              "text": "Steza iz napol potopljenih desk vodi čez močvirje do otoka trdnih tal. Nekdo si je iz ostankov stare koče zgradil nadstrešek, votel štor, širok kot vodnjak, pa se kadi kot dimnik. Sredi vsega tega na zaboju sedi ženska v lisičje rdečem plašču, brusi sabljo in vas opazuje, kako prihajate."
+            }
+          ],
+          "notes": {
+            "tactics": "Rdeča Cass najprej govori in „razumnim ljudem“ ponudi delež cestnine. Če jo zavrnejo, se bori in odbija najtežje udarce, ob sebi pa ima tisto, kar je ostalo od njene druščine. Preda se, ko je okrvavljena in ostane sama.",
+            "terrain": "Sivozelena voda okrog otoka je globoka 3 čevlje, je težaven teren in polna pijavk. Steza iz desk je varna podlaga. Porušena koča daje tričetrtinsko kritje.",
+            "secrets": "Tam Fennick je zvezan v kadečem se štoru, lačen, a živ. V žepu Cassinega plašča je vejica mete, povezana z rdečo nitjo: znamenje matere Hollin za „cestnino“ razbojnikov.",
+            "npcs": "Rdeča Cass: nekoč voznica pri cehu, ki se je lotila ropanja, ko jo je ceh ogoljufal; ponosna, hitra in vedno drži besedo. Tam Fennick: mlad in zgovoren; spominja se koče „onkraj tolmuna s pojočim kamnom“.",
+            "development": "Če ji prizanesejo, jih Cass posvari: „Ne pijte ničesar, kar vam ponudi starka.“ Tamova navodila in Pellov zemljevid vodijo naprej do Tolmuna starih kamnov."
+          }
+        }
+      ]
+    },
+    {
+      "title": "Čarovničin vrt",
+      "summary": "Onkraj začaranega tolmuna skupina najde kočo matere Hollin, zelene vešče, ki pije imena popotnikov.",
+      "milestone": "Liki ob koncu kampanje dosežejo 4. stopnjo.",
+      "encounters": [
+        {
+          "title": "Tolmun starih kamnov",
+          "monsters": [
+            {
+              "name": "Linnetina lučka"
+            },
+            {
+              "name": "Roj mušic"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Pojoči kamen",
+              "text": "Slap se izliva v miren zelen tolmun, obdan z lokvanji in mahovnatimi skalami. Ploščati kamni prečkajo vodo kot porušen most, na drugem bregu pa nagnjena plošča z vklesanimi runami žari v barvi mladega listja. Nad vodo poskakuje bleda luč, zrak pa napolni tanko, lačno brenčanje."
+            }
+          ],
+          "notes": {
+            "tactics": "Blodna lučka (will-o'-wisp) zvablja like na kamne čez vodo in napade vsakogar, ki pade v tolmun, med napadi pa postane nevidna. Roji mušic se dvignejo iz trstičja in najprej zadušijo uročevalce.",
+            "terrain": "Tolmun je globok 10 čevljev. Kamni čez vodo so spolzki: bitje, ki teče čeznje, opravi preizkus Spretnosti (Akrobatika) DC 10 ali zdrsne v vodo. Lokvanjevi listi ne zdržijo srednje velikega bitja. Kamen z runami oddaja medlo zeleno svetlobo do 20 čevljev daleč.",
+            "secrets": "Kdor kamnu z runami izgovori katerokoli pravo ime, odpre skrito pot do čarovničinega vrta. Lučka je vse, kar je ostalo od Linnet, zadnje vajenke matere Hollin: če jo pokličeš po imenu, za en krog zaokleva.",
+            "development": "Onkraj kamna se meglena steza vzpenja do vrta na pobočju, ki diši po meti."
+          },
+          "loot": {
+            "other": "Linnetin srebrni glavnik za lase (10 zl)"
+          }
+        },
+        {
+          "title": "Vrt matere Hollin",
+          "monsters": [
+            {
+              "name": "Mati Hollin"
+            },
+            {
+              "name": "Stari hrast strašilo"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Čaj je pripravljen",
+              "text": "Vrt je za globoki gozd veliko preveč urejen: lične gredice mete in volčje češnje, kamnit vodnjak, strašilo z izrezljano repo namesto obraza. Za njim stoji kriva koča, v kateri gorijo vsa okna, na ognjišču pa brbota kotel. Starka v predpasniku pomaha z vrat in vas povabi na čaj."
+            }
+          ],
+          "notes": {
+            "tactics": "Mati Hollin igra prijazno babico, medtem ko se oživljeno drevo skupini počasi primaje za hrbet. Skriva se za iluzijami in postane nevidna, ko je ranjena. Ko je okrvavljena, ponudi, da bo za svoje življenje „vrnila eno ime“, in laže.",
+            "terrain": "Zeliščne gredice so težaven teren, vodnjak je globok 30 čevljev. V notranjosti so police natrpane s kozarci: vsakič, ko napad na Hollin zgreši, vrzi k6; ob 1 se kozarec razbije in ukradeno ime uide kot vzdih.",
+            "secrets": "Ukradena imena so v trinajstih zamašenih kozarcih na kuhinjski polici. Ko jih odpreš vse, vsaka žrtev dobi nazaj svoje ime. Njena knjiga receptov leži odprta na mizi ob ognjišču.",
+            "npcs": "Mati Hollin: zelena vešča (green hag), prijetna, materinska in kruta; popotnike ima za pridelek.",
+            "development": "Ko Hollin ni več in so kozarci odprti, se Brackenridge spet spomni samega sebe, ceh izplača nagrado, volkovi pa se vrnejo k lovu na jelene."
+          }
+        }
+      ]
+    }
+  ]
+}

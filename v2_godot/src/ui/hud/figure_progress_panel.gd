@@ -94,6 +94,15 @@ func _row(j: Dictionary) -> Control:
 	title.clip_text = true
 	title.add_theme_color_override("font_color", COLOR_TEXT)
 	top.add_child(title)
+	if str(j["status"]) == "failed":
+		var again := Button.new()
+		again.text = "↻"
+		again.flat = true
+		again.focus_mode = Control.FOCUS_NONE
+		again.tooltip_text = "Try again"
+		var k := int(j["key"])
+		again.pressed.connect(func() -> void: figures.retry(k))
+		top.add_child(again)
 	var close := Button.new()
 	close.text = "✕"
 	close.flat = true

@@ -18,6 +18,8 @@ const DONE_SHOW_MS := 12000
 const OPEN := ["uploading", "queued", "working", "downloading"]
 
 static var _instance: SiteFigures
+## Where the jobs are kept (tests point it into their sandbox).
+static var save_file := FILE
 
 ## {key, token, name, id, status (uploading, queued, working, downloading, done, failed), stage, progress 0..1,
 ## position (in the queue), message, ended_ms}
@@ -49,6 +51,12 @@ static func order(token_path: String, display_name: String = "") -> void:
 		s.add(token_path, display_name)
 
 
+## Starts the instance at launch when figures from an earlier run are still on their way or failed.
+static func resume() -> void:
+	if not _load().is_empty():
+		instance()
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for j in _load():
@@ -74,6 +82,18 @@ func dismiss(key: int) -> void:
 			if str(j["status"]) in OPEN and str(j["id"]) != "":
 				_http(HTTPClient.METHOD_DELETE, "/api/figures/" + str(j["id"]))
 			jobs.erase(j)
+			_save()
+			changed.emit()
+			return
+
+
+## Orders a failed job again from its token (the site gave the day's count back when the runner failed).
+func retry(key: int) -> void:
+	for j in jobs:
+		if int(j["key"]) == key and str(j["status"]) == "failed":
+			j.merge({"id": "", "status": "uploading", "stage": "", "progress": 0.0, "position": 0, "message": "",
+				"ended_ms": 0}, true)
+			_next_poll_ms = 0
 			_save()
 			changed.emit()
 			return
@@ -246,23 +266,27 @@ static func _pretty(token_path: String) -> String:
 
 
 func _save() -> void:
-	if OS.has_environment(ConfigManager.ASSETS_READONLY_ENV):
+	if _readonly():
 		return
 	var keep := jobs.filter(func(j: Dictionary) -> bool: return str(j["status"]) in OPEN or str(j["status"]) == "failed") \
 		.map(func(j: Dictionary) -> Dictionary: return {"token": j["token"], "name": j["name"], "id": j["id"],
 			"status": j["status"], "stage": j["stage"], "progress": j["progress"], "position": j["position"], "message": j["message"]})
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	var f := FileAccess.open(save_file, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(keep, " "))
 
 
 static func _load() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if OS.has_environment(ConfigManager.ASSETS_READONLY_ENV) or not FileAccess.file_exists(FILE):
+	if _readonly() or not FileAccess.file_exists(save_file):
 		return out
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_file))
 	if parsed is Array:
 		for j: Variant in parsed:
 			if j is Dictionary and str(j.get("token", "")) != "":
 				out.append(j)
 	return out
+
+
+static func _readonly() -> bool:
+	return save_file == FILE and OS.has_environment(ConfigManager.ASSETS_READONLY_ENV)

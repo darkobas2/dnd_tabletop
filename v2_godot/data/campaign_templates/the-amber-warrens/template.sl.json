@@ -1,0 +1,57 @@
+{
+  "title": "Jantarni rovi",
+  "pitch": "Rudarji iz Stonebrooka so prebili steno v splet rovov, obloženih s svetlečim jantarjem, in naslednje jutro so njihove mule izginile. Zdaj rovi brnijo, iz jantarja se nekaj vali, nekaj velikega pa se koplje proti vaškemu vodnjaku.",
+  "hooks": [
+    "Upravitelj rudnika v Stonebrooku plača 200 zl, če rove očistijo, preden se rudarji uprejo.",
+    "Alkimistka hoče neizvaljena jantarna jajca in plača po funtu."
+  ],
+  "quests": [
+    {
+      "id": "q-warren",
+      "title": "Očistite rove",
+      "text": "Pobijte ali preženite vse, kar gnezdi v jantarnih rovih pod rudnikom v Stonebrooku.",
+      "reward": "200 zl od upravitelja rudnika"
+    },
+    {
+      "id": "q-eggs",
+      "title": "Jantarna jajca",
+      "text": "Prinesite alkimistki Mirelle cela jantarna jajca iz rovov.",
+      "reward": "20 zl za vsako celo jajce"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-scrawl",
+      "title": "Rudarjeva čečkarija",
+      "text": "S kredo na steni rova, s tresočimi črkami: NE STOJTE PRI MIRU. SLIŠIJO VAS SKOZI SKALO. TOM JE PADEL V LUKNJO PRI TOLMUNU. GREM NAZAJ GOR PO VRV."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "V rove",
+      "summary": "Skupina sledi rovom do valilnic in se spopade z rovarji, ki so jih izkopali.",
+      "milestone": "Liki dosežejo 4. stopnjo, ko so rovi očiščeni.",
+      "encounters": [
+        {
+          "title": "Valilnice",
+          "monsters": [
+            {"names": ["Matica", "Rovar"]}
+          ],
+          "read_aloud": [
+            {
+              "title": "Brneča tema",
+              "text": "Rudniški rov se odpre v splet gladkih, okroglih hodnikov, kot bi se nekaj pregrizlo skozi skalo. V stenah žarijo grozdi jantarja, veliki kot buče, in v vsakem je zvita temna senca. Tla vam pod škornji rahlo drhtijo, od nekod spredaj pa prihaja suho klikanje, kot bi po kamnu tapkalo veliko nog."
+            }
+          ],
+          "notes": {
+            "tactics": "Velikanske stonoge se usujejo iz stranskih rovov, ugriznejo in se umaknejo. Rovar, ankheg, se prekoplje pod skupino in plane iz tal pod tistim, ki najdlje stoji pri miru. Matica, večji ankheg (ima največje možno število HP), straži valilnico jajc na severozahodu in s kislino brizga vsakogar, ki se dotakne njenih jajc.",
+            "terrain": "Rudniški rov pride z vzhoda. Hodniki so široki od 10 do 15 čevljev; grozdi jantarja so težaven teren. Tolmun na jugozahodu je globok 8 čevljev in leden. Kdor razbije grozd jajc (AC 10, 10 HP), privabi na hrup vsa bitja v rovih.",
+            "secrets": "Rudar Tom je živ, z zlomljeno nogo leži v votlini za tolmunom. Ankhegi so prišli gor po starem škratjem rovu za lesenim podporjem v zadnji steni valilnice; če ga podrete (met Moči DC 15 s krampom ali železnim drogom), ne pridejo novi.",
+            "development": "Ko sta oba ankhega mrtva ali pregnana, brnenje utihne. Cela jajca prinesejo lep denar, a jajca, odnesena v vas, se v desetih dneh začnejo valiti."
+          },
+          "loot": {"other": "škratje rudarsko orodje v starem rovu (25 zl) in šest celih jantarnih jajc"}
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "title": "Kjer je padla zvezda",
+  "pitch": "Pred tremi nočmi je na goro Sivi Okel padla zvezda in z vrha iztrgala staro obmejno trdnjavo. Zdaj njeni razbiti stolpi lebdijo v morju rdeče svetlobe nad kraterjem, observatorij v dolini pa bo plačal pravo bogastvo za drobec zvezdinega srca, preden ga požre kaj drugega.",
+  "hooks": [
+    "Astronom Pell Varrow ponuja 500 zl za nepoškodovan drobec padle zvezde.",
+    "Kozji pastirji pripovedujejo, da gora ponoči „poje“ in da po njenih pobočjih navzdol hodijo skale."
+  ],
+  "quests": [
+    {
+      "id": "q-shard",
+      "title": "Košček neba",
+      "text": "Prinesite nepoškodovan drobec srca padle zvezde za observatorij na Sivem Oklu.",
+      "reward": "500 zl od astronoma Varrowa"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-notes",
+      "title": "Varrowovi terenski zapiski",
+      "text": "Drobci lebdijo, ker se zvezda še spominja neba. Njeno srce je kristal zelenega ognja; dotikati se ga z golo kožo ni pametno. Nekaj na gori žre manjše drobce – našel sem oglodan kristal in sledi, kakršne bi pustil trinožni stolček."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Krater",
+      "summary": "Skupina prečka goreči krater in spleza v lebdečo razvalino trdnjave.",
+      "milestone": "Liki dosežejo 5. stopnjo po kraterju in 6. stopnjo, ko drobec prinesejo domov.",
+      "encounters": [
+        {
+          "title": "Goreči krater",
+          "monsters": [
+            {
+              "name": "Od zvezde prebujeni gargojl"
+            },
+            {}
+          ],
+          "read_aloud": [
+            {
+              "title": "Krater",
+              "text": "Steza se konča na robu kraterja, katerega skale pod nogami še vedno žarijo rdeče. V njegovem osrčju zija luknja v nič, obdana z ognjem, nad njo pa visi razbito stopnišče iz trdnjavskega kamna, kot da bi tla preprosto pozabila pasti. Zrak migeta od vročine in med skalami nekaj kamnitega razteguje krila."
+            }
+          ],
+          "notes": {
+            "tactics": "Magmatski mefiti švigajo iz gorečega obroča in z ognjenim dihom zadevajo like, ki stojijo skupaj. Gargojli negibno čepijo med skalami, dokler kdo ne gre mimo, nato planejo na zadnjega v vrsti.",
+            "terrain": "Žareči obroč okoli luknje povzroči 1d6 ognjene škode bitju, ki v njem konča potezo. Črna luknja v središču je padec v zvezdino rano: bitje, ki pade vanjo, se čez 1d4 kroge znova pojavi in pada z neba nad kraterjem (utrpi škodo zaradi padca s 60 čevljev). Razbito stopnišče do lebdeče razvaline se dviga s tal kraterja južno od luknje in se vzpenja čez njen rob. Iz skal okoli roba štrlijo rezila zelenega zvezdnega kristala.",
+            "secrets": "Mefit, ki mu prizanesejo, skupini v prasketajoči ignanščini pove, da je „požiralec draguljev“ v razvalini zgoraj in da se je prebudil stari varuški veter trdnjave.",
+            "development": "Razbito stopnišče se vzpenja čez luknjo do lebdečih delov trdnjave."
+          },
+          "loot": {
+            "other": "trije majhni zvezdni drobci (po 50 zl, topli na otip)"
+          }
+        },
+        {
+          "title": "Lebdeča trdnjava",
+          "monsters": [
+            {
+              "name": "Požiralec draguljev"
+            },
+            {
+              "name": "Varuh utrdbe"
+            },
+            {
+              "name": "Od zvezde prebujeni gargojl"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Kamniti otoki",
+              "text": "Trdnjava visi v kosih nad morjem rdeče svetlobe: tu stražarnica ob vratih, tam tla stolpa, dvorišče, ki se počasi vrti samo od sebe. Med njimi lebdijo skale in rezila zelenega kristala, ki brnijo kot udarjeno steklo. Z osrednjega otoka prihaja počasno hrustanje, kot bi mlinski kamen mlel steklo, okoli najbolj oddaljenega stolpa pa veter tuli kot čuvajski pes."
+            }
+          ],
+          "notes": {
+            "tactics": "Požiralec draguljev, xorn, skupino prezre, dokler se kdo ne približa zvezdinemu srcu; tedaj priplava skozi kamnita tla in napade od spodaj. Varuh, zračni elemental, ki so ga pred stoletji vezali na trdnjavo, z vrtincem meče vsiljivce z otokov in se bori, dokler skupina ne zapusti utrdbe.",
+            "terrain": "Otoki so med sabo oddaljeni od 5 do 15 čevljev; za skok med njimi je potreben zalet (dolžina skoka v čevljih je enaka vrednosti Moči). Bitje, ki pade, zgrmi 60 čevljev globoko, nato ga zvezdin privlak potegne nazaj gor in ga odloži ležečega (prone) na najbližji otok, pri čemer utrpi 3d6 udarne škode. Zeleni kristali povzročijo 1d4 sevalne škode vsakomur, ki se jih dotakne z golimi rokami.",
+            "secrets": "Zvezdino srce je velik kristal, zagozden med osrednjim in zahodnim otokom. Varuha je mogoče pomiriti, namesto da bi se z njim bojevali: kdor izgovori staro geslo trdnjave, ga za en krog ustavi, da prisluhne. Geslo „Sivi Okel zdrži“ je vklesano nad zahodnim vhodom.",
+            "development": "Ko iz srca odrežejo drobec, začne lebdeča razvalina počasi toniti nazaj proti gori. Skupina ima tri minute, da se umakne, preden otoki treščijo v krater."
+          },
+          "loot": {
+            "other": "drobec zvezdinega srca (nagrada za observatorij ali 800 zl pri manj poštenem kupcu)"
+          }
+        }
+      ]
+    }
+  ]
+}

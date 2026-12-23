@@ -204,8 +204,9 @@ func _show(index: int) -> void:
 	for lang in CampaignTemplate.languages(str(info["id"])):
 		language_option.add_item(CampaignTemplate.language_name(lang))
 		language_option.set_item_metadata(language_option.item_count - 1, lang)
-	language_label.visible = language_option.item_count > 1
-	language_option.visible = language_option.item_count > 1
+	language_option.disabled = language_option.item_count < 2
+	language_option.tooltip_text = "The language of the read-aloud texts, notes, quests and handouts" \
+		if language_option.item_count > 1 else "This adventure is in English only"
 	ruleset_option.clear()
 	for rid in CampaignTemplate.rulesets(t):
 		ruleset_option.add_item(CharactersTab.ruleset_label(rid))

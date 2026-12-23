@@ -1,0 +1,99 @@
+{
+  "title": "Dirka okoli Rdeče planote",
+  "pitch": "Enkrat na leto puščavsko mesto Kesh priredi dirko sekirokljunov po progi okoli Rdeče planote, zmagovalec pa za nagrado dobi ključ do Sončnih vrat, stare grobnice, ki je že cel človeški vek ni odprl nihče. Letos si ta ključ želijo tudi gnolski roparji in ne bodo čakali na ciljno črto.",
+  "hooks": [
+    "Vodja dirke iz Kesha najame skupino, da jaha ob progi kot spremstvo in varuje dirkače.",
+    "Neki učenjak potrebuje spremstvo skozi Sončna vrata, takoj ko jih zmagovalec odklene."
+  ],
+  "quests": [
+    {
+      "id": "q-race",
+      "title": "Zavaruj dirko",
+      "text": "Ohranite dirkače pri življenju in poskrbite, da zmagovalčev ključ ne pade gnolom v roke.",
+      "reward": "100 zl od vodje dirke"
+    },
+    {
+      "id": "q-gate",
+      "title": "Skozi Sončna vrata",
+      "text": "Z zmagovalčevim ključem odprite Sončna vrata in prinesite ven Sončni kamen, ki razsvetljuje grobnico.",
+      "reward": "delež zaklada iz grobnice in 150 zl od učenjaka"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-key",
+      "title": "Zmagovalčev ključ",
+      "text": "Ključ iz rdečega brona, dolg kot podlaket, z glavo v obliki vzhajajočega sonca. Vzdolž stebla teče vrsta drobnih znakov: VRATA SE ODPRO HITREMU IN ZAPRO POHLEPNEMU."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Dan dirke",
+      "summary": "Gnolski roparji napadejo dirko sekirokljunov, nato skupina odpre Sončna vrata.",
+      "milestone": "Liki dosežejo 4. stopnjo, ko vzamejo Sončni kamen.",
+      "encounters": [
+        {
+          "title": "Roparji v zadnjem ovinku",
+          "monsters": [
+            {
+              "name": "Gnolski ropar"
+            },
+            {},
+            {
+              "name": "Tahrin sekirokljun"
+            },
+            {
+              "name": "Dirkalni sekirokljun"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Zadnji ovinek",
+              "text": "Za ducatom sekirokljunov, ki z grmenjem drvijo skozi zadnji ovinek, se vali prah; jezdeci so sklonjeni nizko nad ptičjimi vratovi. Množica na tribunah rjove in topota z nogami. Tedaj z rdečih skal na zahodu zadoni rog in na progo v dolgih skokih pritečejo pegaste postave z loki in sulicami v rokah, za petami pa jim drvijo orjaške hijene."
+            }
+          ],
+          "notes": {
+            "tactics": "Gnoli merijo na vodilno dirkačico, ki nosi ključ Sončnih vrat v mošnji na sedlu. Orjaške hijene, razbrazgotinjene pegaste zveri, velike kot poniji, lovijo sekirokljune, roparji pa streljajo na jezdece. Gnol, ki zgrabi ključ, steče proti skalam; ostali se umaknejo, ko jih polovica pade.",
+            "terrain": "Proga je iz rahlega peska (brez kazni), a vsak pospešek (Dash) čez njo dvigne oblak prahu, ki do naslednje poteze rahlo zastre območje 10 čevljev. Nad severovzhodnim ovinkom, kjer so dirkači pravkar pridrveli mimo, prah še visi: to območje je rahlo zastrto. Skale ob zahodnem robu so težaven teren in dajejo polovično kritje. Na osrednje tribune in stavbe se je mogoče povzpeti (Moč (Atletika) DC 12) in si tako zagotoviti višji položaj.",
+            "secrets": "Vodilna dirkačica je Tahra, hči vodje dirke. Njen sekirokljun jo nosi čez rdeči pesek: mlada jezdka v rdeči naglavni ruti, z mošnjo s ključem na sedlu. Vsak dirkalni sekirokljun na progi iz rdečega peska nosi svojega jezdeca (navaden meščan, commoner), džokeja v pisanih progastih svilah enega od hlevov iz Kesha. Gnolom je nekdo iz množice izdal, kje bo ključ: na sulico enega od roparjev je privezan trak v barvah Kesha.",
+            "development": "Kdor pripelje dirko do konca (Tahra ali član skupine, ki prevzame njeno mesto), ob sončnem zahodu prejme ključ iz rdečega brona. Sončna vrata ležijo uro ježe proti jugu."
+          },
+          "loot": {
+            "other": "sulica s privezanim trakom v barvah Kesha"
+          }
+        },
+        {
+          "title": "Sončna vrata",
+          "monsters": [
+            {
+              "name": "Vratar"
+            },
+            {},
+            {
+              "name": "Roj skarabejev"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Dvorana sonca",
+              "text": "Ključ se zavrti in težka vrata se s škrtanjem odmaknejo; za njimi je bela dvorana, ki že sto let ni videla dnevne svetlobe. Stebri, poslikani kot snopi papirusa, obrobljajo dolg bazen mirne vode, čez daljno steno nad stopniščem pa se razpenjajo zlata krila. Na vrhu stopnišča se dva žerjavnika sama od sebe razplamtita in do vas priplava suho šelestenje starega platna."
+            },
+            {
+              "title": "Med žerjavnikoma",
+              "text": "Med žerjavnikoma postava, ovita v porumenelo platno, počasi dvigne glavo. Njene oči ujamejo sij ognja kot staro zlato."
+            }
+          ],
+          "notes": {
+            "tactics": "Vratar, mumija v porumenelem platnu z zbledelim zlatim ovratnikom na prsih, varuje Sončni kamen in svoj Grozljivi pogled (Dreadful Glare) uperi v tistega, ki gre prvi. Orjaški škorpijon, če je prisoten, čepi na stopnišču negiben kot kip in udari v trenutku, ko kdo zabrede v vodo ali se začne vzpenjati. Roj skarabejev, če je prisoten, ob začetku boja privre iz žar.",
+            "terrain": "Bazen je globok 5 čevljev, njegovo dno je spolzko. Stopnišče je strmo: vzpon stane 1 dodaten čevelj za vsak prehojen čevelj. Zavese med stebri je mogoče strgati (dejanje), da pokopljejo bitje pod sabo in ga zadržijo (restrained; pobeg s preizkusom Moči DC 12).",
+            "secrets": "Sončni kamen leži v niši na podestu na vrhu stopnišča, pod zlatimi krili; kdor ga vzame, razsvetli grobnico in Vratarju odvzame Grozljivi pogled. Znaki na ključu svarijo pred pohlepom: kdor iz grobne sobe za podestom vzame več kot en predmet, je preklet, usta se mu polnijo s peskom, dokler predmeta ne vrne.",
+            "development": "Ko je Vratar uničen in Sončni kamen vzet, se zapečatena vrata v severni steni podesta s škrtanjem odprejo v grobno sobo. Kesh bo za Sončni kamen dobro plačal, prav tako učenjak."
+          },
+          "loot": {
+            "other": "Sončni kamen (jantarjev dragulj, velik kot pest, 400 zl)"
+          }
+        }
+      ]
+    }
+  ]
+}

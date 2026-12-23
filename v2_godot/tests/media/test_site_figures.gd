@@ -76,12 +76,17 @@ func _run() -> void:
 	await _until(func() -> bool: return ended.size() == 2)
 	check(str(ended[1]["status"]) == "failed" and str(ended[1]["message"]).contains("given back"), "a failed figure says why")
 	check(figs.jobs.size() == 1 and panel.visible, "and stays until closed")
+	await _post(site + "/__mock/figure_scenario", {"mode": "ok"})
+	figs.retry(int(figs.jobs[0]["key"]))
+	check(str(figs.jobs[0]["status"]) == "uploading", "↻ orders it again")
+	await _until(func() -> bool: return ended.size() == 3)
+	check(str(ended[2]["status"]) == "done", "and the second try makes the figure")
 	figs.dismiss(int(figs.jobs[0]["key"]))
 	check(figs.jobs.is_empty(), "closed")
 	await _post(site + "/__mock/figure_scenario", {"mode": "limit"})
 	figs.add(token, "Mira")
-	await _until(func() -> bool: return ended.size() == 3)
-	check(str(ended[2]["message"]).begins_with("You have ordered today's 2 3D figures"), "the daily limit: the site's words")
+	await _until(func() -> bool: return ended.size() == 4)
+	check(str(ended[3]["message"]).begins_with("You have ordered today's 2 3D figures"), "the daily limit: the site's words")
 	figs.dismiss(int(figs.jobs[0]["key"]))
 	await _post(site + "/__mock/figure_scenario", {"mode": "ok"})
 	figs.poll_ms = 100000
@@ -92,6 +97,29 @@ func _run() -> void:
 	await _until(func() -> bool: return false, 30)
 	state = (await _get_json(site + "/__mock/figures"))["figures"]
 	check(bool((state[fid] as Dictionary)["deleted"]), "closing one on its way stops it on the site")
+
+	section("after a restart")
+	figs.queue_free()
+	await process_frame
+	SiteFigures.save_file = sandbox_abs("site_figures.json")
+	var saved := [{"token": token, "name": "Mira", "id": "", "status": "failed", "stage": "", "progress": 0.0,
+		"position": 0, "message": "The figure could not be made."}]
+	var sf := FileAccess.open(SiteFigures.save_file, FileAccess.WRITE)
+	sf.store_string(JSON.stringify(saved))
+	sf.close()
+	SiteFigures.resume()
+	await process_frame
+	figs = SiteFigures._instance
+	check(is_instance_valid(figs) and figs.jobs.size() == 1 and str(figs.jobs[0]["status"]) == "failed",
+		"a figure that failed before the game closed is back at launch, ready for ↻")
+	figs.poll_ms = 50
+	figs.finished.connect(func(j: Dictionary) -> void: ended.append(j.duplicate()))
+	var n := ended.size()
+	figs.retry(int(figs.jobs[0]["key"]))
+	await _until(func() -> bool: return ended.size() == n + 1)
+	check(str(ended[n]["status"]) == "done", "and ↻ makes it")
+	check(JSON.parse_string(FileAccess.get_file_as_string(SiteFigures.save_file)) == [], "a made figure is not kept")
+	SiteFigures.save_file = SiteFigures.FILE
 
 	OS.unset_environment(SiteAccount.ENV_TOKEN)
 	OS.unset_environment(SiteAccount.ENV_URL)

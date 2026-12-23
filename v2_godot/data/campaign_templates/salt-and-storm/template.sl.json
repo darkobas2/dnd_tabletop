@@ -1,0 +1,195 @@
+{
+  "title": "Sol in vihar",
+  "pitch": "To sezono so se na Zobeh razbile že tri ladje in vsaka je plula proti luči, za katero je njen krmar prisegal, da je pristaniški svetilnik Gullhavna. Nekdo na pečinah prižiga lažne luči, naplavljeni tovor izginja, utopljeni mornarji pa nočejo ostati utopljeni.",
+  "hooks": [
+    "Kapitanka pristanišča Iona Penrose plača za izsleditev obrežnih roparjev, preden izpluje jesensko ladjevje.",
+    "Hiša Vantreel je z ladjo Merrow's Luck izgubila bronast ključ in plača, da ga kdo najde in pretopi, preden bi ga lahko kdo uporabil.",
+    "Ob zori iz valov prikoraka utopljen mornar, pokaže proti Galebji skali in razpade v kup morskih alg."
+  ],
+  "quests": [
+    {
+      "id": "q-lights",
+      "title": "Lažne luči",
+      "text": "Ugotovite, kdo prižiga zeleno svetilko na pečinah nad Zobmi, in jo enkrat za vselej ugasnite.",
+      "reward": "200 zl od kapitanke pristanišča"
+    },
+    {
+      "id": "q-key",
+      "title": "Bronasti ključ",
+      "text": "Ladja Merrow's Luck je v livarno hiše Vantreel vozila bronast ključ z vtisnjenim valom, da bi ga tam pretopili. Ugotovite, kdo ga hoče, in poskrbite, da bo uničen.",
+      "reward": "300 zl od hiše Vantreel, ko bo ključ pretopljen"
+    },
+    {
+      "id": "q-gate",
+      "title": "Zaprite Plimska vrata",
+      "text": "Pod Galebjo skalo Utopljeni zbor odpira starodavna vrata v globino. Ko se povsem odprejo, bo morje pogoltnilo Gullhaven.",
+      "reward": "večna hvaležnost Gullhavna in zakladnica Zbora"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-ledger",
+      "title": "Knjiga obrežnih roparjev",
+      "text": "Merrow's Luck: žganje, 40 sodov, v zaliv. Bronasti ključ: NI NAJDEN, upraviteljica bo posadko preiskala sama. Posadka: 11 živih, predanih na Galebjo skalo. Upraviteljica plačala v srebru Zbora: 60 zl. Opomba – Mati Slanica hoče naslednjo ladjo pred mlajem."
+    },
+    {
+      "id": "h-warden-letter",
+      "title": "Pismo, najdeno pri upraviteljici",
+      "text": "Upraviteljica Crane – Zbor se vam zahvaljuje za tistih enajst. Trup jih je pripravljen sprejeti. Med njimi poiščite bronasti ključ in ga v noči živo plime prinesite k Plimskim vratom; to je zadnje, kar še potrebujemo. Sol in vihar, sol in vihar. – Prerok"
+    },
+    {
+      "id": "h-gate-hymn",
+      "title": "Hvalnica Utopljenega zbora",
+      "text": "Sol v pljučih in vihar v očeh, kopno je bilo posojeno in kopno bo umrlo. Odprite vrata, naj se globina vrne domov, vsaka ulica čer in vsaka streha kamen."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Obrežni roparji",
+      "summary": "Na obali pod Zobmi skupina zaloti obrežne roparje pri delu in jim sledi do njihovega zaliva, kjer lažno svetilko prižiga morska vešča.",
+      "milestone": "Liki ob koncu tega poglavja dosežejo 5. stopnjo.",
+      "encounters": [
+        {
+          "title": "Obala roparjev",
+          "monsters": [
+            {
+              "name": "Obrežni ropar"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Pokopališče ladij",
+              "text": "Pod pečinami je obala pravo pokopališče ladij: razbiti trupi ležijo raztreseni ob robu plime kot kitova rebra, med njimi pa se peni bel priboj. Med razbitinami se zibljejo svetilke, kjer postave s kavlji in železnimi drogovi vlečejo zaboje po pesku navzgor. Eden od njih dvigne pogled, vas zagleda in dvakrat zažvižga."
+            }
+          ],
+          "notes": {
+            "tactics": "Roparji se borijo izza razbitin, razbite trupe uporabljajo kot kritje in skušajo osamljenega junaka zvleči v priboj. Orjaške rakovice v plitvini napadejo vse, kar zabrede v vodo. Ko pade polovica roparjev, ostali zbežijo po stezi na pečino proti zalivu.",
+            "terrain": "Moker pesek je trdna podlaga; kupi razbitin so težaven teren in dajejo polovično kritje, črne skale v priboju pa popolno kritje. Pečine so navpične: edina pot navzgor je ozka steza, ki se s sredine obale vzpenja proti severovzhodu. Príboj je težaven teren, bitje, ki konča svojo potezo v globlji vodi, pa mora uspeti v preizkusu Moči (Atletika) DC 12, sicer ga potegne 10 čevljev na odprto morje.",
+            "secrets": "Ujeti ropar prizna, da zeleno svetilko na pečini prižigajo po naročilu Matere Slanice in da naplavljeni tovor odkupuje „upraviteljica“. V zabojih je žganje z ladje Merrow's Luck; bronastega ključa, za katerega so bili plačani, niso nikoli našli.",
+            "development": "Sled roparjev se vzpne po stezi na pečino in nato po vrhu pečin teče proti vzhodu do Zaliva naplavin."
+          },
+          "loot": {
+            "other": "dvanajst sodov finega žganja (pri pravem kupcu po 10 zl)"
+          }
+        },
+        {
+          "title": "Zaliv naplavin",
+          "monsters": [
+            {
+              "name": "Mati Slanica"
+            },
+            {},
+            {
+              "name": "Obrežni ropar"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Skriti zaliv",
+              "text": "Steza s pečine se spusti v zavetni zaliv, kjer je naplavljen les zložen v kupe, kot kresovi, ki čakajo, da jih kdo prižge. Sive skale obdajajo miren tolmun zelene vode, na drugi strani pa v skali zeva temen vhod v votlino. Tam visi svetilka iz zelenega stekla, ki rahlo brli, poleg nje pa sedi sključena starka z algami v laseh in krpa mrežo."
+            }
+          ],
+          "notes": {
+            "tactics": "Mati Slanica, morska vešča (sea hag), skupini najprej pokaže svoj pravi obraz, nato pa ubijanje prepusti merrowom. Ti prežijo v tolmunu, s harpunami zadevajo vsakogar na pesku in žrtve vlečejo v vodo. Slanica zbeži v votlino, ko je okrvavljena (Bloodied), in grozi, da bo preklela ladje skupine.",
+            "terrain": "Tolmun v zalivu je na sredini globok 10 čevljev, ob robovih pa plitev. Kupi naplavljenega lesa so težaven teren in dajejo polovično kritje; prižgan kup gori 1 minuto (5 ognjene škode vsakemu, ki začne svojo potezo v njem). Na skale je mogoče splezati in si zagotoviti višji položaj. Steza s pečine se na obalo spusti na njenem vzhodnem koncu. Na jugu je tolmun odprt proti morju, od koder merrowi prihajajo in kamor odhajajo.",
+            "secrets": "Knjiga, ki leži pod svetilko, je knjiga obrežnih roparjev, v votlini pa je ukradeni naplavljeni tovor. Iz knjige je razvidno, da so posadko ladje Merrow's Luck živo odpeljali na Galebjo skalo in da „upraviteljica“ išče neki ključ.",
+            "npcs": "Mati Slanica: zlobna in nečimrna; če ji laskaš, se je mogoče z njo pogajati, „Zbor“ pa sovraži, ker ji je ukradel njeno morje.",
+            "development": "Ko je svetilka razbita, naslednja ladja varno prispe v pristanišče. Knjiga kaže na Galebjo skalo, otoški zapor na drugi strani zaliva."
+          },
+          "loot": {
+            "other": "zelena svetilka in naplavljeni tovor treh ladij"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Galebja skala",
+      "summary": "Upraviteljica otoškega zapora služi Utopljenemu zboru; pod zaporom leži rjaveči trup, v katerem Zbor hrani svoje utopljence.",
+      "milestone": "Liki ob koncu tega poglavja dosežejo 6. stopnjo.",
+      "encounters": [
+        {
+          "title": "Zapor na Galebji skali",
+          "monsters": [
+            {
+              "name": "Upraviteljica Ysolde Crane"
+            },
+            {
+              "name": "Ječar"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Zapor na skali",
+              "text": "Galebja skala se dviga iz zaliva kot zlomljen zob, na njenem vrhu pa čepi nizek kamnit zapor. Valovi z vseh strani butajo ob skale, galebi, po katerih je kraj dobil ime, pa molčijo. V notranjosti so celice odprte in prazne, nekje pod vašimi nogami pa v ritmu morja poje veliko glasov."
+            }
+          ],
+          "notes": {
+            "tactics": "Ječarji držijo vrata, upraviteljica Crane, svečenica Utopljenega zbora, pa jih iz jedilnice blagoslavlja in kliče stražarje z njihovih mest. Crane se preda, če ostane sama in je okrvavljena, a laže o vsem.",
+            "terrain": "Zapor je utesnjen in temen: osvetljeni so le jedilnica in hodniki ob njej, s svetilkami na stenah. V okroglem stolpu na zahodu so pod železnimi rešetkami tri zaščitene jame, v katerih zapirajo jetnike; bitje, ki pade skozi odprto rešetko, pristane 20 čevljev nižje v slani vodi. V južni dvorani se skozi luknjo v tleh vije navzdol porušeno stopnišče, četrta rešetka tik severno od stopnišča pa se odpira na isti poplavljeni jašek.",
+            "secrets": "Posadke ladje Merrow's Luck ni več; v celicah so le njihove stvari. V upraviteljičini pisarni sta Prerokovo pismo in prazna žametna škatlica za ključ. Porušeno stopnišče v južni dvorani je morsko stopnišče: vodi navzdol do rjavečega trupa pod skalo.",
+            "npcs": "Upraviteljica Ysolde Crane: natančna, pobožna in prepričana, da bo morje vzelo kopno, karkoli kdo stori; raje bi utonila na kolenih, kot da bi se borila.",
+            "development": "Morsko stopnišče v južni dvorani se spušča do trupa železne ladje, zagozdene v morski votlini pod Galebjo skalo."
+          },
+          "loot": {
+            "other": "upraviteljičini ključi"
+          }
+        },
+        {
+          "title": "Rjaveči trup",
+          "read_aloud": [
+            {
+              "title": "Trup",
+              "text": "Morsko stopnišče se konča v trupu ogromne železne ladje, rdeče in modro zarjavelem in raztrganem od skale, ki ga drži ujetega. Voda pljuska skozi luknje v oplati, nosilci nad vami pa ječijo ob vsakem valu. Med lužami v urejenih vrstah klečijo utopljeni mornarji, vsi obrnjeni v isto smer, vsi popolnoma negibni."
+            }
+          ],
+          "notes": {
+            "tactics": "Chuuli, oklepljene grozote s temno rdečimi oklepi, velikimi nazobčanimi kleščami in vencem zvijajočih se lovk okrog ust, stražijo utopljence Zbora in zgrabijo vsakogar, ki se jih dotakne. Merrowi prilezejo skozi luknje v oplati in s harpunami vlečejo tarče proti chuulom. Chuuli trupa ne zapustijo; merrowi zbežijo v morje, ko so okrvavljeni.",
+            "terrain": "Luknje v oplati trupa padajo v globoko, razburkano vodo (Moč (Atletika) DC 13, da splezaš ven). Zarjavele krpe se pod veliko težo sesujejo: srednje veliko ali večje bitje, ki konča svojo potezo na eni od njih, opravi rešilni met Spretnosti DC 10 ali pade skozi. Podrti nosilci so težaven teren in dajejo polovično kritje. Na premcu vodi deskast mostiček čez vodo v poplavljeni prehod.",
+            "secrets": "Klečeči utopljenci so posadka ladje Merrow's Luck, živi, a v čarobnem spanju; prebudijo se, ko Prerok umre ali ko se vrata zaprejo. Klečijo v urejenih vrstah na odprti oplati med velikim kupom nosilcev in premcem, od (17, 6) do (20, 8), vsi obrnjeni proti premcu, njihov krmarjev pomočnik pa kleči sam pred njimi na (21, 7), ob svetilki. Pomočnik še vedno stiska bronasti ključ z vtisnjenim valom, ki ga od brodoloma skriva v pesti: Zbor ga ni našel.",
+            "development": "Za mostičkom vodi poplavljeni prehod v potopljeno palačno dvorano: Plimska vrata."
+          },
+          "loot": {
+            "other": "bronasti ključ z valom"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Plimska vrata",
+      "summary": "V potopljeni palači pod zalivom Utopljeni zbor s petjem odpira Plimska vrata. Skupina mora ustaviti Preroka, preden živa plima doseže vrhunec.",
+      "milestone": "Liki ob koncu kampanje dosežejo 7. stopnjo.",
+      "encounters": [
+        {
+          "title": "Plimska vrata",
+          "monsters": [
+            {
+              "name": "Prerok"
+            },
+            {
+              "name": "Utelešena plima"
+            },
+            {
+              "name": "Pevec zbora"
+            }
+          ],
+          "read_aloud": [
+            {
+              "title": "Dvorana petja",
+              "text": "Poplavljeni prehod se odpre v palačno dvorano, ki pod morjem nima kaj iskati: bel kamen, visoka okna, polna zelene vode, in tla, ki jih neka trmasta čarovnija ohranja suha. Nad velikim krogom srebrnih run visi voda v trepetajoči steni. Pred njo dvigne obe roki izsušena postava v plašču iz ribiških mrež in zdi se, kot da se je celotno morje sklonilo, da bi prisluhnilo."
+            }
+          ],
+          "notes": {
+            "tactics": "Prerok, čarovnik (mage), se drži na razdalji na podiju ob krogu run, pod vodno steno, in izničuje uroke skupine. Utelešena plima, vodni elementalec, se bori pred njim in vleče junake v krog. Vrata se odprejo za en korak ob koncu vsakega kroga, v katerem Prerok ali kateri od pevcev zbora še poje; pevec, ki utrpi škodo, utihne do konca svoje naslednje poteze.",
+            "terrain": "Krog run so vrata: bitje, ki konča svojo potezo v njem, utrpi 2d6 škode zaradi mraza, ko skozenj pritiska globina. Široke stopnice se iz dvorane vzpenjajo na podij kroga, stranske stopnice pa na ploščadi ob vodni steni. Stranske galerije za ukrivljenimi ograjami so 5 čevljev nad tlemi dvorane (težko splezati nanje, višji položaj). Okna je mogoče razbiti (AC 13, 15 HP), vsako pa poplavi območje 10 čevljev.",
+            "secrets": "Če bronasti ključ z valom obrneš v ključavnici v obliki ključa na osrednjem kamnu kroga, se vrata takoj zaprejo. Če se vrata povsem odprejo (po šestih korakih), dvorano zalije voda: vsi imajo 3 kroge časa, da pridejo do prehoda, preden ga voda napolni.",
+            "npcs": "Prerok: nekoč pristaniški pilot v Gullhavnu, ki mu je vihar vzel družino; iskreno verjame, da bo morje vse naredilo enake.",
+            "development": "Ko so vrata zaprta, se speča posadka prebudi, Zbor se razbeži, ladjevje Gullhavna izpluje pravočasno, hiša Vantreel pa končno plača, da vidi svoj ključ pretopljen."
+          },
+          "loot": {
+            "other": "zakladnica Zbora, polna naplavljenega zlatega posodja (900 zl)"
+          }
+        }
+      ]
+    }
+  ]
+}

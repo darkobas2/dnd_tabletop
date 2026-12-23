@@ -1,0 +1,54 @@
+{
+  "title": "Pepelnati turnir",
+  "pitch": "Že sedem let zapored kresni turnir na gradu Varn zmaga vitez v pepelnato sivem oklepu in odjaha, ne da bi kdaj dvignil vizir. Letos žreb enega od članov skupine postavi proti njemu v zadnji krog, stari grajski oskrbnik pa jih roti, naj ugotovijo, kdo ali kaj se skriva v tistem oklepu.",
+  "hooks": [
+    "Glasnik povabi skupino, naj se pomeri na turnirju: nagrada je 200 zl in bojni konj.",
+    "Oskrbnik Aldo Mire jim plača, da razkrinkajo Pepelnatega viteza, saj je vsaki njegovi zmagi sledila smrt na gradu."
+  ],
+  "quests": [
+    {
+      "id": "q-unmask",
+      "title": "Kdo nosi pepel",
+      "text": "Ugotovite, kdo jaha v pepelnato sivem oklepu in zakaj se vsaka njegova zmaga konča s pogrebom.",
+      "reward": "oskrbnikova hvaležnost in turnirska nagrada 200 zl"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-roll",
+      "title": "Turnirski seznam",
+      "text": "Sedem let, sedem zmagovalcev: Pepelnati vitez. Sedem let, sedem smrti na gradu Varn: konjar, kuhar, oproda, kaplan, dva stražarja in pokušalec starega gospoda. Ob vsakem imenu je nekdo s sivo kredo pripisal: PLAČANO."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Zadnji krog",
+      "summary": "Viteški dvoboj se sprevrže v boj z mrtvim vitezom, njegovim okostnjaškim konjem in njegovimi praznimi oprodami.",
+      "milestone": "Liki dosežejo 4. stopnjo, ko vitez pade.",
+      "encounters": [
+        {
+          "title": "Pepelnati vitez",
+          "monsters": [
+            {"name": "Pepelnati vitez"},
+            {"name": "Žerjavica"},
+            {"name": "Prazni oproda"}
+          ],
+          "read_aloud": [
+            {
+              "title": "Zadnji naskok",
+              "text": "Zadonijo trobente in na drugi konec turnirskega tekališča prijaha Pepelnati vitez, na konju, tako suhem, da mu rebra štrlijo skozi sivo konjsko odejo. Množica utihne; celo zastavice se nehajo premikati. Ko proti vam spusti sulico, po vsej dolžini tekališča zapiha mrzel veter in zavoha se po starem dimu in grobni zemlji."
+            }
+          ],
+          "notes": {
+            "tactics": "Prvi naskok je pravi viteški dvoboj (nasprotna meta Moči (Atletika); poraženec pade na tla in utrpi 1d8 udarne škode). Ko vitezu odbijejo vizir, vsi zagledajo sivi mrtvi obraz v notranjosti in vitez se neha pretvarjati: Žerjavica tepta, vitez srka življenje in iz stražnih stolpov pri vratih pokliče Prazne oprode, oživljene oklepe.",
+            "terrain": "Ograja ob zahodni strani tekališča, kratka ograja na njegovem jugovzhodnem koncu in pregrada po sredini dajejo polovično kritje, prečkanje pa stane 5 čevljev gibanja. Kamnito dvorišče je trdna podlaga; tribune in klopi ob zahodnem zidu so težaven teren. V prvem krogu boja dvorišče napolnijo prestrašeni gledalci (težaven teren do konca 2. kroga).",
+            "secrets": "Pepelnati vitez je sir Corwin Varn, starejši sin starega gospoda, ki je umrl na svojem prvem turnirju in sklenil kupčijo, da bi še naprej zmagoval. Vsako zmago je treba plačati z življenjem, vzetim na gradu, in njegov mlajši brat, sedanji gospod, je ta plačila urejal. Žerjavica ni živ konj: pod raztrgano sivo odejo so same gole kosti. Če odejo zažgete, je kupčije konec; takrat vitez izgubi svoje odpornosti.",
+            "npcs": "Oskrbnik Aldo Mire: star, prestrašen, edini, ki je štel. Gospod Edric Varn: gleda z dvignjene lože in odide v trenutku, ko se vizir odpre.",
+            "development": "Ko je vitez uničen, oskrbnik pokaže turnirski seznam. Gospod Edric do noči pobegne z gradu in morda je skupina edina, ki lahko vojvodi pove, zakaj."
+          },
+          "loot": {"other": "bojni konj iz grajskih hlevov, če skupina zahteva nagrado"}
+        }
+      ]
+    }
+  ]
+}

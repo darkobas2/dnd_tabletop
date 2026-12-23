@@ -1,0 +1,55 @@
+{
+  "title": "Zadnja runda v Modri svetilki",
+  "pitch": "Modra svetilka je najbolj tiha skrivna točilnica v pristaniški četrti, vsaj do nocoj. Prepir med pristaniškimi delavci preraste v pretep v trenutku, ko skupina sede, nekje v gneči pa najeti morilec čaka na edino pričo, ki je videla, kako je gorela knjiga luškega kapitana.",
+  "hooks": [
+    "Stara prijateljica prosi skupino, naj se z njo po polnoči dobi v Modri svetilki: ima „nekaj, zaradi česar bo luški kapitan bingljal na vislicah“.",
+    "Skupina je hotela le v miru kaj popiti, a lastnica Svetilke dobro plača, če pretep ustavijo, preden pride straža."
+  ],
+  "quests": [
+    {
+      "id": "q-witness",
+      "title": "Ohranite Nello pri življenju",
+      "text": "Nella Marsh, popisovalka tovora, je videla, kako je luški kapitan sežgal carinsko knjigo. Spravite jo živo iz Modre svetilke.",
+      "reward": "Nellin prepis sežganih strani in 60 zl iz blagajne pristaniških delavcev"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h-pages",
+      "title": "Nellin prepis strani",
+      "text": "Carinska knjiga, jesen: dvanajst ladij vpisanih kot „prazne, z balastom“. Vsaka je luškemu kapitanu plačala zasebno pristojbino 40 zl. Na robu, z Nellino skrbno pisavo: NISO BILE PRAZNE. BILE SO POLNE LJUDI."
+    }
+  ],
+  "chapters": [
+    {
+      "title": "Zadnja runda",
+      "summary": "Pretep v utesnjeni skrivni točilnici prikrije poskus umora.",
+      "milestone": "Liki ob koncu noči dosežejo 3. stopnjo.",
+      "encounters": [
+        {
+          "title": "Pretep",
+          "monsters": [
+            {"name": "Veliki Hobb"},
+            {"name": "Pristaniški delavec", "names": ["Sal Dva Noža", "Dunny Grell", "Patch Morrow"]},
+            {"name": "Tihi mož"},
+            {"name": "Nella Marsh"}
+          ],
+          "read_aloud": [
+            {
+              "title": "Modra svetilka",
+              "text": "Ozke stopnice vodijo iz uličice navzdol v dolg prostor iz loščenega lesa z ložami iz zelenega žameta, ki ga osvetljujejo majhne medeninaste svetilke. Ženska v modrem predpasniku za šankom lošči kozarce, jazzovski trio pa igra nekaj počasnega in žalostnega. Za vogalno mizo se gruča pristaniških delavcev glasno prepira ob kartah in eden od njih je pravkar zabodel nož skozi kup kart."
+            }
+          ],
+          "notes": {
+            "tactics": "Pristaniški delavci začnejo s pestmi in steklenicami (škodo svojega orožja zadajajo kot udarno in bitja skušajo onesposobiti, ne ubiti). V drugem krogu se Tihi mož, vohun, izmuzne iz umivalnice in se spravi na Nello Marsh v vogalni loži. Bori se le, če ga stisnejo v kot, in zbeži po stopnicah gor, takoj ko je ranjen.",
+            "terrain": "Lože in okrogle mizice so težaven teren; bitje lahko preskoči šank z uspešnim metom Spretnosti (Akrobatika) DC 10. Steklenice za šankom so priročno orožje (1d4). Klavir na odru daje polovično kritje.",
+            "secrets": "Pristaniški delavci so dobili vsak po 5 zl, da začnejo pretep, „ko se pisarka usede“. Tihi mož nosi mošnjo pristaniškega srebra in listek z Nellinim opisom. Nella ima prepisane strani carinske knjige skrite v klobuku.",
+            "npcs": "Nella Marsh: živčna, bistra, dolžna vsem po vrsti. Marigold, lastnica: noče krvi na svojih tleh in ne stražarjev v svoji kleti. Veliki Hobb: glasen, pošten in sram ga je, ko izve, čemu je bil pretep namenjen.",
+            "development": "Če Nella preživi, skupini izroči strani in jo prosi, naj jih odnese sodniku. Če umre, strani najdejo v njenem klobuku. Tako ali drugače luški kapitan zdaj pozna obraze skupine."
+          },
+          "loot": {"other": "mošnja pristaniškega srebra Tihega moža (30 zl)"}
+        }
+      ]
+    }
+  ]
+}
