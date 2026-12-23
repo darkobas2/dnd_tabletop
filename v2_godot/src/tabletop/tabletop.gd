@@ -176,6 +176,7 @@ func _build_hud() -> void:
 	hud.living_overrides_saved.connect(_on_living_overrides_saved)
 	hud.dock.collapsed_changed.connect(_on_dock_collapsed)
 	hud.story_ui.panel.visibility_changed.connect(_on_story_toggled)
+	hud.dm_agent_ui.panel.visibility_changed.connect(_on_story_toggled)
 	hud.wall_suggestion_changed.connect(wall_layer.set_suggestion)
 	hud.calibration_preview_changed.connect(calibration_overlay.set_candidate)
 	hud.calibration_panel.counts_changed.connect(calibration_overlay.set_counts)
@@ -370,7 +371,7 @@ func _on_story_toggled() -> void:
 		if (c.is_player or c == active) and before.intersects(camera.to_screen_rect(r)):
 			seen.append(r)
 	camera.follow_free_rect(before, after)
-	if not hud.story_ui.panel.visible or seen.is_empty():
+	if not (hud.story_ui.panel.visible or hud.dm_agent_ui.panel.visible) or seen.is_empty():
 		return
 	var key := camera.to_screen_rect(seen[0])
 	for r in seen:

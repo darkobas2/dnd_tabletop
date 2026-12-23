@@ -95,6 +95,7 @@ var spells_ui: HudSpells
 var requests_panel: PlayerRequestsPanel
 ## 📖 Story: the campaign's session, date, read-aloud texts, handouts and notes at the table.
 var story_ui: HudStory
+var dm_agent_ui: HudDmAgent
 ## "Calibrate grid…" (2D: drag a rectangle over N × M cells) and "Suggest walls…" panels, under the top bar.
 var calibration_panel: GridCalibrationPanel
 ## "⚔ Attack…" on the map: the line, the rings and the hover tag.
@@ -218,6 +219,8 @@ func _ready() -> void:
 	root.add_child(requests_panel)
 	story_ui = HudStory.new(self)
 	story_ui.panel.visibility_changed.connect(_layout_panels)
+	dm_agent_ui = HudDmAgent.new(self)
+	dm_agent_ui.panel.visibility_changed.connect(_layout_panels)
 	dock.visibility_changed.connect(_layout_panels)
 	_bind_encounter(Session.encounter)
 	_bind_player_view()
@@ -230,6 +233,8 @@ func _exit_tree() -> void:
 		spells_ui.detach()
 	if story_ui != null:
 		story_ui.detach()
+	if dm_agent_ui != null:
+		dm_agent_ui.detach()
 	for pair: Array in [[Session.save_failed, _on_save_failed], [Session.character_sync_failed, _on_character_sync_failed],
 			[Session.encounter_started, _bind_encounter],
 			[Session.encounter_ended, _unbind_encounter], [Session.calibration_changed, _on_calibration_changed]]:
@@ -647,9 +652,11 @@ func _layout_panels() -> void:
 	# Beside an open Story panel the Phones panel keeps clear of it, its toasts' column and the dock.
 	if requests_panel != null:
 		var lane := Vector2.ZERO
-		if story_ui != null and story_ui.panel.visible:
+		var left_panel: Control = story_ui.panel if story_ui != null and story_ui.panel.visible \
+			else dm_agent_ui.panel if dm_agent_ui != null and dm_agent_ui.panel.visible else null
+		if left_panel != null:
 			var w := root.size.x if root.size.x > 0.0 else root.get_viewport_rect().size.x
-			lane = Vector2(maxf(story_ui.panel.get_global_rect().end.x, 16.0 + _toast_width()) + 24.0, w - MARGIN)
+			lane = Vector2(maxf(left_panel.get_global_rect().end.x, 16.0 + _toast_width()) + 24.0, w - MARGIN)
 			if dock != null and dock.visible:
 				lane.y = minf(lane.y, dock.get_global_rect().position.x - MARGIN)
 		requests_panel.set_lane(lane)
@@ -755,6 +762,8 @@ func get_blocking_rects() -> Array[Rect2]:
 		out.append(dock.get_global_rect())
 	if story_ui != null and story_ui.panel.visible:
 		out.append(story_ui.panel.get_global_rect())
+	if dm_agent_ui != null and dm_agent_ui.panel.visible:
+		out.append(dm_agent_ui.panel.get_global_rect())
 	return out
 
 

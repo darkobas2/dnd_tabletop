@@ -46,6 +46,7 @@ func run(p_t) -> void:
 		return
 	await _test_map_and_layout()
 	await _test_story_room()
+	await _test_dm_agent_panel()
 	await _test_token_drag()
 	await _test_walls()
 	await _test_wall_display()
@@ -251,6 +252,38 @@ func _test_map_and_layout() -> void:
 	ctl.hud.set_toggle_state(&"dock", true)
 	await _frames(1)
 	t.check(ctl.screen_to_world(ctl._free_view_rect().get_center()).distance_to(mid) < 1.0, "showing it again shifts back")
+
+
+## The 🤖 AI DM panel: it takes the Story panel's place on the left, keeps the party in view, shows what the AI DM
+## proposes with ✓ / ✕, and says the key is missing when it is.
+func _test_dm_agent_panel() -> void:
+	t.section("the 🤖 AI DM panel")
+	var ui := ctl.hud.dm_agent_ui
+	ctl.hud.story_ui.set_open(true)
+	await _frames(2)
+	ui.set_open(true)
+	await _frames(2)
+	t.check(ui.panel.visible and not ctl.hud.story_ui.panel.visible, "it takes the Story panel's place")
+	var panel := ui.panel.get_global_rect()
+	t.check(ctl.hud.get_blocking_rects().has(panel), "the table keeps clear of it")
+	t.check(_pc_rects().all(func(r: Rect2) -> bool: return not r.intersects(panel)), "no player character's token is under it")
+	t.check(ui.panel.status_label.text.contains("API key") and ui.panel.send_btn.disabled, "without a key it says so and cannot send")
+	var entry := {"kind": &"action", "text": "⚔ 5 damage to Goblin", "status": "pending"}
+	ui.agent.entries.append(entry)
+	ui.agent.pending.append({"key": 99, "name": "damage", "args": {}, "entry": entry, "approved": null})
+	ui.panel.refresh()
+	var buttons: Array = []
+	for row in ui.panel.rows.get_children():
+		for b in row.get_children():
+			if b is Button:
+				buttons.append(b.text)
+	t.check(buttons == ["✓", "✕"], "a waiting action has ✓ and ✕ (%s)" % [buttons])
+	t.check(ui.panel.status_label.text.contains("API key"), "still: the key")
+	ui.agent.pending.clear()
+	ui.agent.entries.clear()
+	ui.set_open(false)
+	await _frames(2)
+	t.check(not ui.panel.visible and not ui.button.button_pressed, "closed")
 
 
 ## The screen rects of the player characters' tokens.

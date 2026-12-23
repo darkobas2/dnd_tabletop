@@ -1,0 +1,65 @@
+class_name DmPrompt
+extends RefCounted
+
+## The AI DM's system prompt, rebuilt every turn: the instructions (BASE/_dm_agent/instructions.md when the DM wrote
+## their own, else data/dm_agent/instructions.md), the table's language, the campaign's current encounter (title,
+## read-aloud texts, notes, its milestone) and the table now (DmTools.snapshot).
+
+const DEFAULT_FILE := "res://data/dm_agent/instructions.md"
+const OWN_FOLDER := "_dm_agent"
+const OWN_FILE := "instructions.md"
+const LANGUAGES := {"en": "English", "sl": "Slovenian (slovenščina)"}
+
+
+## The DM's own instructions file (may not exist yet).
+static func own_path() -> String:
+	return ConfigManager.get_base_dir().path_join(OWN_FOLDER).path_join(OWN_FILE)
+
+
+static func instructions() -> String:
+	for p in [own_path(), DEFAULT_FILE]:
+		if FileAccess.file_exists(p):
+			var t := FileAccess.get_file_as_string(p).strip_edges()
+			if t != "":
+				return t
+	return ""
+
+
+## [param campaign]: {title, encounter (encounter.json data), chapter} or {}; [param table]: DmTools.snapshot().
+static func build(language: String, campaign: Dictionary, table: Dictionary) -> String:
+	var out := PackedStringArray([instructions()])
+	out.append("# The table's language\nSpeak %s." % LANGUAGES.get(language, language))
+	var c := campaign_section(campaign)
+	if c != "":
+		out.append(c)
+	out.append("# The table now\n" + JSON.stringify(table))
+	return "\n\n".join(out)
+
+
+static func campaign_section(campaign: Dictionary) -> String:
+	if campaign.is_empty():
+		return ""
+	var lines := PackedStringArray(["# The campaign"])
+	var title := str(campaign.get("title", "")).strip_edges()
+	if title != "":
+		lines.append("Campaign: " + title)
+	if str(campaign.get("chapter", "")) != "":
+		lines.append("Chapter: " + str(campaign["chapter"]))
+	var e: Dictionary = campaign.get("encounter", {}) if campaign.get("encounter") is Dictionary else {}
+	if e.is_empty():
+		return "\n".join(lines)
+	lines.append("Current encounter: " + Coerce.to_str(e.get("title"), "?"))
+	var texts: Array = e.get("read_aloud", []) if e.get("read_aloud") is Array else []
+	for t: Variant in texts:
+		if t is Dictionary and str(t.get("text", "")).strip_edges() != "":
+			lines.append("\n## Read-aloud: %s\n%s" % [Coerce.to_str(t.get("title"), ""), str(t["text"]).strip_edges()])
+	var notes: Variant = e.get("notes")
+	if notes is Dictionary:
+		for k: String in notes:
+			if str(notes[k]).strip_edges() != "":
+				lines.append("\n## DM notes, %s (secret)\n%s" % [k, str(notes[k]).strip_edges()])
+	elif str(notes if notes != null else "").strip_edges() != "":
+		lines.append("\n## DM notes (secret)\n" + str(notes).strip_edges())
+	if Coerce.to_str(e.get("milestone"), "").strip_edges() != "":
+		lines.append("\nGoal (milestone): " + Coerce.to_str(e["milestone"], "").strip_edges())
+	return "\n".join(lines)

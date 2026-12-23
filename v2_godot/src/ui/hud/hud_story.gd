@@ -40,6 +40,8 @@ func toggle() -> void:
 
 
 func set_open(on: bool) -> void:
+	if on and hud.dm_agent_ui != null and hud.dm_agent_ui.panel.visible:
+		hud.dm_agent_ui.set_open(false)
 	if on:
 		refresh_context()
 	panel.visible = on
