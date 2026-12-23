@@ -8,7 +8,7 @@ extends RefCounted
 ## Run at once: they only read.
 const READ := ["look_at_table", "read_log", "creature_details"]
 ## Run at once when the DM lets safe actions go ahead: they change nothing on the map.
-const SAFE := ["narrate", "roll_dice", "ask_roll", "monster_saves", "whisper", "show_read_aloud"]
+const SAFE := ["narrate", "roll_dice", "ask_roll", "monster_saves", "monster_checks", "whisper", "show_read_aloud"]
 const LOG_MAX := 40
 const ABILITIES := {"str": "STR", "strength": "STR", "dex": "DEX", "dexterity": "DEX", "con": "CON", "constitution": "CON",
 	"int": "INT", "intelligence": "INT", "wis": "WIS", "wisdom": "WIS", "cha": "CHA", "charisma": "CHA"}
@@ -87,6 +87,12 @@ static func declarations() -> Array:
 			{"creature_ids": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Monsters' ids"},
 				"ability": {"type": "STRING", "enum": ["STR", "DEX", "CON", "INT", "WIS", "CHA"], "description": "The save"},
 				"dc": _p("INTEGER", "The DC")}, ["creature_ids", "ability", "dc"]),
+		_decl("monster_checks", "Skill or ability checks of monsters or NPCs, rolled secretly with their stat block: "
+			+ "Stealth for an ambush (compare with the characters' passive Perception), Perception to spot the party, "
+			+ "Athletics to grapple, Insight against a lie.",
+			{"creature_ids": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Monsters' ids"},
+				"check": _p("STRING", "A skill (stealth, perception, athletics, insight, ...) or an ability (STR, DEX, ...)")},
+			["creature_ids", "check"]),
 		_decl("add_monster", "Bring SRD monsters onto the map (reinforcements, a wandering monster) near a cell.",
 			{"monster": _p("STRING", "The SRD monster's name (Goblin, Wolf, Skeleton, ...)"), "col": _p("INTEGER", "Column"),
 				"row": _p("INTEGER", "Row"), "count": _p("INTEGER", "How many (1-12)"),
@@ -156,6 +162,8 @@ func describe(tool_name: String, args: Dictionary) -> String:
 			", ".join((_ids_of(args, "target_ids") as Array).map(func(i: String) -> String: return _name_of(i)))]
 		"monster_saves": return "🎲 %s save DC %d: %s" % [args.get("ability", ""), int(args.get("dc", 0)),
 			", ".join(_ids(args).map(func(i: String) -> String: return _name_of(i)))]
+		"monster_checks": return "🎲 %s: %s" % [str(args.get("check", "")).capitalize(),
+			", ".join(_ids(args).map(func(i: String) -> String: return _name_of(i)))]
 		"add_monster": return "＋ %d × %s at (%d, %d)%s" % [maxi(1, int(args.get("count", 1))), args.get("monster", ""),
 			int(args.get("col", 0)), int(args.get("row", 0)), ", hidden" if Coerce.to_bool(args.get("hidden"), false) else ""]
 		"remove_creature": return "✕ Remove %s" % who
@@ -213,6 +221,18 @@ func run(tool_name: String, args: Dictionary) -> Dictionary:
 					return _err("%s is not a monster: ask players with ask_roll." % _name_of(id))
 				list.append(c)
 			return _ok({"saves": rules.saves(list, str(args.get("ability", "")).to_upper(), int(args.get("dc", 10)))})
+		"monster_checks":
+			var list := []
+			for id: String in _ids(args):
+				var c := enc.get_creature(id)
+				if c == null or c.is_player:
+					return _err("%s is not a monster: ask players with ask_roll." % _name_of(id))
+				list.append(c)
+			var check := str(args.get("check", ""))
+			var k := check.strip_edges().to_lower().replace(" ", "-")
+			if not (k in RulesDB.load_ruleset().skill_ids() or ABILITIES.has(k)):
+				return _err("Unknown check %s." % check)
+			return _ok({"checks": rules.checks(list, check)})
 		"add_monster":
 			var r := rules.add_monster(str(args.get("monster", "")), Vector2i(int(args.get("col", 0)), int(args.get("row", 0))),
 				maxi(1, int(args.get("count", 1))), Coerce.to_bool(args.get("hidden"), false))

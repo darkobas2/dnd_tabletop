@@ -320,6 +320,13 @@ func _test_rules() -> void:
 	var saves: Array = t.run("monster_saves", {"creature_ids": ["gob"], "ability": "DEX", "dc": 12})["result"]["saves"]
 	check(saves.size() == 1 and saves[0]["bonus_known"], "a monster's save with its stat block bonus")
 	check(not t.run("monster_saves", {"creature_ids": ["mira"], "ability": "DEX", "dc": 12})["ok"], "players save with ask_roll")
+	var st: Array = t.run("monster_checks", {"creature_ids": ["gob"], "check": "Stealth"})["result"]["checks"]
+	check(st.size() == 1 and int(st[0]["bonus"]) == 6 and st[0]["stat_block"], "a goblin's Stealth with its stat block's +6")
+	check(enc.log.get_entries().back()["data"].get("vis") == "dm", "rolled secretly (for the DM only)")
+	var str_c: Array = t.run("monster_checks", {"creature_ids": ["gob"], "check": "STR"})["result"]["checks"]
+	check(int(str_c[0]["bonus"]) == -1, "a plain Strength check: its ability modifier (-1)")
+	check(not t.run("monster_checks", {"creature_ids": ["gob"], "check": "juggling"})["ok"], "an unknown check is refused")
+	check(not t.run("monster_checks", {"creature_ids": ["mira"], "check": "stealth"})["ok"], "players roll with ask_roll")
 
 	var add := t.run("add_monster", {"monster": "Wolf", "col": 10, "row": 5, "count": 2, "hidden": true})
 	check(add["ok"] and add["result"]["added"] == ["Wolf 1", "Wolf 2"], "two wolves come (%s)" % [add["result"].get("added")])
@@ -379,12 +386,12 @@ func _test_rules() -> void:
 	check(t.run("show_read_aloud", {"index": 0})["ok"] and not t.run("show_read_aloud", {"index": 3})["ok"], "a read-aloud text on the phones")
 	for n in ["creature_details"]:
 		check(DmTools.is_read(n), "%s only reads" % n)
-	for n in ["monster_saves", "whisper", "show_read_aloud"]:
+	for n in ["monster_saves", "monster_checks", "whisper", "show_read_aloud"]:
 		check(DmTools.is_safe(n) and not DmTools.is_read(n), "%s needs no approval" % n)
 	for n in ["monster_attack", "save_attack", "add_monster", "remove_creature", "place_effect", "remove_effect", "set_temp_hp"]:
 		check(not DmTools.is_safe(n), "%s waits for the DM" % n)
 	var names := DmTools.declarations().map(func(x: Dictionary) -> String: return x["name"])
-	for n in ["creature_details", "monster_attack", "save_attack", "monster_saves", "add_monster", "remove_creature",
+	for n in ["creature_details", "monster_attack", "save_attack", "monster_saves", "monster_checks", "add_monster", "remove_creature",
 			"place_effect", "remove_effect", "set_temp_hp", "whisper", "show_read_aloud"]:
 		check(n in names and t.describe(n, {}) != "", "%s is declared and described" % n)
 

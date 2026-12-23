@@ -149,6 +149,32 @@ func saves(targets: Array, ability: String, dc: int) -> Array:
 	return out
 
 
+## Skill or ability checks of monsters ([param check]: a skill id like "stealth", or STR...CHA): [{name, total, bonus}]
+## (logged; their stat block's skill bonus, else the ability modifier).
+func checks(targets: Array, check: String) -> Array:
+	var out := []
+	var key := check.strip_edges().to_lower().replace(" ", "-")
+	var db := RulesDB.load_ruleset(ruleset)
+	for t: CreatureState in targets:
+		var m := AttackMath.monster_of(t, ruleset)
+		var skills: Dictionary = m.get("skills", {}) if m.get("skills") is Dictionary else {}
+		var ab: Dictionary = m.get("abilities", {}) if m.get("abilities") is Dictionary else {}
+		var bonus := 0
+		var label := key
+		if key in db.skill_ids():
+			label = db.skill_name(key)
+			bonus = int(skills[key]) if skills.has(key) else MonsterIndex.modifier(Coerce.to_int(ab.get(db.skill_ability(key)), 10))
+		else:
+			var a := key.to_upper().left(3)
+			label = "%s check" % a
+			bonus = MonsterIndex.modifier(Coerce.to_int(ab.get(a), 10))
+		var nat := rng.randi_range(1, 20) if rng != null else randi_range(1, 20)
+		out.append({"name": t.name, "total": nat + bonus, "bonus": bonus, "stat_block": not m.is_empty()})
+		enc.log_event("dice", "%s: %s %d" % [t.name, label, nat + bonus], {"total": nat + bonus, "roller": t.name, "vis": "dm",
+			"source": "ai_dm"})
+	return out
+
+
 ## The save bonus of the stat block a creature is named after (one not linked to it), else null.
 func stat_block_save(c: CreatureState, ability: String) -> Variant:
 	var m := AttackMath.monster_of(c, ruleset)
