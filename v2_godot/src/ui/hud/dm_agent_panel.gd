@@ -9,7 +9,7 @@ signal closed()
 const WIDTH := 400.0
 const SHOWN := 80
 const COLORS := {&"dm": ThemeBuilder.GOLD, &"say": ThemeBuilder.TEXT, &"note": ThemeBuilder.INFO,
-	&"action": ThemeBuilder.TEXT_DIM, &"roll": ThemeBuilder.OK, &"error": ThemeBuilder.DANGER}
+	&"action": ThemeBuilder.TEXT_DIM, &"roll": ThemeBuilder.OK, &"heard": ThemeBuilder.GOLD, &"error": ThemeBuilder.DANGER}
 const MARKS := {"pending": "⏳ ", "done": "✓ ", "rejected": "✕ ", "failed": "⚠ ", "undone": "↶ "}
 
 var agent: DmAgent
@@ -23,6 +23,12 @@ var auto_check: CheckBox
 var approve_all_btn: Button
 var undo_btn: Button
 var stop_btn: Button
+var talk_btn: Button
+var speak_check: CheckBox
+## Push-to-talk pressed: true = start listening, false = stop and send (the HUD records and transcribes).
+var talk_toggled: Callable = func(_on: bool) -> void: pass
+## The 🔊 switch (the HUD speaks the narration while it is on).
+var speak_toggled: Callable = func(_on: bool) -> void: pass
 ## Called with the language the DM picked (the HUD saves it).
 var language_changed: Callable = func(_lang: String) -> void: pass
 
@@ -62,7 +68,14 @@ func _init(p_agent: DmAgent) -> void:
 	auto_check.tooltip_text = "Off: every narration and roll waits for your ✓ too. Changes to the map always wait."
 	auto_check.button_pressed = agent.auto_safe
 	auto_check.toggled.connect(func(on: bool) -> void: agent.auto_safe = on)
-	v.add_child(auto_check)
+	var opts := SheetUI.hbox(v, 6)
+	opts.add_child(auto_check)
+	speak_check = CheckBox.new()
+	speak_check.focus_mode = Control.FOCUS_NONE
+	speak_check.text = "🔊 Speak"
+	speak_check.tooltip_text = "Read the AI DM's narration aloud on this computer's speakers"
+	speak_check.toggled.connect(func(on: bool) -> void: speak_toggled.call(on))
+	opts.add_child(speak_check)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -79,6 +92,8 @@ func _init(p_agent: DmAgent) -> void:
 	tools.add_child(spacer)
 	ProgressPage.button(tools, "🗑 New", "Forget the conversation and start again", agent.clear, &"FlatButton")
 	var row := SheetUI.hbox(v, 4)
+	talk_btn = ProgressPage.button(row, "🎤", "Talk: press, let the table speak, press again to send what was said", func() -> void:
+		talk_toggled.call(talk_btn.text == "🎤"), &"AccentButton")
 	input = LineEdit.new()
 	input.placeholder_text = "What happens? (\"Mira attacks the goblin: 17 to hit\")"
 	input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -114,6 +129,7 @@ func refresh() -> void:
 	stop_btn.disabled = not agent.busy
 	send_btn.disabled = agent.busy or problem != ""
 	input.editable = not agent.busy
+	talk_btn.disabled = (agent.busy and talk_btn.text == "🎤") or problem != ""
 	_scroll_down.call_deferred()
 
 
@@ -124,7 +140,7 @@ func _row(e: Dictionary) -> Control:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.custom_minimum_size = Vector2(WIDTH - 110, 0)
-	var prefix := "🧙 " if kind == &"dm" else "DM: " if kind == &"note" else "🎲 " if kind == &"roll" else str(MARKS.get(str(e.get("status", "")), ""))
+	var prefix := "🧙 " if kind == &"dm" else "🎤 " if kind == &"heard" else "DM: " if kind == &"note" else "🎲 " if kind == &"roll" else str(MARKS.get(str(e.get("status", "")), ""))
 	l.text = prefix + str(e["text"])
 	l.add_theme_color_override("font_color", COLORS.get(kind, ThemeBuilder.TEXT))
 	box.add_child(l)
@@ -148,3 +164,11 @@ func _send() -> void:
 func _scroll_down() -> void:
 	if is_inside_tree():
 		scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+
+
+## The talk button while listening (■ with the seconds) or not (🎤); [param note] goes to the status line.
+func set_listening(on: bool, note: String = "") -> void:
+	talk_btn.text = "■ Send" if on else "🎤"
+	talk_btn.disabled = false if on else (agent.busy or DmBrainGemini.available() != "")
+	if note != "":
+		status_label.text = note

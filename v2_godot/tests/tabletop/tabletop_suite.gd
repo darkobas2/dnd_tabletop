@@ -279,6 +279,13 @@ func _test_dm_agent_panel() -> void:
 				buttons.append(b.text)
 	t.check(buttons == ["✓", "✕"], "a waiting action has ✓ and ✕ (%s)" % [buttons])
 	t.check(ui.panel.status_label.text.contains("API key"), "still: the key")
+	t.check(ui.panel.talk_btn.text == "🎤" and ui.panel.talk_btn.disabled, "🎤 Talk, off without a key")
+	ui.panel.set_listening(true, "Listening…")
+	t.check(ui.panel.talk_btn.text == "■ Send" and not ui.panel.talk_btn.disabled and ui.panel.status_label.text == "Listening…",
+		"listening: ■ Send")
+	ui.panel.set_listening(false)
+	t.check(ui.panel.talk_btn.text == "🎤", "back to 🎤")
+	t.check(not ui.panel.speak_check.button_pressed and ui.panel.speak_check.focus_mode == Control.FOCUS_NONE, "🔊 Speak starts off")
 	ui.agent.pending.clear()
 	ui.agent.entries.clear()
 	ui.set_open(false)

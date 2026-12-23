@@ -6,11 +6,17 @@ extends RefCounted
 
 const SETTING_LANGUAGE := "dm_agent_language"
 const SETTING_MODEL := "dm_agent_model"
+const SETTING_SPEAK := "dm_agent_speak"
+const SETTING_VOICE := "dm_agent_voice"
 
 var hud: TabletopHUD
 var agent: DmAgent
 var panel: DmAgentPanel
 var button: Button
+var audio: DmAudio
+var voice: DmVoice
+var _to_speak: PackedStringArray = []
+var _speaking := false
 
 
 func _init(p_hud: TabletopHUD) -> void:
@@ -27,6 +33,20 @@ func _init(p_hud: TabletopHUD) -> void:
 	panel.set_language(str(Session.get_setting(SETTING_LANGUAGE, "en")))
 	panel.language_changed = func(lang: String) -> void: Session.set_setting(SETTING_LANGUAGE, lang)
 	panel.closed.connect(func() -> void: button.set_pressed_no_signal(false))
+	audio = DmAudio.new()
+	agent.add_child(audio)
+	voice = DmVoice.new()
+	voice.model = brain.model
+	voice.voice = str(Session.get_setting(SETTING_VOICE, DmVoice.DEFAULT_VOICE))
+	agent.add_child(voice)
+	panel.speak_check.set_pressed_no_signal(bool(Session.get_setting(SETTING_SPEAK, false)))
+	panel.speak_toggled = func(on: bool) -> void:
+		Session.set_setting(SETTING_SPEAK, on)
+		if not on:
+			_to_speak.clear()
+			audio.stop_speaking()
+	panel.talk_toggled = _on_talk
+	agent.said.connect(_on_said)
 	hud.root.add_child(panel)
 	button = hud.top_bar.add_button(&"dm_agent", "🤖 AI DM",
 		"The AI co-DM: it narrates, runs the monsters and proposes changes to the map for your ✓", toggle, true, 4)
@@ -41,6 +61,52 @@ func detach() -> void:
 	if Session.encounter_started.is_connected(_on_encounter_started):
 		Session.encounter_started.disconnect(_on_encounter_started)
 	agent.stop()
+	if audio.is_recording():
+		audio.stop_recording()
+	audio.stop_speaking()
+
+
+## 🎤: start listening, or stop and send what the table said.
+func _on_talk(start: bool) -> void:
+	if start:
+		_to_speak.clear()
+		audio.stop_speaking()
+		var why := audio.start_recording()
+		panel.set_listening(why == "", why if why != "" else "Listening… press ■ Send when done.")
+		return
+	var wav := audio.stop_recording()
+	panel.set_listening(false, "Writing down what was said…")
+	if wav.size() <= 44 + DmAudio.RATE / 5:
+		panel.set_listening(false, "Nothing was recorded.")
+		return
+	var r := await voice.transcribe(wav, agent.language)
+	if not r["ok"]:
+		panel.set_listening(false, str(r["error"]))
+		return
+	if str(r["text"]) == "":
+		panel.set_listening(false, "Nobody spoke.")
+		return
+	panel.refresh()
+	agent.send_heard(str(r["text"]))
+
+
+## Narration goes to the speakers one line after another while 🔊 is on.
+func _on_said(text: String) -> void:
+	if not panel.speak_check.button_pressed:
+		return
+	_to_speak.append(text)
+	if _speaking:
+		return
+	_speaking = true
+	while not _to_speak.is_empty():
+		var line := _to_speak[0]
+		_to_speak.remove_at(0)
+		var r := await voice.speak(line)
+		if not r["ok"]:
+			panel.status_label.text = "🔊 " + str(r["error"])
+			break
+		audio.play_pcm(r["pcm"], int(r["rate"]))
+	_speaking = false
 
 
 func toggle() -> void:
@@ -79,6 +145,19 @@ static func make_tools(enc: EncounterState) -> DmTools:
 			return ""
 		var ids := PlayerView.hub.desk.request_roll(PackedStringArray([seat]), spec)
 		return ids[0] if not ids.is_empty() else ""
+	t.whisper_phone = func(c: CreatureState, text: String) -> bool:
+		var seat := _seat_of(c)
+		return seat != "" and PlayerView.hub.desk.whisper_to(seat, text)
+	t.show_text = func(index: int) -> bool:
+		var ctx := StoryPanel.context_for(Session.map_path, "")
+		var enc_dir := str(ctx.get("enc_dir", ""))
+		if enc_dir == "" or not HandoutShow.server_running():
+			return false
+		var e := CampaignStore.load_encounter(enc_dir)
+		var texts: Array = (e["data"] as Dictionary).get("read_aloud", []) if e["ok"] else []
+		if index < 0 or index >= texts.size() or not texts[index] is Dictionary:
+			return false
+		return not HandoutShow.show(str(ctx["dir"]), HandoutShow.read_aloud(str(ctx["enc_id"]), index, texts[index])).is_empty()
 	return t
 
 

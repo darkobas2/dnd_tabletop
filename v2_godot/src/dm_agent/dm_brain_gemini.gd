@@ -54,7 +54,10 @@ static func parse(data: Dictionary) -> Dictionary:
 			texts.append(str(p["text"]))
 		if p.get("functionCall") is Dictionary:
 			var fc: Dictionary = p["functionCall"]
-			calls.append({"name": str(fc.get("name", "")), "args": fc.get("args", {}) if fc.get("args") is Dictionary else {}})
+			var call := {"name": str(fc.get("name", "")), "args": fc.get("args", {}) if fc.get("args") is Dictionary else {}}
+			if str(fc.get("id", "")) != "":
+				call["id"] = str(fc["id"])
+			calls.append(call)
 	if parts.is_empty():
 		return {"ok": false, "error": "Gemini stopped without an answer (%s)." % cands[0].get("finishReason", "?")}
 	content["role"] = "model"

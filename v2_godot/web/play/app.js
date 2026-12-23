@@ -721,6 +721,36 @@
     return n + (s[(v - 20) % 10] || s[v] || s[0]);
   }
 
+  // Advantage or Disadvantage the rules give a d20 roll: {mode: "adv" | "dis" | "", why: ["Poisoned", ...]} from the
+  // character's conditions and, for an attack, the target's ({target, dist, long}). Both cancel out.
+  var ATTACKER_DIS = ["Blinded", "Frightened", "Poisoned", "Prone", "Restrained"];
+  var TARGET_ADV = ["Blinded", "Paralyzed", "Petrified", "Restrained", "Stunned", "Unconscious"];
+  function advHint(kind, key, opts) {
+    opts = opts || {};
+    var mine = ((character() || {}).conditions || []), adv = [], dis = [];
+    var has = function (list, n) { return list.indexOf(n) >= 0; };
+    if (kind === "attack") {
+      mine.forEach(function (n) { if (has(ATTACKER_DIS, n)) dis.push("you are " + n); });
+      if (has(mine, "Invisible")) adv.push("you are Invisible");
+      var t = opts.target, tc = (t && t.conditions) || [];
+      tc.forEach(function (n) { if (has(TARGET_ADV, n)) adv.push(t.name + " is " + n); });
+      if (has(tc, "Invisible")) dis.push(t.name + " is Invisible");
+      if (has(tc, "Prone")) (opts.dist <= 5 ? adv : dis).push(t.name + " is Prone" + (opts.dist <= 5 ? "" : " and you are not next to it"));
+      if (opts.long) dis.push("long range");
+    } else if (kind === "skill" || kind === "ability" || kind === "initiative") {
+      ["Poisoned", "Frightened"].forEach(function (n) { if (has(mine, n)) dis.push("you are " + n); });
+      if (kind === "initiative" && has(mine, "Invisible")) adv.push("you are Invisible");
+    } else if (kind === "save" && key === "DEX" && has(mine, "Restrained")) {
+      dis.push("you are Restrained");
+    }
+    var mode = adv.length && !dis.length ? "adv" : (dis.length && !adv.length ? "dis" : "");
+    return { mode: mode, why: adv.concat(dis) };
+  }
+  function advNote(h) {
+    if (!h.why.length) return "";
+    return (h.mode === "adv" ? "▲ Advantage: " : h.mode === "dis" ? "▼ Disadvantage: " : "Advantage and Disadvantage cancel out: ") + h.why.join(", ") + ".";
+  }
+
   // The roll sheet: Advantage, who sees it, the table's roll or a real d20. [opts]: rid (the DM's request: its
   // visibility, no real dice when blind), death (a death save: no Advantage), note.
   function openRoll(title, check, mod, opts) {
@@ -728,10 +758,12 @@
     var blind = opts.vis === "blind";
     var panel = openSheet(title + (check.kind === "death" ? "" : " " + signed(mod)), "roll");
     if (opts.note) add(panel, el("p", "muted", opts.note));
-    var adv = "";
+    var hint = check.kind === "death" ? { mode: "", why: [] } : advHint(check.kind, check.key);
+    var adv = hint.mode;
     if (check.kind !== "death") {
-      var segA = segment(panel, [["adv", "Advantage"], ["", "Normal"], ["dis", "Disadvantage"]], "", function (v) { adv = v; });
+      var segA = segment(panel, [["adv", "Advantage"], ["", "Normal"], ["dis", "Disadvantage"]], adv, function (v) { adv = v; });
       segA.style.marginBottom = "8px";
+      if (hint.why.length) add(panel, el("p", "muted advnote", advNote(hint)));
     }
     if (opts.rid) add(panel, el("p", "muted", { public: "Everyone sees the result.", dm: "Only the DM sees the result.",
       blind: "A blind roll: the table rolls it and only the DM sees the result." }[opts.vis] || ""));
@@ -1142,7 +1174,7 @@
     version: meta ? meta.getAttribute("content") : "", overlay: overlay, hideOverlay: hideOverlay,
     S: S, TV: TV, on: on, emit: emit, act: act, toast: toast, vibrate: vibrate, el: el, add: add, clear: clear, signed: signed,
     button: button, card: card, segment: segment, syncSegment: syncSegment, openSheet: openSheet, closeSheet: closeSheet,
-    sheetKind: sheetKind, openRoll: openRoll, condInfo: condInfo, character: character, sheet: sheet, policy: policy,
+    sheetKind: sheetKind, openRoll: openRoll, advHint: advHint, advNote: advNote, condInfo: condInfo, character: character, sheet: sheet, policy: policy,
     abilityName: abilityName, ordinal: ordinal, board: board, renderMapUi: renderMapUi, renderHeader: renderHeader,
     showTab: showTab, mySeat: mySeat, stripRoom: stripRoom, renderSheet: null, $: $
   };

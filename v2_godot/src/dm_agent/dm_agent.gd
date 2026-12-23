@@ -26,7 +26,7 @@ var auto_safe := true
 ## Returns DmPrompt.build()'s campaign dictionary ({} = no campaign).
 var campaign_provider: Callable = func() -> Dictionary: return {}
 
-## [{kind: &"dm" | &"say" | &"note" | &"action" | &"roll" | &"error", text, status?: pending | done | rejected | failed | undone}]
+## [{kind: &"dm" | &"say" | &"note" | &"action" | &"roll" | &"heard" | &"error", text, status?: pending | done | rejected | failed | undone}]
 var entries: Array[Dictionary] = []
 ## The brain's actions waiting for the DM: [{key, name, args, entry}]
 var pending: Array[Dictionary] = []
@@ -47,6 +47,16 @@ func send(text: String) -> void:
 		return
 	_add(&"dm", text)
 	history.append({"role": "user", "parts": [{"text": text}]})
+	await _think()
+
+
+## What was said at the table (transcribed speech of the DM and the players).
+func send_heard(text: String) -> void:
+	text = text.strip_edges()
+	if text == "" or busy:
+		return
+	_add(&"heard", text)
+	history.append({"role": "user", "parts": [{"text": "(Said at the table) " + text}]})
 	await _think()
 
 
@@ -129,6 +139,7 @@ func _think() -> void:
 	busy = true
 	_stop = false
 	changed.emit()
+	var start := history.size()
 	for _step in MAX_STEPS:
 		_trim_history()
 		var system := DmPrompt.build(language, campaign_provider.call(), tools.snapshot() if tools.enc != null else {})
@@ -137,20 +148,25 @@ func _think() -> void:
 			break
 		if not r.get("ok", false):
 			_add(&"error", str(r.get("error", "The brain did not answer.")))
+			# A refused request must not stay in the conversation: the next message starts from before this turn.
+			history.resize(start)
 			break
 		history.append(r["content"])
 		_show_text(str(r.get("text", "")))
 		var calls: Array = r.get("calls", [])
 		if calls.is_empty():
 			break
+		# Gemini wants an answer to every call of the turn, also to the ones a stop cut off.
 		var responses := []
 		for call: Dictionary in calls:
-			responses.append({"functionResponse": {"name": call["name"], "response": await _act(call)}})
-			if _stop:
-				break
+			var answer: Dictionary = {"cancelled": true, "by": "the DM"} if _stop else await _act(call)
+			var fr := {"name": call["name"], "response": answer}
+			if call.has("id"):
+				fr["id"] = call["id"]
+			responses.append({"functionResponse": fr})
+		history.append({"role": "user", "parts": responses})
 		if _stop:
 			break
-		history.append({"role": "user", "parts": responses})
 	busy = false
 	changed.emit()
 	if not _stop and not _rolls_waiting.is_empty():

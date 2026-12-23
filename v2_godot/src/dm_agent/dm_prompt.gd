@@ -50,9 +50,10 @@ static func campaign_section(campaign: Dictionary) -> String:
 		return "\n".join(lines)
 	lines.append("Current encounter: " + Coerce.to_str(e.get("title"), "?"))
 	var texts: Array = e.get("read_aloud", []) if e.get("read_aloud") is Array else []
-	for t: Variant in texts:
+	for i in texts.size():
+		var t: Variant = texts[i]
 		if t is Dictionary and str(t.get("text", "")).strip_edges() != "":
-			lines.append("\n## Read-aloud: %s\n%s" % [Coerce.to_str(t.get("title"), ""), str(t["text"]).strip_edges()])
+			lines.append("\n## Read-aloud %d: %s\n%s" % [i, Coerce.to_str(t.get("title"), ""), str(t["text"]).strip_edges()])
 	var notes: Variant = e.get("notes")
 	if notes is Dictionary:
 		for k: String in notes:

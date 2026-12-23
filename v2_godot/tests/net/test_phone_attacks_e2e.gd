@@ -147,6 +147,37 @@ func _test_attack() -> void:
 	var hit: bool = str(await _text("#toasts")).contains("damage")
 	check(goblin.hp == hp and (PV.requests.waiting().size() == (1 if hit else 0)), "the damage waits for the DM (hit: %s)" % hit)
 	await _shot("phone_attack_result_390x844")
+	await _test_advantage()
+
+
+## Advantage or Disadvantage is preselected from the conditions, with the reason; the player may still change it.
+func _test_advantage() -> void:
+	section("Advantage and Disadvantage preselected")
+	S.encounter.set_condition(goblin.id, "Prone", true)
+	await b.eval("App.closeSheet && App.closeSheet()")
+	check(await _click("#turnbar button", "Attack"), "⚔ Attack again")
+	var xy := await _token_xy(goblin.id)
+	await b.command("drag", {"from": xy, "to": xy, "steps": 1, "touch": true})
+	check(await b.wait("document.getElementById('rollsheet').dataset.kind === 'attack'", 3.0), "the attack sheet")
+	check(await b.wait("(function(){var o=document.querySelector('#rollsheet .seg button.on');return !!o && o.dataset.v==='adv';})()", 3.0),
+		"the goblin is Prone next to Brak: ▲ Advantage preselected")
+	check((await _text("#rollsheet")).contains("is Prone"), "and the sheet says why")
+	S.encounter.set_condition(goblin.id, "Prone", false)
+	await b.eval("App.closeSheet && App.closeSheet()")
+	S.encounter.set_condition(pc.id, "Poisoned", true)
+	check(await b.wait("(App.character()||{}).conditions && App.character().conditions.indexOf('Poisoned')>=0", 5.0), "Brak is Poisoned on the phone")
+	await b.eval("App.openRoll('Athletics', {kind: 'skill', key: 'athletics'}, 5, {})")
+	check(await b.wait("(function(){var o=document.querySelector('#rollsheet .seg button.on');return !!o && o.dataset.v==='dis';})()", 3.0),
+		"a Poisoned check: ▼ Disadvantage preselected")
+	check((await _text("#rollsheet")).contains("you are Poisoned"), "with the reason")
+	await _shot("phone_check_poisoned_390x844")
+	check(await _click("#rollsheet .seg button", "Normal")
+		and await b.eval("document.querySelector('#rollsheet .seg button.on').dataset.v") == "", "the player can still pick Normal")
+	await b.eval("App.closeSheet && App.closeSheet()")
+	await b.eval("App.openRoll('Dexterity save', {kind: 'save', key: 'DEX'}, 2, {})")
+	check(await b.eval("document.querySelector('#rollsheet .seg button.on').dataset.v") == "", "a Poisoned DEX save: no Disadvantage")
+	await b.eval("App.closeSheet && App.closeSheet()")
+	S.encounter.set_condition(pc.id, "Poisoned", false)
 
 
 func _test_console() -> void:

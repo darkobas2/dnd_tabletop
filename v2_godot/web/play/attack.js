@@ -8,7 +8,8 @@
   if (!A) return;
   var S = A.S, el = A.el, add = A.add, clear = A.clear, button = A.button, card = A.card;
   var FEET = 5;
-  var pick = { key: "", target: "", adv: "" };
+  // adv is preselected from the situation until the player picks it (touched).
+  var pick = { key: "", target: "", adv: "", touched: false };
   var targeting = false;
 
   function attacks() { return A.sheet().attacks || []; }
@@ -65,6 +66,7 @@
     if (!canAttack()) return;
     var list = attacks();
     if (typeof key === "string" && key) pick.key = key;
+    pick.touched = false;
     if (!list.some(function (o) { return o.key === pick.key; })) pick.key = list[0].key;
     if (myCreature() && A.board) startTarget();
     else render();
@@ -117,6 +119,7 @@
     var me = myCreature();
     if (!c || !me || c.id === me.id) return;
     pick.target = c.id;
+    pick.touched = false;
     var d = distance(me, c);
     var cur = attacks().filter(function (o) { return o.key === pick.key; })[0];
     var best = bestReaching(d);
@@ -210,6 +213,7 @@
       var out = why !== "" && why.indexOf("long") !== 0;
       var b = add(c2, button("rowbtn spellrow" + (out ? " dim" : "") + (c.id === pick.target ? " on" : ""), null, function () {
         pick.target = c.id;
+        pick.touched = false;
         render();
       }));
       add(b, el("span", "lbl", (c.id === pick.target ? "● " : "") + c.name + (friendly(c) ? " (ally)" : "")));
@@ -217,8 +221,13 @@
     });
     if (o.kind !== "save") {
       var c3 = card(panel, "Roll");
-      A.segment(c3, [["", "Normal"], ["adv", "▲ Advantage"], ["dis", "▼ Disadvantage"]], pick.adv, function (v) { pick.adv = v; });
-      add(c3, el("p", "muted", "The table adds what your conditions and the range give (Prone, Poisoned, long range…)."));
+      var tgt = others.filter(function (c) { return c.id === pick.target; })[0];
+      var dt = me && tgt ? distance(me, tgt) : 0;
+      var hint = A.advHint("attack", "", { target: tgt, dist: dt, long: !!(me && tgt) && reachOf(o, dt).indexOf("long") === 0 });
+      if (!pick.touched) pick.adv = hint.mode;
+      A.segment(c3, [["", "Normal"], ["adv", "▲ Advantage"], ["dis", "▼ Disadvantage"]], pick.adv, function (v) { pick.adv = v; pick.touched = true; });
+      add(c3, el("p", "muted", hint.why.length ? A.advNote(hint) + " The table checks it again when it rolls."
+        : "The table adds what your conditions and the range give (Prone, Poisoned, long range…)."));
     }
     var go = add(panel, button("primary", "⚔ Attack!", function () { send({}); }));
     go.style.width = "100%";
