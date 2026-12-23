@@ -20,7 +20,7 @@ func _init(p_hud: TabletopHUD) -> void:
 	brain.model = str(Session.get_setting(SETTING_MODEL, DmBrainGemini.DEFAULT_MODEL))
 	agent.add_child(brain)
 	agent.brain = brain
-	agent.tools = DmTools.new(Session.encounter)
+	agent.tools = make_tools(Session.encounter)
 	agent.campaign_provider = campaign
 	panel = DmAgentPanel.new(agent)
 	panel.visible = false
@@ -64,6 +64,32 @@ func layout() -> void:
 	panel.size = Vector2(DmAgentPanel.WIDTH, maxf(320.0, h - top - HudStory.BOTTOM_ROOM))
 
 
+## Tools on [param enc] that know the characters' passive Perception and ask their phones for rolls.
+static func make_tools(enc: EncounterState) -> DmTools:
+	var t := DmTools.new(enc)
+	t.player_info = func(c: CreatureState) -> Dictionary:
+		var out := {"phone": _seat_of(c) != ""}
+		var rec := Session.characters.record(Session.characters.character_of(c.id))
+		if not rec.is_empty():
+			out["passive_perception"] = CharacterModel.new(rec).passive_perception()
+		return out
+	t.ask_phone = func(c: CreatureState, spec: Dictionary) -> String:
+		var seat := _seat_of(c)
+		if seat == "":
+			return ""
+		var ids := PlayerView.hub.desk.request_roll(PackedStringArray([seat]), spec)
+		return ids[0] if not ids.is_empty() else ""
+	return t
+
+
+## The phone seat playing [param c] while the player view runs ("" = none).
+static func _seat_of(c: CreatureState) -> String:
+	if not PlayerView.is_running() or PlayerView.hub == null:
+		return ""
+	var cid := Session.characters.character_of(c.id)
+	return str(PlayerView.seats.seat_for_character(cid).get("id", "")) if cid != "" else ""
+
+
 ## The open map's campaign encounter for the prompt ({} outside a campaign).
 static func campaign() -> Dictionary:
 	var ctx := StoryPanel.context_for(Session.map_path, "")
@@ -81,4 +107,4 @@ static func campaign() -> Dictionary:
 
 func _on_encounter_started(enc: EncounterState) -> void:
 	agent.stop()
-	agent.tools = DmTools.new(enc)
+	agent.tools = make_tools(enc)

@@ -9,7 +9,7 @@ signal closed()
 const WIDTH := 400.0
 const SHOWN := 80
 const COLORS := {&"dm": ThemeBuilder.GOLD, &"say": ThemeBuilder.TEXT, &"note": ThemeBuilder.INFO,
-	&"action": ThemeBuilder.TEXT_DIM, &"error": ThemeBuilder.DANGER}
+	&"action": ThemeBuilder.TEXT_DIM, &"roll": ThemeBuilder.OK, &"error": ThemeBuilder.DANGER}
 const MARKS := {"pending": "⏳ ", "done": "✓ ", "rejected": "✕ ", "failed": "⚠ ", "undone": "↶ "}
 
 var agent: DmAgent
@@ -124,7 +124,7 @@ func _row(e: Dictionary) -> Control:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.custom_minimum_size = Vector2(WIDTH - 110, 0)
-	var prefix := "🧙 " if kind == &"dm" else "DM: " if kind == &"note" else str(MARKS.get(str(e.get("status", "")), ""))
+	var prefix := "🧙 " if kind == &"dm" else "DM: " if kind == &"note" else "🎲 " if kind == &"roll" else str(MARKS.get(str(e.get("status", "")), ""))
 	l.text = prefix + str(e["text"])
 	l.add_theme_color_override("font_color", COLORS.get(kind, ThemeBuilder.TEXT))
 	box.add_child(l)

@@ -147,6 +147,7 @@ func load_from_config(cfg: Dictionary) -> void:
 		for item: Variant in raw_c:
 			if typeof(item) == TYPE_DICTIONARY:
 				var c := CreatureState.from_dict(item)
+				c.token_path = ConfigManager.local_token_path(c.token_path)
 				if str((item as Dictionary).get("id", "")) == "" or _by_id.has(c.id):
 					c.id = CreatureState.generate_uuid()
 					renamed.append(c)

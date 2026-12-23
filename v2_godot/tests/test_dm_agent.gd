@@ -45,6 +45,7 @@ func _run() -> void:
 	_test_parse()
 	await _test_no_key()
 	await _test_agent()
+	await _test_rolls()
 	finish()
 
 
@@ -210,6 +211,52 @@ func _test_agent() -> void:
 	agent.stop()
 	await _until(func() -> bool: return not agent.busy)
 	check(brain.cancelled and agent.pending.is_empty() and not spoken.has("Tišina."), "stop drops what waits")
+	agent.queue_free()
+
+
+func _test_rolls() -> void:
+	section("asking the players to roll")
+	var enc := _encounter()
+	var teo := CreatureState.create("Teo", 12)
+	teo.id = "teo"
+	teo.is_player = true
+	enc.add_creature(teo)
+	var t := DmTools.new(enc)
+	var asked := []
+	t.ask_phone = func(c: CreatureState, spec: Dictionary) -> String:
+		asked.append([c.id, spec])
+		return "r-1" if c.id == "mira" else ""
+	t.player_info = func(c: CreatureState) -> Dictionary: return {"passive_perception": 14 if c.id == "mira" else 11}
+	var mira_row: Array = t.snapshot()["creatures"].filter(func(d: Dictionary) -> bool: return d["id"] == "mira")
+	check(mira_row[0]["passive_perception"] == 14, "the table shows the players' passive Perception")
+	check(DmTools.is_safe("ask_roll"), "asking for a roll needs no approval")
+	check_eq(t.describe("ask_roll", {"creature_ids": ["mira", "teo"], "kind": "skill", "key": "perception", "dc": 13}),
+		"🎲 Ask Mira, Teo: Perception (DC 13)", "its line")
+	var r := t.run("ask_roll", {"creature_ids": ["mira", "teo"], "kind": "skill", "key": "Perception", "dc": 13})
+	check(r["ok"] and r["result"]["asked_on_phones"] == ["Mira"] and r["result"]["ask_at_the_table"] == ["Teo"],
+		"Mira is asked on her phone, Teo at the table")
+	check(asked[0][1] == {"kind": "skill", "key": "perception", "dc": 13, "vis": "public", "show_dc": false}, "the request for the phone")
+	check(t.run("ask_roll", {"creature_ids": ["mira"], "kind": "save", "key": "wisdom", "secret": true})["ok"]
+		and asked.back()[1]["key"] == "WIS" and asked.back()[1]["vis"] == "dm", "a secret Wisdom save")
+	check(not t.run("ask_roll", {"creature_ids": ["gob"], "kind": "skill", "key": "stealth"})["ok"], "monsters roll with roll_dice")
+	check(not t.run("ask_roll", {"creature_ids": ["mira"], "kind": "skill", "key": "juggling"})["ok"], "an unknown skill is refused")
+
+	var brain := FakeBrain.new()
+	var agent := DmAgent.new()
+	root.add_child(agent)
+	agent.brain = brain
+	agent.tools = t
+	t.awaiting.clear()
+	brain.steps = [{"calls": [{"name": "ask_roll", "args": {"creature_ids": ["mira"], "kind": "skill", "key": "perception", "dc": 13}}]},
+		{"text": "Čakam."}, {"text": "Mira opazi sled."}]
+	agent.send("Iščejo po sobi.")
+	await _until(func() -> bool: return not agent.busy and brain.steps.size() == 1)
+	check(t.awaiting.has("r-1"), "the request waits for the phone")
+	enc.log_event("dice", "Mira: Perception 15 vs DC 13: success", {"rid": "r-1", "total": 15})
+	await _until(func() -> bool: return brain.steps.is_empty() and not agent.busy)
+	var last: Array = brain.seen.back()
+	check(str(last.back()["parts"][0]["text"]).contains("Mira: Perception 15 vs DC 13: success"), "the phone's result goes to the brain by itself")
+	check(agent.entries.any(func(e: Dictionary) -> bool: return e["kind"] == &"roll"), "and shows in the panel")
 	agent.queue_free()
 
 

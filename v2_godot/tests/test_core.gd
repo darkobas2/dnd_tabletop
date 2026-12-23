@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_combat_log()
 	_test_encounter_state()
 	_test_merge_roster()
+	_test_tokens_from_another_computer()
 	finish()
 
 
@@ -1093,3 +1094,22 @@ func _test_merge_roster() -> void:
 	var goblins := EncounterState.merge_roster(saved, one_row, [] as Array[Dictionary], false)
 	check(goblins.size() == 3 and goblins[0] == ga and goblins[1] == gb and goblins[2] == gc and ga.token_scale == 1.5,
 		"complete roster keeps the saved token_scale when the row has no size")
+
+
+func _test_tokens_from_another_computer() -> void:
+	section("tokens saved on another computer")
+	reset_sandbox()
+	var base := sandbox_abs("base")
+	ConfigManager.base_dir_override = base
+	DirAccess.make_dir_recursive_absolute(base.path_join("player_sprites"))
+	write_text(base.path_join("player_sprites/Gnome_Bard.png"), "png")
+	var here := base.path_join("player_sprites/Gnome_Bard.png")
+	var enc := EncounterState.new()
+	enc.load_from_config({"creatures": [
+		{"id": "a", "name": "Rue", "token_path": "/elsewhere/Pictures/DND/player_sprites/Gnome_Bard.png"},
+		{"id": "b", "name": "Nobody", "token_path": "/elsewhere/Pictures/DND/player_sprites/Missing.png"},
+		{"id": "c", "name": "Here", "token_path": here}]})
+	check_eq(enc.get_creature("a").token_path, here, "a missing path finds the file of that name in player_sprites")
+	check_eq(enc.get_creature("b").token_path, "/elsewhere/Pictures/DND/player_sprites/Missing.png", "no such file anywhere: unchanged")
+	check_eq(enc.get_creature("c").token_path, here, "a path that exists stays")
+	ConfigManager.base_dir_override = ""

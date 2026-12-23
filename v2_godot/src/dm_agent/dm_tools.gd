@@ -8,14 +8,28 @@ extends RefCounted
 ## Run at once: they only read.
 const READ := ["look_at_table", "read_log"]
 ## Run at once when the DM lets safe actions go ahead: they change nothing on the map.
-const SAFE := ["narrate", "roll_dice"]
+const SAFE := ["narrate", "roll_dice", "ask_roll"]
 const LOG_MAX := 40
+const ABILITIES := {"str": "STR", "strength": "STR", "dex": "DEX", "dexterity": "DEX", "con": "CON", "constitution": "CON",
+	"int": "INT", "intelligence": "INT", "wis": "WIS", "wisdom": "WIS", "cha": "CHA", "charisma": "CHA"}
+
+## The players' rolls asked for have all come in: one line each ("Mira: Perception 14 vs DC 13, success").
+signal rolls_in(lines: PackedStringArray)
 
 var enc: EncounterState
+## creature -> extra fields for a player character in the snapshot (passive_perception, phone) — the HUD knows them.
+var player_info: Callable = func(_c: CreatureState) -> Dictionary: return {}
+## (creature, {kind, key, dc, vis, show_dc, note}) -> the request id on its player's phone, "" = no phone.
+var ask_phone: Callable = func(_c: CreatureState, _spec: Dictionary) -> String: return ""
+## Rolls asked for on the phones and not in yet: rid -> name.
+var awaiting: Dictionary = {}
+var _answers := PackedStringArray()
 
 
 func _init(p_enc: EncounterState = null) -> void:
 	enc = p_enc
+	if enc != null:
+		enc.log.entry_added.connect(_on_log)
 
 
 static func is_read(tool_name: String) -> bool:
@@ -38,6 +52,15 @@ static func declarations() -> Array:
 			{"text": _p("STRING", "What you say, in the table's language")}, ["text"]),
 		_decl("roll_dice", "Roll dice for the DM (monsters' attacks, damage, hidden checks). Dice notation like 1d20+5, 2d6+3.",
 			{"expression": _p("STRING", "Dice notation"), "reason": _p("STRING", "What the roll is for")}, ["expression"]),
+		_decl("ask_roll", "Ask players to roll a check or saving throw. Those with a phone roll there and the results come "
+			+ "back to you by themselves in a later message; for the others it says to ask at the table (their player "
+			+ "rolls real dice and the DM tells you the result). Ask everyone who takes part at once.",
+			{"creature_ids": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "The players' creature ids"},
+				"kind": {"type": "STRING", "enum": ["skill", "ability", "save"], "description": "Skill check, plain ability check or saving throw"},
+				"key": _p("STRING", "The skill (perception, stealth, sleight-of-hand, ...) or the ability (STR, DEX, CON, INT, WIS, CHA)"),
+				"dc": _p("INTEGER", "The DC (0 = none)"),
+				"secret": _p("BOOLEAN", "Only the DM sees the result (a hidden check)")},
+			["creature_ids", "kind", "key"]),
 		_decl("move_creature", "Move a creature (its top-left cell) to a cell. Use for NPCs and monsters, not the players' characters.",
 			{"creature_id": id_p, "col": _p("INTEGER", "Column, from 0"), "row": _p("INTEGER", "Row, from 0")},
 			["creature_id", "col", "row"]),
@@ -67,6 +90,10 @@ func describe(tool_name: String, args: Dictionary) -> String:
 	match tool_name:
 		"narrate": return "🗣 " + str(args.get("text", ""))
 		"roll_dice": return "🎲 Roll %s%s" % [args.get("expression", ""), _reason(args)]
+		"ask_roll":
+			var names := (_ids(args) as Array).map(func(i: String) -> String: return _name_of(i))
+			var dc := int(args.get("dc", 0))
+			return "🎲 Ask %s: %s%s" % [", ".join(names), _check_label(args), " (DC %d)" % dc if dc > 0 else ""]
 		"move_creature": return "➜ Move %s to (%d, %d)" % [who, int(args.get("col", 0)), int(args.get("row", 0))]
 		"damage": return "⚔ %d damage to %s%s" % [int(args.get("amount", 0)), who, " (critical)" if Coerce.to_bool(args.get("critical"), false) else ""]
 		"heal": return "✚ Heal %s by %d" % [who, int(args.get("amount", 0))]
@@ -97,6 +124,7 @@ func run(tool_name: String, args: Dictionary) -> Dictionary:
 			if r.error != "":
 				return _err(r.error)
 			return _ok({"total": r.total, "details": r.details, "critical": r.is_crit, "fumble": r.is_fumble})
+		"ask_roll": return _ask_roll(args)
 		"move_creature": return _creature_change(args, func(c: CreatureState) -> String:
 			var cell := Vector2i(int(args.get("col", -1)), int(args.get("row", -1)))
 			return "" if enc.move_creature(c.id, cell) else "Cannot move %s to (%d, %d): off the map or already there." % [c.name, cell.x, cell.y])
@@ -161,6 +189,8 @@ func snapshot() -> Dictionary:
 			d["under_cover"] = true
 		if not c.is_player and c.notes.strip_edges() != "":
 			d["dm_notes"] = c.notes.strip_edges()
+		if c.is_player:
+			d.merge(player_info.call(c))
 		list.append(d)
 	var out := {"map_cells": [enc.dims.x, enc.dims.y], "feet_per_cell": GridGeometry.FEET_PER_CELL, "creatures": list,
 		"covered_cells": enc.hidden.size()}
@@ -178,6 +208,71 @@ func recent_log(count: int) -> Array:
 	for e in all.slice(maxi(0, all.size() - count)):
 		out.append("%s: %s" % [e.get("type", ""), e.get("text", "")])
 	return out
+
+
+func _ask_roll(args: Dictionary) -> Dictionary:
+	var kind := str(args.get("kind", "")).to_lower()
+	var key := _check_key(kind, str(args.get("key", "")))
+	if key == "":
+		return _err("Unknown %s %s." % [kind, args.get("key", "")])
+	var spec := {"kind": kind, "key": key, "dc": maxi(0, int(args.get("dc", 0))),
+		"vis": "dm" if Coerce.to_bool(args.get("secret"), false) else "public", "show_dc": false}
+	var asked := []
+	var at_table := []
+	for id: String in _ids(args):
+		var c := enc.get_creature(id)
+		if c == null or not c.is_player:
+			return _err("%s is not a player's character: roll for monsters with roll_dice." % _name_of(id))
+		var rid: String = ask_phone.call(c, spec)
+		if rid != "":
+			awaiting[rid] = c.name
+			asked.append(c.name)
+		else:
+			at_table.append(c.name)
+	if asked.is_empty() and at_table.is_empty():
+		return _err("Nobody to ask.")
+	return _ok({"asked_on_phones": asked, "ask_at_the_table": at_table,
+		"note": "Wait: the results come in a later message."})
+
+
+func _on_log(e: Dictionary) -> void:
+	var data: Dictionary = e.get("data", {}) if e.get("data") is Dictionary else {}
+	var rid := str(data.get("rid", ""))
+	if rid == "" or not awaiting.has(rid):
+		return
+	awaiting.erase(rid)
+	_answers.append(str(e.get("text", "")))
+	if awaiting.is_empty():
+		var lines := _answers
+		_answers = PackedStringArray()
+		rolls_in.emit(lines)
+
+
+static func _ids(args: Dictionary) -> Array:
+	var v: Variant = args.get("creature_ids", [])
+	var out := []
+	for x: Variant in (v if v is Array else [v]):
+		out.append(str(x))
+	return out
+
+
+static func _check_key(kind: String, key: String) -> String:
+	var k := key.strip_edges().to_lower().replace(" ", "-").replace("_", "-")
+	if kind == "skill":
+		return k if k in RulesDB.load_ruleset().skill_ids() else ""
+	if kind in ["ability", "save"]:
+		return str(ABILITIES.get(k, ""))
+	return ""
+
+
+static func _check_label(args: Dictionary) -> String:
+	var kind := str(args.get("kind", "")).to_lower()
+	var key := str(args.get("key", ""))
+	match kind:
+		"skill": return key.capitalize()
+		"save": return "%s save" % key.to_upper()
+		"ability": return "%s check" % key.to_upper()
+	return key
 
 
 func _creature_change(args: Dictionary, change: Callable) -> Dictionary:

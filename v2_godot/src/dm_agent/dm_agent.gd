@@ -14,13 +14,19 @@ const MAX_HISTORY := 60
 
 ## Anything with chat(system, contents, tools) -> {ok, error, content, text, calls} (a coroutine) and cancel().
 var brain: Object
-var tools := DmTools.new()
+var tools := DmTools.new():
+	set(t):
+		if tools != null and tools.rolls_in.is_connected(_on_rolls_in):
+			tools.rolls_in.disconnect(_on_rolls_in)
+		tools = t
+		if tools != null:
+			tools.rolls_in.connect(_on_rolls_in)
 var language := "en"
 var auto_safe := true
 ## Returns DmPrompt.build()'s campaign dictionary ({} = no campaign).
 var campaign_provider: Callable = func() -> Dictionary: return {}
 
-## [{kind: &"dm" | &"say" | &"note" | &"action" | &"error", text, status?: pending | done | rejected | failed | undone}]
+## [{kind: &"dm" | &"say" | &"note" | &"action" | &"roll" | &"error", text, status?: pending | done | rejected | failed | undone}]
 var entries: Array[Dictionary] = []
 ## The brain's actions waiting for the DM: [{key, name, args, entry}]
 var pending: Array[Dictionary] = []
@@ -30,6 +36,8 @@ var history: Array = []
 var _undo: Array[Dictionary] = []
 var _next_key := 1
 var _stop := false
+## Results from the phones that came while the brain was busy.
+var _rolls_waiting := PackedStringArray()
 signal _decided
 
 
@@ -38,6 +46,24 @@ func send(text: String) -> void:
 	if text == "" or busy:
 		return
 	_add(&"dm", text)
+	history.append({"role": "user", "parts": [{"text": text}]})
+	await _think()
+
+
+## The players' rolls from their phones go to the brain (after its current turn when it is busy).
+func _on_rolls_in(lines: PackedStringArray) -> void:
+	for l in lines:
+		_add(&"roll", l)
+	_rolls_waiting.append_array(lines)
+	if not busy:
+		await _send_rolls()
+
+
+func _send_rolls() -> void:
+	if _rolls_waiting.is_empty():
+		return
+	var text := "(Rolls from the phones: %s)" % "; ".join(_rolls_waiting)
+	_rolls_waiting = PackedStringArray()
 	history.append({"role": "user", "parts": [{"text": text}]})
 	await _think()
 
@@ -87,6 +113,9 @@ func stop() -> void:
 
 func clear() -> void:
 	stop()
+	_rolls_waiting = PackedStringArray()
+	if tools != null:
+		tools.awaiting.clear()
 	history.clear()
 	entries.clear()
 	_undo.clear()
@@ -124,6 +153,8 @@ func _think() -> void:
 		history.append({"role": "user", "parts": responses})
 	busy = false
 	changed.emit()
+	if not _stop and not _rolls_waiting.is_empty():
+		await _send_rolls()
 
 
 func _act(call: Dictionary) -> Dictionary:
