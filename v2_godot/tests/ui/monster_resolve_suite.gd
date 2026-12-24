@@ -72,3 +72,48 @@ func _test_resolve() -> void:
 		"the goblin's save %d against DC 15" % total)
 	d.hide()
 	enc.remove_effect(fireball.id)
+	await _test_defenses_and_ask(db)
+
+
+## The Fireball's fire damage through each creature's stat block (a fire-immune one takes none), and the players inside
+## are told to roll their save.
+func _test_defenses_and_ask(db: RulesDB) -> void:
+	t.section("Resolve: resistances, and the players' saves at the table")
+	var enc: EncounterState = S.encounter
+	for c in enc.creatures.duplicate():
+		enc.remove_creature(c.id)
+	var imp := CreatureState.from_dict(MonsterFields.creature_fields(db.monster("hell-hound"), "srd-5.2.1"))
+	imp.position = Vector2i(22, 15)
+	var gob := CreatureState.from_dict(MonsterFields.creature_fields(db.monster("goblin-warrior"), "srd-5.2.1"))
+	gob.position = Vector2i(23, 15)
+	var pc := CreatureState.create("Mira", 40)
+	pc.is_player = true
+	pc.position = Vector2i(23, 16)
+	for c in [imp, gob, pc]:
+		enc.add_creature(c)
+	var fb := SpellMath.make_effect(db.spell("fireball"), {"id": "fireball", "ruleset": "srd-5.2.1",
+		"name": "Fireball", "level": 3, "base_level": 3, "caster": "", "character": "", "dc": 15, "char_level": 5},
+		Vector2(22.5, 16))
+	enc.add_effect(fb)
+	hud.spells_ui.open_resolve(fb.id)
+	await t.process_frame
+	await t.process_frame
+	var d := hud.current_dialog() as ResolveSpellDialog
+	var rows := {}
+	for row: Dictionary in (d.rows if d != null else []):
+		rows[row["id"]] = row
+	t.check(rows.size() == 3, "all three inside")
+	if rows.size() < 3:
+		return
+	t.check(d.ask_label.visible and d.ask_label.text.begins_with("🎲 Ask Mira for a Dexterity saving throw, DC 15"), "the player is asked: %s" % d.ask_label.text)
+	(rows[pc.id]["check"] as CheckBox).button_pressed = false
+	t.check(not d.ask_label.visible, "nobody to ask once the player is out")
+	(rows[pc.id]["check"] as CheckBox).button_pressed = true
+	d.total_spin.value = 20
+	t.check((rows[imp.id]["result"] as Label).text.begins_with("0 damage") and (rows[imp.id]["result"] as Label).text.contains("immune to fire"),
+		"the Hell Hound is immune to fire: %s" % (rows[imp.id]["result"] as Label).text)
+	t.check((rows[gob.id]["result"] as Label).text == "20 damage", "the goblin takes 20")
+	var hp := imp.hp
+	d.apply()
+	t.check(imp.hp == hp, "applied: the Hell Hound keeps its HP")
+	enc.remove_effect(fb.id)

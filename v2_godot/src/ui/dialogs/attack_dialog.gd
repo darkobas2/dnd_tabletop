@@ -6,6 +6,9 @@ extends ConfirmationDialog
 ## Multiattack count; the d20s against AC and the damage (critical dice, the target's resistances) are rolled here and
 ## applied through EncounterState.damage with one log line. A save action (a breath weapon, Sacred Flame) rolls each
 ## chosen creature's save instead, half or nothing on a success. Apply rolls first when nothing was rolled yet.
+## Real dice: ask_label says who rolls what ("Ask Ana (Mira) to roll d20+5 to hit ..."); the d20s they rolled
+## (d20_edit) and their damage dice total (raw_spin, before the target's defenses) replace the rolls here, and each
+## save row takes a typed total.
 
 ## [param attacker] attacked with [param option] (a weapon not in hand is drawn).
 signal attacked(attacker: CreatureState, option: Dictionary)
@@ -43,13 +46,19 @@ var reasons_label: Label
 var results_label: Label
 var total_spin: SpinBox
 var defense_label: Label
+## What to tell the players to roll (real dice), "" hides it.
+var ask_label: Label
+## The natural d20s rolled at the table, one per attack ("17, 4"); empty = rolled here.
+var d20_edit: LineEdit
+## The players' damage dice total before resistances (0 = rolled here).
+var raw_spin: SpinBox
 
 ## Attack rolls: [{roll, dmg, after}]; save actions: creature id -> {save, amount}.
 var results: Array[Dictionary] = []
 var save_results: Dictionary = {}
 var save_damage: Dictionary = {}
 var _targets: Array[CreatureState] = []
-var _save_rows: Array[Dictionary] = []   # {id, check: CheckBox, result: Label}
+var _save_rows: Array[Dictionary] = []   # {id, check: CheckBox, result: Label, typed: SpinBox}
 var _situation: Dictionary = {}
 var _rolled := false
 
@@ -183,8 +192,10 @@ func _roll_attacks(o: Dictionary) -> Dictionary:
 	var cover := int(AttackMath.COVER[COVERS[maxi(0, cover_option.selected)]])
 	var lines := PackedStringArray()
 	var sum := 0
+	var d20s := parse_d20s(d20_edit.text)
 	for i in int(count_spin.value):
-		var r := AttackMath.roll_attack(o, t.ac, mode(), rng, cover, penalty, 0, bool(_situation.get("auto_crit", false)), crit_min)
+		var d20: int = d20s[i] if i < d20s.size() else 0
+		var r := AttackMath.roll_attack(o, t.ac, mode(), rng, cover, penalty, d20, bool(_situation.get("auto_crit", false)), crit_min)
 		var dmg := {}
 		var after := {"total": 0, "notes": []}
 		if r["hit"]:
@@ -201,7 +212,48 @@ func _roll_attacks(o: Dictionary) -> Dictionary:
 	total_spin.set_value_no_signal(sum)
 	defense_label.text = "damage to %s" % t.name
 	_rolled = true
+	if raw_spin.value > 0:
+		_apply_raw()
 	return {"ok": true, "text": results_label.text}
+
+
+## The natural d20s in [param text] ("17, 4" / "17 4"): numbers 1..20 only.
+static func parse_d20s(text: String) -> Array[int]:
+	var out: Array[int] = []
+	for bit in text.replace(",", " ").split(" ", false):
+		if bit.is_valid_int() and int(bit) >= 1 and int(bit) <= 20:
+			out.append(int(bit))
+	return out
+
+
+## The players' damage total (raw_spin, their dice before defenses) shared out over the hits' damage types by the
+## rolled proportions, then the target's resistances: the damage to apply.
+func _apply_raw() -> void:
+	var t := target()
+	if t == null or results.is_empty() or str(current().get("kind")) == "save":
+		return
+	var raw := int(raw_spin.value)
+	var rolled := 0
+	for r in results:
+		if r["roll"]["hit"]:
+			rolled += int(r["dmg"].get("total", 0))
+	if raw <= 0 or rolled <= 0:
+		return
+	var sum := 0
+	var notes: Array = []
+	for r in results:
+		if not r["roll"]["hit"]:
+			continue
+		var parts: Array = []
+		for p: Dictionary in r["dmg"]["parts"]:
+			parts.append({"type": p.get("type", ""), "total": roundi(int(p["total"]) * float(raw) / rolled)})
+		var after := AttackMath.after_defenses(t, parts, ruleset)
+		sum += int(after["total"])
+		for n: Variant in after["notes"]:
+			if not n in notes:
+				notes.append(n)
+	total_spin.set_value_no_signal(sum)
+	defense_label.text = "their %d → %d to %s%s" % [raw, sum, t.name, " (%s)" % ", ".join(notes) if not notes.is_empty() else ""]
 
 
 func _roll_saves(o: Dictionary) -> Dictionary:
@@ -220,13 +272,16 @@ func _roll_saves(o: Dictionary) -> Dictionary:
 		if c == null:
 			continue
 		var s := AttackMath.roll_save(c, str(sv["ability"]), dc, _record(c), rng)
+		var typed := int((row["typed"] as SpinBox).value)
+		if typed > 0 and not bool(s["auto_fail"]):
+			s = {"d20": 0, "total": typed, "saved": typed >= dc, "bonus": s["bonus"], "auto_fail": false, "typed": true}
 		var full := AttackMath.after_defenses(c, dmg["parts"], ruleset)
 		var amount := int(full["total"])
 		if bool(s["saved"]):
 			amount = floori(amount / 2.0) if bool(sv.get("half", false)) else 0
 		save_results[c.id] = {"save": s, "amount": amount}
 		var how := "fails (paralyzed or the like)" if bool(s["auto_fail"]) else ("saves" if s["saved"] else "fails") + " %d%s" % [int(s["total"]),
-			"" if s["bonus"] != null else " (d20 only: bonus unknown)"]
+			" (their roll)" if s.get("typed", false) else ("" if s["bonus"] != null else " (d20 only: bonus unknown)")]
 		lab.text = "%s → %d" % [how, amount]
 		lines.append("%s %s (%d)" % [c.name, how, amount])
 	results_label.text = "%s: %d %s" % [o["name"], int(dmg["total"]), ", ".join(dmg["parts"].map(func(p: Dictionary) -> String:
@@ -361,9 +416,13 @@ func _fill_save_rows(o: Dictionary) -> void:
 		cb.button_pressed = (pre != null and c == pre) or (not AttackMath.same_side(attacker, c) and reach > 0 and d <= reach)
 		cb.toggled.connect(func(_on: bool) -> void: _clear_results())
 		row.add_child(cb)
+		var typed := SheetUI.spin(0, 60, 64, "The save total rolled at the table (0 = roll it here)")
+		typed.value_changed.connect(func(_v: float) -> void: _clear_results())
+		row.add_child(typed)
 		var res := SheetUI.dim("")
 		row.add_child(res)
-		_save_rows.append({"id": c.id, "check": cb, "result": res})
+		_save_rows.append({"id": c.id, "check": cb, "result": res, "typed": typed})
+		cb.toggled.connect(func(_on: bool) -> void: _update_ask())
 
 
 func _on_target_changed() -> void:
@@ -380,6 +439,53 @@ func _on_target_changed() -> void:
 	mode_option.select(MODES.find(str(_situation.get("mode", ""))))
 	cover_option.select(maxi(0, COVERS.find(cover if cover != "total" else "three-quarters")))
 	_clear_results()
+	_update_ask()
+
+
+## "Ana (Mira)" for a character with a player, else the character's name.
+func who_rolls(c: CreatureState) -> String:
+	var player := Coerce.to_str(_record(c).get("player"), "").strip_edges()
+	return "%s (%s)" % [player, c.name] if player != "" else c.name
+
+
+## What the DM tells the table to roll with real dice: the attacking player character's attack and damage, or the
+## players' saves against a save action; "" when no player rolls.
+func ask_text() -> String:
+	var o := current()
+	if o.is_empty() or attacker == null:
+		return ""
+	if str(o.get("kind")) == "save":
+		var who := PackedStringArray()
+		for row in _save_rows:
+			var c := encounter.get_creature(str(row["id"])) if encounter != null else null
+			if c != null and c.is_player and (row["check"] as CheckBox).button_pressed:
+				who.append(who_rolls(c))
+		if who.is_empty():
+			return ""
+		return "🎲 Ask %s for a %s saving throw, DC %d. Type each total in its row (0 = roll here)." % [
+			" and ".join(who) if who.size() < 3 else ", ".join(who), SaveRolls.ABILITY_NAMES.get(str(o["save"].get("ability", "")), str(o["save"].get("ability", ""))), int(dc_spin.value)]
+	if not attacker.is_player:
+		return ""
+	var bonus := int(o.get("bonus", 0)) - int(_exhaustion().get("d20_penalty", 0))
+	var how := ""
+	match mode():
+		"adv": how = " with Advantage (two d20s, keep the higher)"
+		"dis": how = " with Disadvantage (two d20s, keep the lower)"
+	var dmg := PackedStringArray()
+	for p: Dictionary in o.get("damage", []):
+		if str(p.get("cond", "")) == "":
+			dmg.append(("%s %s" % [p.get("dice", ""), p.get("type", "")]).strip_edges())
+	var times := int(count_spin.value)
+	return "🎲 Ask %s to roll d20%s to hit%s%s; on a hit %s (a 20 is a critical hit: roll the damage dice twice). Type the d20%s and their damage below." % [
+		who_rolls(attacker), "%+d" % bonus if bonus != 0 else "", how, ", %d times" % times if times > 1 else "",
+		" + ".join(dmg) if not dmg.is_empty() else "the damage", "s" if times > 1 else ""]
+
+
+func _update_ask() -> void:
+	if ask_label == null:
+		return
+	ask_label.text = ask_text()
+	ask_label.visible = ask_label.text != ""
 
 
 ## What the table knows about [param who] attacking [param t] with [param o]: {situation, cover, in_range, notes}
@@ -511,6 +617,25 @@ func _build() -> void:
 	cwrap.add_child(count_spin)
 	reasons_label = SheetUI.dim("", 700)
 	box.add_child(reasons_label)
+	ask_label = SheetUI.dim("", 720)
+	ask_label.add_theme_color_override("font_color", ThemeBuilder.GOLD)
+	ask_label.visible = false
+	box.add_child(ask_label)
+	var drow := SheetUI.hbox(box, 6)
+	drow.add_child(SheetUI.dim("Real dice: d20"))
+	d20_edit = LineEdit.new()
+	d20_edit.placeholder_text = "e.g. 17, 4"
+	d20_edit.tooltip_text = "The number on each d20 rolled at the table, one per attack (with Advantage the one kept); the bonus is added here. Empty = roll here."
+	d20_edit.custom_minimum_size = Vector2(110, 0)
+	d20_edit.text_changed.connect(func(_t: String) -> void: _clear_results())
+	drow.add_child(d20_edit)
+	drow.add_child(SheetUI.dim("their damage"))
+	raw_spin = SheetUI.spin(0, 999, 72, "The damage dice total rolled at the table, before resistances (0 = roll here); the target's resistances and immunities are applied")
+	raw_spin.value_changed.connect(func(_v: float) -> void: _apply_raw())
+	drow.add_child(raw_spin)
+	count_spin.value_changed.connect(func(_v: float) -> void: _update_ask())
+	mode_option.item_selected.connect(func(_i: int) -> void: _update_ask())
+	dc_spin.value_changed.connect(func(_v: float) -> void: _update_ask())
 	var rrow := SheetUI.hbox(box, 8)
 	var roll_btn := Button.new()
 	roll_btn.text = "🎲 Roll"

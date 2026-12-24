@@ -1488,6 +1488,10 @@ side is the characters and the allies): its save
   instantaneous spell). `apply()` → `SpellTracker.apply_resolve` (the damage or healing through EncounterState, one summary
   line "Fireball (3rd level): 9 fire damage, DEX DC 14 — Beholder failed (9), Giant Rat saved (4)"); signals `resolved`,
   `message`; `typed_bonuses()`.
+  Each creature's damage goes through its stat block's defenses: `defended(row, amount)` (`AttackMath.after_defenses`
+  with `damage_types()`, several types share it evenly; the row says "0 damage (immune to fire)"). `ask_label` /
+  `ask_text()`: "🎲 Ask Ana (Mira) for a Dexterity saving throw, DC 15, …" for the player characters ticked inside
+  (rows carry `pc`, `who` = the character's player).
 - **`ConcentrationPanel`** (`src/ui/hud/concentration_panel.gd`, the HUD's bottom-left corner, never blocking the table): a
   row per `concentration_check` — "Mira took 12 damage — concentrating on Web", DC and CON bonus, 🎲 `roll(row)` (logged;
   disabled when the bonus is unknown), the total, ✓ Kept / ✗ Lost (`decide(row, kept)` → `SpellTracker.resolve_check`);
@@ -1940,6 +1944,12 @@ side.
   `situation` with the reasons, cover, the Multiattack count, 🎲 Roll, the damage (editable), Apply = one `attack` log
   line + `EncounterState.damage` (rolls first when nothing was rolled). A save action ticks the foes within its area
   size and rolls each one's save. The sheet's Combat tab lists the attacks and edits the weapons (magic bonus).
+  Real dice: `ask_label` / `ask_text()` tells the DM what the table rolls — a player character's attack ("🎲 Ask Ana
+  (Mira) to roll d20+5 to hit with Advantage …; on a hit 1d8+3 slashing …", `who_rolls(c)` = "player (character)"), or
+  the ticked players' save against a save action; `d20_edit` takes the natural d20s rolled at the table, one per attack
+  (`parse_d20s`, 1..20; the bonus is added, 20 crits, 1 misses), `raw_spin` their damage dice total before defenses
+  (`_apply_raw`: shared over the hits' damage types, then `after_defenses`: "their 7 → 14 (vulnerable to
+  bludgeoning)"), and each save row a typed total (0 = rolled here).
 - **Advantage preselected on the phone** (`App.advHint(kind, key, {target, dist, long})`, `advNote`): the roll sheet and the attack sheet preselect ▲ / ▼ from the character's conditions (checks and initiative: Poisoned, Frightened; DEX saves: Restrained; attacks: Blinded, Frightened, Poisoned, Prone, Restrained, Invisible) and, for an attack, the target's (Blinded, Paralyzed, Petrified, Restrained, Stunned, Unconscious; Prone near or far; Invisible) and long range, with the reasons under it; the player may change it (an attack's choice is kept until another target or attack). The table still applies `situation` to attacks; checks and saves roll as picked.
 - **Phone** (`PlayerAttacks`, `web/play/attack.js`): `{t: "attack", key, target, adv?, d20?, damage?}` →
   `PlayerDesk.attack`: checked (on the map, the target visible, the attack on the sheet, in reach), rolled at once and

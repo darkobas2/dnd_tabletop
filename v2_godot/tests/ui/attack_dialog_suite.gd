@@ -25,6 +25,7 @@ func run(p_t) -> void:
 	await t.process_frame
 	await _test_attack()
 	await _test_breath()
+	await _test_real_dice()
 	_test_ring_colors()
 	hud.queue_free()
 	S.end_encounter()
@@ -131,6 +132,67 @@ func _test_breath() -> void:
 		expect[id] = maxi(0, 150 - int(d.save_results[id]["amount"]))
 	d.apply()
 	t.check(g1.hp == expect[g1.id] and g2.hp == expect[g2.id], "full or half damage each (%d, %d)" % [g1.hp, g2.hp])
+	d.hide()
+	await t.process_frame
+
+
+## A player attacks with real dice: the dialog says what to roll, takes the d20 and the damage dice they rolled and
+## applies the target's defenses; the players' saves against a breath weapon are typed in.
+func _test_real_dice() -> void:
+	t.section("real dice: what to roll, then the numbers rolled at the table")
+	var enc: EncounterState = S.encounter
+	for c in enc.creatures.duplicate():
+		enc.remove_creature(c.id)
+	var db := RulesDB.load_ruleset("srd-5.2.1", "-")
+	var skel := _add(db, "skeleton", Vector2i(6, 5))
+	var hero := CreatureState.create("Mira", 30)
+	hero.is_player = true
+	hero.position = Vector2i(5, 5)
+	enc.add_creature(hero)
+	var d := hud.open_attack(hero.id, skel.id)
+	await t.process_frame
+	d.record_of = func(c: CreatureState) -> Dictionary: return {"player": "Ana"} if c == hero else {}
+	d.attack_option.select(d.options.size())
+	d.custom_bonus.value = 5
+	d.custom_dice.text = "1d8+3"
+	d.custom_type.text = "bludgeoning"
+	d.select_target(skel.id)
+	t.check(d.ask_label.visible and d.ask_label.text.begins_with("🎲 Ask Ana (Mira) to roll d20+5 to hit")
+		and d.ask_label.text.contains("1d8+3 bludgeoning"), "says who rolls what: %s" % d.ask_label.text)
+	d.count_spin.value = 1
+	d.d20_edit.text = "9"
+	d.roll()
+	t.check(d.results.size() == 1 and int(d.results[0]["roll"]["d20"]) == 9 and int(d.results[0]["roll"]["total"]) == 14
+		and bool(d.results[0]["roll"]["hit"]), "their d20 9 + 5 = 14 hits AC 14")
+	d.raw_spin.value = 7
+	t.check(int(d.total_spin.value) == 14 and d.defense_label.text.contains("their 7 → 14") and d.defense_label.text.contains("vulnerable"),
+		"their 7 bludgeoning doubled on a Skeleton: %s" % d.defense_label.text)
+	var hp := skel.hp
+	d.apply()
+	t.check(skel.hp == maxi(0, hp - 14), "applied 14")
+	d.d20_edit.text = "20"
+	d.raw_spin.set_value_no_signal(0)
+	d.roll()
+	t.check(bool(d.results[0]["roll"]["crit"]), "a 20 on their die is a critical hit")
+	d.d20_edit.text = "1"
+	d.roll()
+	t.check(not bool(d.results[0]["roll"]["hit"]), "a 1 misses")
+	t.check(AttackDialog.parse_d20s("17, 4 x 25") == [17, 4], "the d20s: only 1..20")
+	d.hide()
+	await t.process_frame
+	var dragon := _add(db, "young-red-dragon", Vector2i(2, 2))
+	d = hud.open_attack(dragon.id)
+	await t.process_frame
+	d.record_of = func(c: CreatureState) -> Dictionary: return {"player": "Ana"} if c == hero else {}
+	d.select_attack("Fire Breath (Recharge 5–6)")
+	d.set_save_targets([hero.id])
+	d._update_ask()
+	t.check(d.ask_label.text.begins_with("🎲 Ask Ana (Mira) for a Dexterity saving throw, DC 17"), "the players' save: %s" % d.ask_label.text)
+	for row in d._save_rows:
+		if row["id"] == hero.id:
+			(row["typed"] as SpinBox).value = 18
+	d.roll()
+	t.check(bool(d.save_results[hero.id]["save"]["saved"]) and int(d.save_results[hero.id]["save"]["total"]) == 18, "their 18 saves")
 	d.hide()
 	await t.process_frame
 

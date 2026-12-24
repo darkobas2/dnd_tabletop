@@ -4,7 +4,9 @@ extends ConfirmationDialog
 ## Resolving a spell's area (decision D19): one damage or healing roll with the dice of the level it was cast at; each
 ## creature inside saves — rolled with its known bonus, typed, or ticked by the DM — and takes half on a success where the
 ## spell says so (none where it negates). Applied through EncounterState.damage / heal (logged), with one summary line;
-## an instantaneous spell's area can go afterwards.
+## an instantaneous spell's area can go afterwards. The damage of each creature goes through its stat block's
+## resistances, immunities and vulnerabilities (AttackMath.after_defenses, the spell's damage type), and ask_label says
+## which players roll the save ("Ask Ana (Mira) for a Dexterity saving throw, DC 15").
 
 signal resolved(summary: String)
 signal message(text: String, kind: StringName)
@@ -31,6 +33,8 @@ var roll_label: Label
 var rows: Array[Dictionary] = []
 var condition_option: OptionButton
 var remove_check: CheckBox
+## What to tell the players to roll (real dice), "" hides it.
+var ask_label: Label
 
 var _roll_checks: Array[CheckBox] = []
 var _list: VBoxContainer
@@ -152,6 +156,8 @@ func apply() -> int:
 		if not save.is_empty() and not heal:
 			saved = (row["saved"] as CheckButton).button_pressed
 		var amount := total if heal else SpellMath.damage_after_save(total, saved == true, str(save.get("success", "none")))
+		if not heal:
+			amount = int(defended(row, amount)["total"])
 		out.append({"id": row["id"], "amount": amount, "heal": heal, "condition": cond if saved == false else ""})
 		var roll := int((row["roll"] as SpinBox).value)
 		var how := ""
@@ -215,6 +221,10 @@ func _build() -> void:
 	dmg.add_child(total_spin)
 	roll_label = SheetUI.dim("")
 	dmg.add_child(roll_label)
+	ask_label = SheetUI.dim("", 860)
+	ask_label.add_theme_color_override("font_color", ThemeBuilder.GOLD)
+	ask_label.visible = false
+	box.add_child(ask_label)
 	var head := SheetUI.hbox(box, 8)
 	SheetUI.header(head, "Creatures in the area")
 	var all_btn := Button.new()
@@ -354,7 +364,9 @@ func _add_row(c: CreatureState) -> void:
 	line.add_child(result)
 	var i := rows.size()
 	rows.append({"id": c.id, "name": c.name, "check": check, "bonus": bonus, "roll": roll, "roll_button": roll_button,
-		"saved": saved, "result": result, "known": known != null, "disadvantage": SaveRolls.has_disadvantage(rec)})
+		"saved": saved, "result": result, "known": known != null, "disadvantage": SaveRolls.has_disadvantage(rec),
+		"pc": c.is_player, "who": ("%s (%s)" % [Coerce.to_str(rec.get("player"), "").strip_edges(), c.name])
+			if Coerce.to_str(rec.get("player"), "").strip_edges() != "" else c.name})
 	roll_button.pressed.connect(func() -> void: roll_save(i))
 	roll.value_changed.connect(func(v: float) -> void:
 		if v > 0:
@@ -383,6 +395,52 @@ static func _rx_choice() -> RegEx:
 	return RegEx.create_from_string("(?i)designate[^.]*unaffected|creatures? of your choice")
 
 
+## The spell's damage types (of the rolls chosen).
+func damage_types() -> PackedStringArray:
+	var out := PackedStringArray()
+	for i in _chosen_rolls():
+		for t: Variant in ((spell["rolls"] as Array)[i].get("types", [])):
+			if not str(t).to_lower() in out:
+				out.append(str(t).to_lower())
+	return out
+
+
+## [param amount] of the spell's damage after row [param row]'s creature's defenses: {total, notes}; one damage type
+## takes it all, several share it evenly.
+func defended(row: Dictionary, amount: int) -> Dictionary:
+	var c := encounter.get_creature(str(row["id"])) if encounter != null else null
+	var types := damage_types()
+	if c == null or amount <= 0:
+		return {"total": amount, "notes": []}
+	var parts: Array = []
+	if types.is_empty():
+		parts.append({"type": "", "total": amount})
+	for i in types.size():
+		parts.append({"type": types[i], "total": amount / types.size() + (amount % types.size() if i == 0 else 0)})
+	return AttackMath.after_defenses(c, parts, db.id if db != null else RulesDB.DEFAULT_RULESET)
+
+
+## What the DM tells the table: the player characters ticked in the area roll the save with real dice.
+func ask_text() -> String:
+	var save := _save()
+	if save.is_empty() or is_heal():
+		return ""
+	var who := PackedStringArray()
+	for row in rows:
+		if bool(row.get("pc", false)) and (row["check"] as CheckBox).button_pressed:
+			who.append(str(row["who"]))
+	if who.is_empty():
+		return ""
+	return "🎲 Ask %s for a %s saving throw, DC %d, and type each total in its row." % [
+		" and ".join(who) if who.size() < 3 else ", ".join(who), SaveRolls.ability_name(str(save.get("ability", ""))), int(dc_spin.value)]
+
+
+func _update_ask() -> void:
+	if ask_label != null:
+		ask_label.text = ask_text()
+		ask_label.visible = ask_label.text != ""
+
+
 func _bonus_of(row: Dictionary) -> Variant:
 	var t := (row["bonus"] as LineEdit).text.strip_edges().replace("+", "")
 	if t.is_valid_int():
@@ -403,6 +461,9 @@ func _refresh() -> void:
 			continue
 		var amount := SpellMath.damage_after_save(total, (row["saved"] as CheckButton).button_pressed and not save.is_empty(),
 			str(save.get("success", "none")))
-		(row["result"] as Label).text = "%d damage" % amount if on else "—"
+		var after := defended(row, amount)
+		amount = int(after["total"])
+		(row["result"] as Label).text = ("%d damage%s" % [amount, " (%s)" % ", ".join(after["notes"]) if not (after["notes"] as Array).is_empty() else ""]) if on else "—"
 		(row["result"] as Label).add_theme_color_override("font_color", ThemeBuilder.DANGER if amount > 0 and on else ThemeBuilder.TEXT_DIM)
+	_update_ask()
 	get_ok_button().text = "Heal" if heal else ("Apply damage" if total > 0 or not _chosen_rolls().is_empty() else "Apply")
