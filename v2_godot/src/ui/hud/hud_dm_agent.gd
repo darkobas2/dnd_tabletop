@@ -17,6 +17,17 @@ var audio: DmAudio
 var voice: DmVoice
 var _to_speak: PackedStringArray = []
 var _speaking := false
+## The DM approved go_to_next_encounter: the table leaves once the agent's answer is done and spoken.
+var _leaving := false
+## How long the table waits for the answer and its speech before it leaves anyway.
+const LEAVE_WAIT_S := 60.0
+## The conversation, carried from one table to the next by go_to_next_encounter: {dir, history, entries}.
+static var _carry: Dictionary = {}
+## The read-aloud texts read out or shown this session: encounter folder -> [index, ...] (the prompt marks them).
+static var _read: Dictionary = {}
+## What the agent is told when the next encounter opens after go_to_next_encounter.
+const BEGIN_TEXT := "(The table opened %s.) Begin it: read its first read-aloud text with show_read_aloud if it has one " \
+	+ "and it is not read yet, then set the scene briefly and let the players act."
 
 
 func _init(p_hud: TabletopHUD) -> void:
@@ -27,6 +38,8 @@ func _init(p_hud: TabletopHUD) -> void:
 	agent.add_child(brain)
 	agent.brain = brain
 	agent.tools = make_tools(Session.encounter)
+	_wire_next(agent.tools)
+	_wire_voice(agent.tools)
 	agent.campaign_provider = campaign
 	panel = DmAgentPanel.new(agent)
 	panel.visible = false
@@ -57,9 +70,12 @@ func _init(p_hud: TabletopHUD) -> void:
 	hud.root.resized.connect(layout)
 	Session.encounter_started.connect(_on_encounter_started)
 	layout()
+	_restore_carry()
 
 
 func detach() -> void:
+	if _leaving: # the DM left the table before the answer was done: the next encounter still opens, with the talk so far
+		_save_carry(str((CampaignTab.pending_run.get("id", "") as String).get_file()))
 	if Session.encounter_started.is_connected(_on_encounter_started):
 		Session.encounter_started.disconnect(_on_encounter_started)
 	agent.stop()
@@ -95,10 +111,26 @@ func _on_talk(start: bool) -> void:
 	agent.send_heard(str(r["text"]))
 
 
-## Narration goes to the speakers one line after another while 🔊 is on.
+## Narration goes to the speakers one line after another while 🔊 is on, streamed: it starts as the first words arrive.
 func _on_said(text: String) -> void:
-	if not panel.speak_check.button_pressed:
-		return
+	if panel.speak_check.button_pressed:
+		_say(text)
+
+
+## Reads [param text] out now, even while 🔊 is off (the DM asked for it: 📖 Story's 🔊 Read aloud); false = nothing to
+## read. [param index] >= 0 marks that read-aloud text of the open encounter as read.
+func read_out(text: String, index: int = -1) -> bool:
+	text = text.strip_edges()
+	if text == "":
+		return false
+	if index >= 0:
+		mark_read(index)
+	_say(text)
+	return true
+
+
+## Lines are spoken in order; stopping the speech (audio.epoch) also stops the line on its way.
+func _say(text: String) -> void:
 	_to_speak.append(text)
 	if _speaking:
 		return
@@ -106,12 +138,44 @@ func _on_said(text: String) -> void:
 	while not _to_speak.is_empty():
 		var line := _to_speak[0]
 		_to_speak.remove_at(0)
-		var r := await voice.speak(line)
-		if not r["ok"]:
+		var ep := audio.epoch
+		var r := await voice.speak_live(line, func(pcm: PackedByteArray, rate: int) -> bool:
+			if audio.epoch != ep:
+				return false
+			audio.push_pcm(pcm, rate)
+			return true)
+		if audio.epoch == ep:
+			audio.flush()
+		if not r["ok"] and not r.get("cancelled", false):
 			panel.status_label.text = "🔊 " + str(r["error"])
 			break
-		audio.play_pcm(r["pcm"], int(r["rate"]))
 	_speaking = false
+
+
+## show_read_aloud on [param t] speaks the text (while 🔊 is on) and marks it read.
+func _wire_voice(t: DmTools) -> void:
+	t.speak_text = func(text: String) -> bool:
+		if not panel.speak_check.button_pressed:
+			return false
+		_say(text)
+		return true
+	t.read_done = mark_read
+
+
+## Read-aloud text [param index] of the open encounter has been read out or shown.
+static func mark_read(index: int) -> void:
+	var enc_dir := str(StoryPanel.context_for(Session.map_path, "").get("enc_dir", ""))
+	if enc_dir == "":
+		return
+	var list: Array = _read.get(enc_dir, [])
+	if not index in list:
+		list.append(index)
+	_read[enc_dir] = list
+
+
+## The read-aloud texts of [param enc_dir] read so far.
+static func read_so_far(enc_dir: String) -> Array:
+	return (_read.get(enc_dir, []) as Array).duplicate()
 
 
 func toggle() -> void:
@@ -153,6 +217,12 @@ static func make_tools(enc: EncounterState) -> DmTools:
 	t.whisper_phone = func(c: CreatureState, text: String) -> bool:
 		var seat := _seat_of(c)
 		return seat != "" and PlayerView.hub.desk.whisper_to(seat, text)
+	t.read_aloud_text = func(index: int) -> String:
+		var e := CampaignStore.load_encounter(str(StoryPanel.context_for(Session.map_path, "").get("enc_dir", "")))
+		var texts: Array = (e["data"] as Dictionary).get("read_aloud", []) if e["ok"] else []
+		if index < 0 or index >= texts.size() or not texts[index] is Dictionary:
+			return ""
+		return Coerce.to_str((texts[index] as Dictionary).get("text"), "")
 	t.show_text = func(index: int) -> bool:
 		var ctx := StoryPanel.context_for(Session.map_path, "")
 		var enc_dir := str(ctx.get("enc_dir", ""))
@@ -174,6 +244,96 @@ static func _seat_of(c: CreatureState) -> String:
 	return str(PlayerView.seats.seat_for_character(cid).get("id", "")) if cid != "" else ""
 
 
+## The campaign around the open map: {dir, scan, id, current, next} ({} outside a campaign encounter).
+static func _place() -> Dictionary:
+	var ctx := StoryPanel.context_for(Session.map_path, "")
+	if str(ctx.get("dir", "")) == "" or str(ctx.get("from", "")) != "map" or str(ctx.get("enc_id", "")) == "":
+		return {}
+	var scan := CampaignScanner.scan(str(ctx["dir"]))
+	var id := str(ctx["enc_id"])
+	return {"dir": str(ctx["dir"]), "scan": scan, "id": id, "current": CampaignScanner.find_encounter(scan, id),
+		"next": CampaignRun.next_of(scan, id)}
+
+
+## go_to_next_encounter on [param t]: the next encounter's title, and moving there.
+func _wire_next(t: DmTools) -> void:
+	t.next_title = func() -> String:
+		var place := _place()
+		return str((place.get("next", {}) as Dictionary).get("title", "")) if not place.is_empty() else ""
+	t.next_encounter = go_to_next
+
+
+## The DM approved going on: a scene is cleared (an encounter stays in progress for its End encounter… with XP and
+## loot), the next encounter waits for the launcher (CampaignTab.pending_run), the conversation is carried over, and
+## the table leaves once the agent's answer is done.
+func go_to_next(summary: String) -> Dictionary:
+	var place := _place()
+	if place.is_empty() or (place["next"] as Dictionary).is_empty():
+		return {"ok": false, "error": "There is no next encounter in the campaign."}
+	var cur: Dictionary = place["current"]
+	var nxt: Dictionary = place["next"]
+	var dir := str(place["dir"])
+	if not cur.is_empty() and CampaignStore.is_scene(cur["data"]):
+		CampaignRun.end(dir, cur, {"status": "cleared", "summary": summary})
+	elif summary != "":
+		CampaignTracker.note(dir, "note", "%s: %s" % [cur.get("title", place["id"]), summary], str(place["id"]))
+	var in_3d := hud.get_tree() != null and hud.get_tree().current_scene != null \
+		and hud.get_tree().current_scene.scene_file_path == Session.SCENE_TABLETOP_3D
+	CampaignTab.pending_run = {"dir": dir, "id": str(nxt["id"]),
+		"view": &"3d" if in_3d and not CampaignStore.is_scene(nxt["data"]) else &"2d"}
+	if not _leaving:
+		_leaving = true
+		_leave_when_done(str(nxt["title"]))
+	return {"ok": true}
+
+
+func _leave_when_done(title: String) -> void:
+	var waited := 0.0
+	var tree := hud.get_tree()
+	while tree != null and (agent.busy or _speaking or audio.is_speaking()) and waited < LEAVE_WAIT_S:
+		await tree.create_timer(0.25).timeout
+		waited += 0.25
+	if not _leaving:
+		return
+	_save_carry(title)
+	hud.exit_requested.emit()
+
+
+func _save_carry(title: String) -> void:
+	_leaving = false
+	_carry = {"dir": str(CampaignTab.pending_run.get("dir", "")), "history": agent.history.duplicate(true),
+		"entries": agent.entries.duplicate(true), "to": title, "open": panel.visible}
+
+
+## A conversation carried from the last table of the same campaign comes back, the panel open as it was.
+func _restore_carry() -> void:
+	if _carry.is_empty():
+		return
+	var c := _carry
+	_carry = {}
+	var ctx := StoryPanel.context_for(Session.map_path, "")
+	if str(ctx.get("dir", "")) != str(c["dir"]):
+		return
+	agent.history = c["history"]
+	agent.entries.assign(c["entries"])
+	agent.entries.append({"kind": &"note", "text": "On to %s" % c["to"]})
+	panel.refresh()
+	if bool(c.get("open", true)):
+		set_open(true)
+	_begin.call_deferred(str(c["to"]))
+
+
+## After go_to_next_encounter the story goes on by itself: the agent opens the new table (its first read-aloud text).
+func _begin(title: String) -> void:
+	var tree := hud.get_tree() if hud != null and hud.is_inside_tree() else null
+	if tree == null:
+		return
+	await tree.process_frame
+	if agent.busy or agent.brain == null or (agent.brain is DmBrainGemini and DmBrainGemini.available() != ""):
+		return   # without a key the AI DM cannot answer: nothing is sent
+	agent.send(BEGIN_TEXT % title)
+
+
 ## The open map's campaign encounter for the prompt ({} outside a campaign).
 static func campaign() -> Dictionary:
 	var ctx := StoryPanel.context_for(Session.map_path, "")
@@ -189,9 +349,15 @@ static func campaign() -> Dictionary:
 		if e["ok"]:
 			out["encounter"] = e["data"]
 		out["chapter"] = CampaignStore.folder_title(enc_dir.get_base_dir().get_file())
+		out["read"] = read_so_far(enc_dir)
+		var place := _place()
+		if not place.is_empty() and not (place["next"] as Dictionary).is_empty():
+			out["next"] = str(place["next"]["title"])
 	return out
 
 
 func _on_encounter_started(enc: EncounterState) -> void:
 	agent.stop()
 	agent.tools = make_tools(enc)
+	_wire_next(agent.tools)
+	_wire_voice(agent.tools)

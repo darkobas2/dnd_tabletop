@@ -23,7 +23,15 @@ static func check(campaign: Dictionary, enc: Dictionary, records: Array[Dictiona
 	var map_path := str(enc.get("map_path", ""))
 	var file := str(enc.get("map_file", ""))
 	var px := map_size(map_path)
-	if map_path == "":
+	var scene := CampaignStore.is_scene(data)
+	if scene:
+		var pic := "%d × %d px" % [int(px.x), int(px.y)] if px.x > 0.0 else file
+		items.append(_item("map", OK if map_path != "" and FileAccess.file_exists(map_path) else TODO, "Picture",
+			("%s: what the TV shows (another picture: ＋ Map ▾)" % pic) if map_path != "" and FileAccess.file_exists(map_path)
+			else "No picture: add one with ＋ Map ▾"))
+		items.append(_item("scene", INFO, "Scene", "No battle map: talk, travel and roleplay on the 2D table, then on to %s"
+			% Coerce.to_str(CampaignRun.next_of(campaign, str(enc.get("id", ""))).get("title"), "the next encounter")))
+	elif map_path == "":
 		items.append(_item("map", TODO, "Map", "No map yet: import one, use a library map or make an AI map (＋ Map ▾)"))
 	elif not FileAccess.file_exists(map_path):
 		items.append(_item("map", TODO, "Map", "%s is missing" % file))
@@ -33,20 +41,24 @@ static func check(campaign: Dictionary, enc: Dictionary, records: Array[Dictiona
 		if extra > 0:
 			parts.append("%d variant%s" % [extra, "" if extra == 1 else "s"])
 		items.append(_item("map", OK, "Map", " · ".join(parts)))
-	items.append(_grid_item(file, px))
+	if not scene:
+		items.append(_grid_item(file, px))
 	var state := ConfigManager.load_encounter(str(enc["path"]), file)
 	var walls := state.get_walls().size()
 	var placed := 0
 	for c in state.creatures:
 		if not c.is_player and c.summoned_by == "":
 			placed += 1
-	if state.load_error != "":
+	if scene:
+		pass
+	elif state.load_error != "":
 		items.append(_item("walls", TODO, "Walls", "config.json cannot be read: the table opens read-only (%s)" % state.load_error))
 	elif walls > 0:
 		items.append(_item("walls", OK, "Walls", "%d wall cell%s" % [walls, "" if walls == 1 else "s"]))
 	else:
 		items.append(_item("walls", WARN, "Walls", "None painted (fine outdoors): W at the table"))
-	items.append(_creatures_item(enc, data, placed))
+	if not scene:
+		items.append(_creatures_item(enc, data, placed))
 	items.append(_party_item(campaign, records))
 	var texts: Array = data["read_aloud"] if typeof(data.get("read_aloud")) == TYPE_ARRAY else []
 	items.append(_item("read_aloud", OK if not texts.is_empty() else INFO, "Read-aloud",

@@ -65,6 +65,18 @@ func scenario(mode: String, image: String = "", delay: float = 0.0) -> void:
 	await _call(HTTPClient.METHOD_POST, "/__mock/image_scenario", JSON.stringify({"mode": mode, "image": image, "delay": delay}))
 
 
+## Speech from now on: "stream", "unsupported" (404 for the stream), "error" (an error event after one piece),
+## "error_first" (an error event before any audio, like 2.5 models), "slow";
+## [param delay] between streamed writes. Clears tts_requests().
+func tts_scenario(mode: String, delay: float = 0.05) -> void:
+	await _call(HTTPClient.METHOD_POST, "/__mock/tts_scenario", JSON.stringify({"mode": mode, "delay": delay}))
+
+
+## Every speech request since the last tts_scenario(): {kind: stream|unary|hung_up, model, text, voice}.
+func tts_requests() -> Array:
+	return (await _call(HTTPClient.METHOD_GET, "/__mock/tts_requests")).get("requests", [])
+
+
 ## Summaries of every image request so far.
 func requests() -> Array:
 	return (await _call(HTTPClient.METHOD_GET, "/__mock/image_requests")).get("requests", [])

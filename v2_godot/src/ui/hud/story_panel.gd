@@ -14,6 +14,8 @@ const STEPS := [[60, "+1 h"], [480, "+8 h"], [1440, "+1 day"]]
 var show_dialog: Callable
 ## Opens the XP / milestone award for the characters on the map.
 var award_xp: Callable
+## (text, index) -> bool: reads a read-aloud text out at the table (the AI DM's voice); unset = no 🔊 button.
+var speak: Callable
 ## {dir, title, enc_dir, enc_id, enc_title, from ("map" | "session" | "last")}; dir "" = no campaign.
 var context: Dictionary = {}
 
@@ -400,6 +402,13 @@ func _fill_read_aloud(data: Dictionary) -> void:
 		text.add_theme_font_size_override("font_size", 14)
 		v.add_child(text)
 		var row := SheetUI.hbox(v, 6)
+		if speak.is_valid():
+			var words := text.text
+			var idx := i
+			ProgressPage.button(row, "🔊 Read aloud", "Read this text out at the table in the AI DM's voice, word for word",
+				func() -> void:
+					if not bool(speak.call(words, idx)):
+						message.emit("Nothing to read", &"warning"))
 		var show_btn := HandoutShowButton.new()
 		show_btn.picked.connect(func(seats: PackedStringArray) -> void: show_read_aloud(i, seats))
 		row.add_child(show_btn)

@@ -36,6 +36,8 @@ var history: Array = []
 var _undo: Array[Dictionary] = []
 var _next_key := 1
 var _stop := false
+## The brain used narrate in the answer being made (_think): its free text after that is a note for the DM.
+var _narrated := false
 ## Results from the phones that came while the brain was busy.
 var _rolls_waiting := PackedStringArray()
 signal _decided
@@ -140,6 +142,7 @@ func _think() -> void:
 	_stop = false
 	changed.emit()
 	var start := history.size()
+	_narrated = false
 	for _step in MAX_STEPS:
 		_trim_history()
 		var system := DmPrompt.build(language, campaign_provider.call(), tools.snapshot() if tools.enc != null else {})
@@ -201,6 +204,7 @@ func _run(tool_name: String, args: Dictionary, entry: Dictionary) -> Dictionary:
 			entry["text"] += " — " + str(r["error"])
 	if r["ok"] and tool_name == "narrate":
 		_say(str(args.get("text", "")))
+		_narrated = true
 	if r["ok"] and (r["undo"] as Callable).is_valid():
 		_undo.append({"undo": r["undo"], "entry": entry})
 	changed.emit()
@@ -216,13 +220,17 @@ func _decide(key: int, ok: bool) -> void:
 			return
 
 
-## Text the brain wrote itself: "DM:" lines are for the DM only, the rest is narration.
+## Text the brain wrote itself: "DM:" lines are for the DM only, the rest is narration -- until the brain has
+## narrated with the narrate action in this answer: free text after that is its commentary ("I answered the question
+## and set the scene"), so it goes to the DM as a note and is never read out.
 func _show_text(text: String) -> void:
 	var say := PackedStringArray()
 	for line in text.split("\n"):
 		var l := line.strip_edges()
 		if l.begins_with("DM:"):
 			_add(&"note", l.trim_prefix("DM:").strip_edges())
+		elif l != "" and _narrated:
+			_add(&"note", l)
 		elif l != "":
 			say.append(l)
 	if not say.is_empty():

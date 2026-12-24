@@ -33,6 +33,7 @@ func run(p_t) -> void:
 	await _test_recovery()
 	await _test_guard()
 	await _test_run_and_end()
+	await _test_scene_run()
 	_close()
 	CampaignRun.current = {}
 	S.end_encounter()
@@ -509,5 +510,109 @@ func _test_run_and_end() -> void:
 	t.check(Advancement.xp_of(CharacterStore.load_record(mira_id)["data"]) == 150 + 900 and (_json(_dir().path_join("progress.json"))["encounters"][CROWFOOT]["awarded"] as Array).size() == 2,
 		"each gets 150 XP (on top of level 3's 900); progress notes the award")
 	t.check(tab2.encounter["status"] == "cleared" and tab2.detail.end_btn.disabled and CampaignRun.current.is_empty(), "the encounter shows cleared")
+	t.current_scene.queue_free()
+	await _frames(1)
+
+
+## A brain that only notes what it is told.
+class BeginBrain:
+	extends RefCounted
+	var got: PackedStringArray = []
+
+	func chat(_system: String, contents: Array, _tools: Array) -> Dictionary:
+		got.append(str((contents.back() as Dictionary)["parts"][0]["text"]))
+		await Engine.get_main_loop().process_frame
+		return {"ok": true, "content": {"role": "model", "parts": [{"text": "DM: ok"}]}, "text": "DM: ok", "calls": []}
+
+	func cancel() -> void:
+		pass
+
+
+func _test_scene_run() -> void:
+	t.section("campaign tab: a scene before an encounter, played on the 2D table, on to the encounter with the AI DM")
+	var tab := _open().campaign_tab
+	await _frames(2)
+	t.check(tab.select_encounter(CROWFOOT), "Crowfoot Hideout selected")
+	tab.open_add_scene()
+	await _frames(2)
+	var p := tab.current_dialog() as ConfirmationDialog
+	t.check(p != null and p.title.contains("before Crowfoot Hideout"), "＋ Scene: before the selected encounter (%s)" % (p.title if p != null else "no dialog"))
+	var edit: LineEdit = p.find_children("", "LineEdit", true, false)[0]
+	edit.text = "The Road"
+	_ok(p)
+	await _frames(2)
+	t.check(CampaignStore.is_scene(tab.encounter["data"]) and tab.encounter["title"] == "The Road"
+		and tab.detail.run_btn.text == "▶ Run scene" and not tab.detail.run_btn.disabled and tab.detail.run3d_btn.disabled,
+		"the scene is selected: ▶ Run scene, no 3D")
+	var labels := PackedStringArray()
+	var chapter := tab.tree.get_root().get_child(0)
+	for it in chapter.get_children():
+		labels.append(it.get_text(0))
+	t.check(labels.size() >= 3 and labels[1].ends_with("🎭 The Road") and labels[2].contains("Crowfoot Hideout"),
+		"the tree shows it with 🎭 just above Crowfoot Hideout (%s)" % ", ".join(labels))
+	t.check(_item_state(tab, "map") == "ok" and _item_text(tab, "scene").contains("Crowfoot Hideout"), "ready: its picture, and where it leads")
+	var scene_id := str(tab.encounter["id"])
+	launcher._run_campaign_encounter(&"3d")
+	await _frames(3)
+	t.check(t.current_scene != null and t.current_scene.scene_file_path == S.SCENE_TABLETOP_2D and S.map_path.ends_with("The Road scene.png"),
+		"a scene opens on the 2D table, even from Run 3D")
+	var ui: HudDmAgent = t.current_scene.hud.dm_agent_ui
+	t.check(ui.agent.tools.next_title.call() == "Crowfoot Hideout (cave)" and HudDmAgent.campaign().get("next") == "Crowfoot Hideout (cave)"
+		and CampaignStore.is_scene(HudDmAgent.campaign()["encounter"]), "the AI DM knows it is in a scene and what comes next (%s / %s)"
+		% [ui.agent.tools.next_title.call(), JSON.stringify(HudDmAgent.campaign()).left(300)])
+	ui.set_open(true)
+	ui.agent.entries.append({"kind": &"say", "text": "The road winds into the hills."})
+	var r := ui.go_to_next("They took the road north.")
+	t.check(r["ok"] and CampaignTab.pending_run.get("id") == CROWFOOT and CampaignTab.pending_run.get("view") == &"2d",
+		"go_to_next: the next encounter waits for the launcher")
+	await _wait(2.0)
+	await _frames(5)
+	t.check(S.map_path.ends_with("WWR 1.2 Crowfoot Hideout.jpg") and CampaignTab.pending_run.is_empty()
+		and t.current_scene.scene_file_path == S.SCENE_TABLETOP_2D, "the table left and the launcher ran Crowfoot Hideout at once")
+	var entry: Dictionary = _json(_dir().path_join("progress.json"))["encounters"][scene_id]
+	t.check(entry["status"] == "cleared" and entry["summary"] == "They took the road north.", "the scene is cleared with its summary")
+	var ui2: HudDmAgent = t.current_scene.hud.dm_agent_ui
+	t.check(ui2.agent.entries.any(func(e: Dictionary) -> bool: return e["text"] == "The road winds into the hills.")
+		and ui2.agent.entries.back()["text"] == "On to Crowfoot Hideout (cave)" and ui2.panel.visible,
+		"the AI DM's conversation came along, the panel open (%d entries, last %s, open %s)" % [ui2.agent.entries.size(),
+		JSON.stringify(ui2.agent.entries.back() if not ui2.agent.entries.is_empty() else {}), ui2.panel.visible])
+	t.check(not ui2.agent.entries.any(func(e: Dictionary) -> bool: return str(e["text"]).begins_with("(The table opened")),
+		"without a key the AI DM is not asked to begin")
+	var brain := BeginBrain.new()
+	ui2.agent.brain = brain
+	await ui2._begin("Crowfoot Hideout (cave)")
+	await _frames(3)
+	t.check(brain.got.size() == 1 and brain.got[0].contains("(The table opened Crowfoot Hideout (cave).)")
+		and brain.got[0].contains("show_read_aloud"), "with a brain it is asked to begin with the first read-aloud text (%s)" % [brain.got])
+
+	# 📖 Story: 🔊 Read aloud speaks a text in the AI DM's voice and marks it read for the prompt
+	var story: StoryPanel = t.current_scene.hud.story_ui.panel
+	t.check(story.speak.is_valid(), "the Story panel can read out loud")
+	var enc_dir := str(StoryPanel.context_for(S.map_path, "").get("enc_dir", ""))
+	CampaignStore.update_encounter(enc_dir, {"read_aloud": [{"title": "Cave mouth", "text": "Cold air breathes out of the dark."}]})
+	t.current_scene.hud.story_ui.set_open(true)
+	await _frames(3)
+	var read_btn: Button = null
+	for b: Button in story.read_box.find_children("", "Button", true, false):
+		if b.text == "🔊 Read aloud":
+			read_btn = b
+	t.check(read_btn != null, "each read-aloud text has 🔊 Read aloud")
+	var said := []
+	ui2.panel.speak_check.set_pressed_no_signal(false)
+	if read_btn != null:
+		ui2.agent.said.connect(func(x: String) -> void: said.append(x))
+		ui2.panel.status_label.text = ""
+		read_btn.pressed.emit()
+		await _frames(2)
+		# offline the voice answers at once that there is no key: that it tried is what counts here
+		t.check(ui2._speaking or ui2.panel.status_label.text.begins_with("🔊 "), "it is spoken even with 🔊 off: the DM asked for it (%s)"
+			% ui2.panel.status_label.text)
+		t.check(0 in HudDmAgent.read_so_far(enc_dir) and 0 in (HudDmAgent.campaign().get("read", []) as Array),
+			"and marked read, so the AI DM will not read it again")
+	t.check(said.is_empty(), "reading out is not the AI DM narrating")
+	await _wait(1.0)
+	ui2.audio.stop_speaking()
+	S.goto_launcher()
+	await _frames(3)
 	t.current_scene.queue_free()
 	await _frames(1)

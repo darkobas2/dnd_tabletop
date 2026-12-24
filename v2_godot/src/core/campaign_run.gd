@@ -332,6 +332,25 @@ static func is_current(campaign_dir: String, id: String) -> bool:
 
 ## Records the end in progress.json: {status: cleared | skipped, summary, rounds, defeated (foes only), pcs_downed,
 ## allies_down, xp}; the run's kept table state is released.
+## The encounter that follows [param enc_id] in [param scan_result] (CampaignScanner.scan): the first of its
+## encounter.json next that exists, else the one after it in the campaign's order (across chapters); {} at the end.
+static func next_of(scan_result: Dictionary, enc_id: String) -> Dictionary:
+	var all := CampaignScanner.encounters(scan_result)
+	var at := -1
+	for i in all.size():
+		if str(all[i]["id"]) == enc_id:
+			at = i
+	if at < 0:
+		return {}
+	var nx: Variant = (all[at]["data"] as Dictionary).get("next")
+	if typeof(nx) == TYPE_ARRAY:
+		for id: Variant in nx:
+			var e := CampaignScanner.find_encounter(scan_result, str(id))
+			if not e.is_empty() and str(e["id"]) != enc_id:
+				return e
+	return all[at + 1] if at + 1 < all.size() else {}
+
+
 static func end(campaign_dir: String, enc: Dictionary, result: Dictionary) -> Error:
 	var id: String = enc["id"]
 	var status := Coerce.to_str(result.get("status"), "cleared")

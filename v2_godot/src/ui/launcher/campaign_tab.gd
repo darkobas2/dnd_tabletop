@@ -40,7 +40,12 @@ var session_bar: CampaignSessionBar
 var party: CampaignPartyPanel
 var tree: Tree
 var add_chapter_btn: Button
+## The table's "on to the next encounter" (the AI DM's go_to_next_encounter): {dir, id, view (&"2d" | &"3d")}; the
+## launcher runs it as soon as it opens (Launcher._run_pending), then it is cleared. Kept across the scene change.
+static var pending_run: Dictionary = {}
+
 var add_encounter_btn: Button
+var add_scene_btn: Button
 var import_btn: Button
 var tree_buttons: HBoxContainer
 var store_label: Label
@@ -118,6 +123,8 @@ func _build_left() -> void:
 	left.add_child(tree_buttons)
 	add_chapter_btn = _button(tree_buttons, "＋ Chapter", "A new chapter folder \"NN Title\"", open_add_chapter)
 	add_encounter_btn = _button(tree_buttons, "＋ Encounter", "A new encounter in the selected chapter", open_add_encounter)
+	add_scene_btn = _button(tree_buttons, "＋ Scene", "A scene without a battle map (travel, talk, roleplay) before the "
+		+ "selected encounter, or at the end of the selected chapter", open_add_scene)
 	import_btn = _button(tree_buttons, "📥 Import maps…", "Sort a folder of map images (a map pack, photos or scans of your books) into chapters and encounters", open_import)
 	import_btn.theme_type_variation = &"LauncherAccent"
 	store_label = Label.new()
@@ -279,6 +286,8 @@ func _fill_tree() -> void:
 			var label := str(e["folder"])
 			if CampaignStore.folder_title(label) != str(e["title"]):
 				label = "%02d %s" % [maxi(0, CampaignStore.folder_number(label)), e["title"]] if CampaignStore.folder_number(label) >= 0 else str(e["title"])
+			if CampaignStore.is_scene(e["data"]):
+				label = "🎭 " + str(e["title"]) # a scene's place is its row: its folder number may not follow the order
 			it.set_text(0, "%s  %s" % [ICONS.get(status, "○"), label])
 			it.set_text(1, STATUS_LABELS.get(status, status))
 			it.set_custom_color(1, status_color(status))
@@ -299,6 +308,7 @@ func _fill_tree() -> void:
 	settings_btn.disabled = not has
 	add_chapter_btn.disabled = not has
 	add_encounter_btn.disabled = not has or (campaign["chapters"] as Array).is_empty()
+	add_scene_btn.disabled = add_encounter_btn.disabled
 	import_btn.disabled = not has
 
 
@@ -551,6 +561,26 @@ func open_add_encounter() -> void:
 			message.emit("Encounter not added: " + CampaignStore.last_error, &"error")
 			return
 		message.emit("%s added: put a map image into %s, or import maps" % [enc_dir.get_file(), enc_dir], &"success")
+		campaign = CampaignScanner.scan(str(campaign["dir"]))
+		select_encounter(CampaignStore.encounter_id(chapter, enc_dir.get_file()))
+		_fill_tree())
+
+
+## ＋ Scene: before the selected encounter (in its chapter), else at the end of the selected chapter.
+func open_add_scene() -> void:
+	if campaign.is_empty() or (campaign["chapters"] as Array).is_empty():
+		return
+	var chapter := selected_chapter if selected_chapter != "" else str(campaign["chapters"][0]["folder"])
+	var before := ""
+	if not encounter.is_empty() and str(encounter["chapter"]) == chapter:
+		before = str(encounter["folder"])
+	var where := ("before " + str(encounter["title"])) if before != "" else "at the end of " + chapter
+	_prompt("New scene %s" % where, "Scene title (the road, the tavern, meeting the patron…)", "The road to town", func(text: String) -> void:
+		var enc_dir := CampaignStore.add_scene(str(campaign["dir"]), chapter, text, before)
+		if enc_dir == "":
+			message.emit("Scene not added: " + CampaignStore.last_error, &"error")
+			return
+		message.emit("Scene %s added: write its read-aloud and notes; ▶ Run scene plays it with the AI DM" % enc_dir.get_file(), &"success")
 		campaign = CampaignScanner.scan(str(campaign["dir"]))
 		select_encounter(CampaignStore.encounter_id(chapter, enc_dir.get_file()))
 		_fill_tree())

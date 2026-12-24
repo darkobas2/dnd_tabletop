@@ -3,23 +3,38 @@ extends Node
 
 ## The AI DM's ears and mouth on this computer: push-to-talk recording from the default microphone (AudioServer's input
 ## frames, read every frame: AudioStreamMicrophone recorded only silence on PipeWire) as 16 kHz mono WAV, and playback of
-## speech (16-bit PCM) one line after another.
+## speech (16-bit mono PCM) through an AudioStreamGenerator: whole lines (play_pcm) and streamed pieces (push_pcm, then
+## flush) play one after another without gaps. A stream starts once PREBUFFER_S is waiting, or at flush().
 
 signal speaking_changed(on: bool)
 
 const RATE := 16000
 const MAX_SECONDS := 60.0
+const PREBUFFER_S := 0.25
+const BUFFER_S := 0.5
+
+## Bumped by stop_speaking(): a stream started before it must stop handing over audio.
+var epoch := 0
 
 var _recording := false
 var _samples := PackedFloat32Array()   # mono, at the input's mix rate
-var _out: AudioStreamPlayer
-var _queue: Array[AudioStreamWAV] = []
 var _started_ms := 0
+var _out: AudioStreamPlayer
+var _gen := AudioStreamGenerator.new()
+var _playback: AudioStreamGeneratorPlayback
+var _pending := PackedFloat32Array()   # speech not yet handed to the generator, from _read on
+var _read := 0
+var _rate := 0
+var _playing := false
+var _flushed := true                   # nothing more is on its way for now
+var _capacity := 0                     # the generator's free frames when empty
+var _odd := PackedByteArray()          # half a sample left over from the last piece
 
 
 func _ready() -> void:
+	_gen.buffer_length = BUFFER_S
 	_out = AudioStreamPlayer.new()
-	_out.finished.connect(_next)
+	_out.stream = _gen
 	add_child(_out)
 
 
@@ -72,6 +87,10 @@ func level() -> float:
 
 
 func _process(_delta: float) -> void:
+	if _playing:
+		_fill()
+		if _flushed and _queued() == 0 and _playback != null and _playback.get_frames_available() >= _capacity:
+			_finish()
 	if not _recording:
 		return
 	_drain(true)
@@ -95,39 +114,117 @@ func _drain(keep: bool) -> void:
 		_samples[at + i] = (frames[i].x + frames[i].y) * 0.5
 
 
-## Queues 16-bit mono PCM at [param rate] Hz.
+## Queues a whole line of 16-bit mono PCM at [param rate] Hz.
 func play_pcm(pcm: PackedByteArray, rate: int) -> void:
-	if pcm.is_empty():
+	push_pcm(pcm, rate)
+	flush()
+
+
+## Adds a streamed piece of 16-bit mono PCM; it starts playing once a little is waiting.
+func push_pcm(pcm: PackedByteArray, rate: int) -> void:
+	if not _odd.is_empty():
+		pcm = _odd + pcm
+		_odd = PackedByteArray()
+	if pcm.size() % 2 == 1:
+		_odd = pcm.slice(pcm.size() - 1)
+		pcm = pcm.slice(0, pcm.size() - 1)
+	if pcm.is_empty() or rate <= 0:
 		return
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = pcm
-	_queue.append(w)
-	if not _out.playing:
-		_next()
+	if not _playing and _queued() == 0:
+		_rate = rate
+	if _read > 0:
+		_pending = _pending.slice(_read)
+		_read = 0
+	_pending.append_array(pcm16_to_floats(pcm, rate, _rate))
+	_flushed = false
+	_start_if_ready()
+
+
+## Nothing more is coming for now: what is waiting plays even when it is short, and playback ends after it.
+func flush() -> void:
+	_flushed = true
+	_odd = PackedByteArray()
+	_start_if_ready()
 
 
 func stop_speaking() -> void:
-	_queue.clear()
+	epoch += 1
+	_pending = PackedFloat32Array()
+	_read = 0
+	_odd = PackedByteArray()
+	_flushed = true
+	_playing = false
+	_playback = null
 	_out.stop()
-	_out.stream = null
 	speaking_changed.emit(false)
 
 
 func is_speaking() -> bool:
-	return _out.playing or not _queue.is_empty()
+	return _playing or _queued() > 0
 
 
-func _next() -> void:
-	if _queue.is_empty():
-		_out.stream = null
-		speaking_changed.emit(false)
+func _queued() -> int:
+	return _pending.size() - _read
+
+
+func _start_if_ready() -> void:
+	if _playing or _queued() == 0 or (not _flushed and _queued() < int(PREBUFFER_S * _rate)):
 		return
-	_out.stream = _queue.pop_front()
+	_gen.mix_rate = _rate
 	_out.play()
+	_playback = _out.get_stream_playback() as AudioStreamGeneratorPlayback
+	_capacity = _playback.get_frames_available() if _playback != null else 0
+	_playing = true
+	_fill()
 	speaking_changed.emit(true)
+
+
+## Hands the generator as much waiting speech as it has room for.
+func _fill() -> void:
+	if _playback == null:
+		return
+	var n := mini(_playback.get_frames_available(), _queued())
+	if n <= 0:
+		return
+	var frames := PackedVector2Array()
+	frames.resize(n)
+	for i in n:
+		var v := _pending[_read + i]
+		frames[i] = Vector2(v, v)
+	_playback.push_buffer(frames)
+	_read += n
+
+
+func _finish() -> void:
+	_playing = false
+	_playback = null
+	_out.stop()
+	_pending = PackedFloat32Array()
+	_read = 0
+	speaking_changed.emit(false)
+
+
+## 16-bit mono PCM at [param from_rate] Hz as float samples at [param to_rate] Hz (linear resampling).
+static func pcm16_to_floats(pcm: PackedByteArray, from_rate: int, to_rate: int) -> PackedFloat32Array:
+	var n := pcm.size() >> 1
+	var out := PackedFloat32Array()
+	if n == 0:
+		return out
+	if from_rate == to_rate or from_rate <= 0 or to_rate <= 0:
+		out.resize(n)
+		for i in n:
+			out[i] = pcm.decode_s16(i * 2) / 32768.0
+		return out
+	var step := float(from_rate) / to_rate
+	var m := int(n / step)
+	out.resize(m)
+	for i in m:
+		var at := i * step
+		var a := int(at)
+		var b := mini(a + 1, n - 1)
+		var t := at - a
+		out[i] = (pcm.decode_s16(a * 2) * (1.0 - t) + pcm.decode_s16(b * 2) * t) / 32768.0
+	return out
 
 
 ## The loudest sample of a WAV file from to_wav() (0..32767).

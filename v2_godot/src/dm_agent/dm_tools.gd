@@ -27,6 +27,17 @@ var awaiting: Dictionary = {}
 var whisper_phone: Callable = func(_c: CreatureState, _text: String) -> bool: return false
 ## (read-aloud index) -> shown on the phones and the TV.
 var show_text: Callable = func(_i: int) -> bool: return false
+## (read-aloud index) -> its text, word for word ("" = no such text).
+var read_aloud_text: Callable = func(_i: int) -> String: return ""
+## (text) -> spoken aloud at the table (false while the AI DM's speech is off).
+var speak_text: Callable = func(_t: String) -> bool: return false
+## (read-aloud index): it has been read out or shown, the prompt marks it.
+var read_done: Callable = func(_i: int) -> void: pass
+## The campaign's next encounter's title ("" = none: outside a campaign, or the last one).
+var next_title: Callable = func() -> String: return ""
+## (summary) -> {ok, error}: ends this scene or encounter for now and opens the next one (the table goes back to the
+## launcher, which runs it). Only after the DM's ✓.
+var next_encounter: Callable = func(_summary: String) -> Dictionary: return {"ok": false, "error": "Not in a campaign."}
 var rules: DmRules
 var _answers := PackedStringArray()
 
@@ -60,7 +71,8 @@ static func declarations() -> Array:
 			{"expression": _p("STRING", "Dice notation"), "reason": _p("STRING", "What the roll is for")}, ["expression"]),
 		_decl("ask_roll", "Ask players to roll a check or saving throw. Those with a phone roll there and the results come "
 			+ "back to you by themselves in a later message; for the others it says to ask at the table (their player "
-			+ "rolls real dice and the DM tells you the result). Ask everyone who takes part at once.",
+			+ "rolls real dice and the DM tells you the result). Only the characters who actually do it: the one who "
+			+ "acts, or the one the party chose; everyone only when each of them does it (a group check, a save).",
 			{"creature_ids": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "The players' creature ids"},
 				"kind": {"type": "STRING", "enum": ["skill", "ability", "save"], "description": "Skill check, plain ability check or saving throw"},
 				"key": _p("STRING", "The skill (perception, stealth, sleight-of-hand, ...) or the ability (STR, DEX, CON, INT, WIS, CHA)"),
@@ -111,7 +123,8 @@ static func declarations() -> Array:
 			["creature_id", "amount"]),
 		_decl("whisper", "A private message to one player's phone (what only their character notices, a secret).",
 			{"creature_id": id_p, "text": _p("STRING", "The message")}, ["creature_id", "text"]),
-		_decl("show_read_aloud", "Show one of the encounter's read-aloud texts on the players' phones and the TV.",
+		_decl("show_read_aloud", "Read one of the encounter's read-aloud texts to the table word for word: it is spoken "
+			+ "aloud in your voice and shown on the players' phones and the TV. Do not narrate the same text yourself.",
 			{"index": _p("INTEGER", "Its number in the campaign section, from 0")}, ["index"]),
 		_decl("move_creature", "Move a creature (its top-left cell) to a cell along a path around walls and others. In "
 			+ "combat no further than its speed (twice with dash). Use for NPCs and monsters, not the players' characters.",
@@ -135,6 +148,9 @@ static func declarations() -> Array:
 			{"creature_id": id_p, "value": _p("INTEGER", "The initiative total")}, ["creature_id", "value"]),
 		_decl("next_turn", "End the current turn and go to the next combatant.", {}),
 		_decl("end_combat", "End combat.", {}),
+		_decl("go_to_next_encounter", "The party has reached the campaign's next encounter (named in the prompt): close "
+			+ "this scene or encounter and open the next one's map. Only when the story really gets there; the DM approves it.",
+			{"summary": _p("STRING", "One line for the DM's log: what happened here")}),
 	]
 
 
@@ -158,6 +174,9 @@ func describe(tool_name: String, args: Dictionary) -> String:
 		"set_initiative": return "Initiative %d for %s" % [int(args.get("value", 0)), who]
 		"next_turn": return "⏭ Next turn"
 		"end_combat": return "🏁 End combat"
+		"go_to_next_encounter":
+			var t: String = next_title.call()
+			return "➡ On to %s" % (t if t != "" else "the next encounter")
 		"creature_details": return "📖 Reads %s's stat block" % who
 		"monster_attack": return "⚔ %s attacks %s: %s%s" % [_name_of(str(args.get("attacker_id", ""))), _name_of(str(args.get("target_id", ""))),
 			args.get("attack", ""), " ×%d" % int(args.get("count", 0)) if int(args.get("count", 0)) > 1 else ""]
@@ -175,7 +194,7 @@ func describe(tool_name: String, args: Dictionary) -> String:
 		"remove_effect": return "✕ Remove the area %s" % _effect_name(str(args.get("effect_id", "")))
 		"set_temp_hp": return "🛡 %d temporary HP for %s" % [int(args.get("amount", 0)), who]
 		"whisper": return "🤫 To %s: %s" % [who, args.get("text", "")]
-		"show_read_aloud": return "📨 Show read-aloud text %d to the players" % int(args.get("index", 0))
+		"show_read_aloud": return "📖 Read out read-aloud text %d" % int(args.get("index", 0))
 		"look_up_rule": return "📖 Looks up %s" % args.get("query", "")
 		"look_at_table": return "👀 Looks at the table"
 		"read_log": return "📜 Reads the log"
@@ -279,8 +298,18 @@ func run(tool_name: String, args: Dictionary) -> Dictionary:
 				return _err("Nothing to whisper.")
 			return _ok({"sent": true}) if whisper_phone.call(c, text) else _err("%s's player has no phone connected: tell the DM." % c.name)
 		"show_read_aloud":
-			return _ok({"shown": true}) if show_text.call(int(args.get("index", 0))) \
-				else _err("Could not show it: no such text, or the phones are not on.")
+			var i := int(args.get("index", 0))
+			var text := str(read_aloud_text.call(i)).strip_edges()
+			var shown := bool(show_text.call(i))
+			if text == "" and not shown:
+				return _err("There is no read-aloud text %d." % i)
+			var spoken := text != "" and bool(speak_text.call(text))
+			if not shown and not spoken:
+				return _err(("Read-aloud %d could not reach the table (the phones are not on and speech is off): "
+					+ "narrate it yourself.") % i)
+			read_done.call(i)
+			return _ok({"shown": shown, "spoken": spoken, "note": "The table heard it word for word. Do not repeat "
+				+ "it: go on from where it ends." if spoken else "It is on the phones and the TV: read it out yourself."})
 		"damage": return _creature_change(args, func(c: CreatureState) -> String:
 			var n := int(args.get("amount", 0))
 			if n <= 0:
@@ -322,6 +351,13 @@ func run(tool_name: String, args: Dictionary) -> Dictionary:
 				return _err("Not in combat.")
 			enc.end_combat()
 			return _ok({"ended": true})
+		"go_to_next_encounter":
+			if enc.initiative.in_combat:
+				return _err("Combat is still going: end it first.")
+			if str(next_title.call()) == "":
+				return _err("There is no next encounter in the campaign.")
+			var r: Dictionary = next_encounter.call(str(args.get("summary", "")).strip_edges())
+			return _ok({"opening": next_title.call()}) if r.get("ok", false) else _err(str(r.get("error", "Cannot go on.")))
 	return _err("Unknown action %s." % tool_name)
 
 

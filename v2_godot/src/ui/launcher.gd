@@ -109,6 +109,8 @@ func _ready() -> void:
 		_refresh_roster_ui()
 	if campaign_tab.wants_focus():
 		tab_container.current_tab = campaign_tab.get_index()
+	if not CampaignTab.pending_run.is_empty():
+		_run_pending.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -1003,12 +1005,30 @@ func _on_campaign_characters_changed() -> void:
 	_refresh_roster_ui()
 
 
-## The Campaign tab's Run: the selected encounter with the campaign's party (CampaignTab.start_selected).
+## The Campaign tab's Run: the selected encounter with the campaign's party (CampaignTab.start_selected). A scene
+## always opens on the 2D table.
 func _run_campaign_encounter(view: StringName) -> void:
 	_flush_pending_saves()
+	var scene := CampaignStore.is_scene(campaign_tab.encounter.get("data", {}))
 	var err := campaign_tab.start_selected()
 	if err == OK or err == ERR_FILE_CORRUPT:
-		_go_after_character_edits(Session.goto_tabletop_3d if view == &"3d" else Session.goto_tabletop_2d)
+		_go_after_character_edits(Session.goto_tabletop_3d if view == &"3d" and not scene else Session.goto_tabletop_2d)
+
+
+## The table sent the party on to the next encounter (CampaignTab.pending_run): select it and run it; when that fails
+## the launcher stays, with the encounter selected and the reason in the status line.
+func _run_pending() -> void:
+	var run := CampaignTab.pending_run
+	CampaignTab.pending_run = {}
+	if run.is_empty():
+		return
+	tab_container.current_tab = campaign_tab.get_index()
+	if str(campaign_tab.campaign.get("dir", "")) != str(run["dir"]):
+		campaign_tab.select_campaign(str(run["dir"]))
+	if not campaign_tab.select_encounter(str(run["id"])):
+		show_status("The next encounter (%s) is not in the campaign any more." % run["id"], &"warning")
+		return
+	_run_campaign_encounter(StringName(run.get("view", &"2d")))
 
 
 ## When the classic app (V1) changed characters on this map, the DM decides first (CharacterEditsDialog).

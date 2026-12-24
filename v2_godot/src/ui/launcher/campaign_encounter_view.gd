@@ -258,10 +258,14 @@ func _show_map() -> void:
 	prepare_btn.disabled = not can_write or status in ["in_progress", "cleared", "skipped"]
 	keep_btn.disabled = not can_write or int(readiness.get("placed", 0)) == 0
 	reset_btn.disabled = not can_write or path == ""
+	var scene := CampaignStore.is_scene(encounter.get("data", {}))
 	for b: Button in [run_btn, run3d_btn]: # the table saves into the encounter folder
-		b.disabled = path == "" or not can_write
+		b.disabled = path == "" or not can_write or (scene and b == run3d_btn)
 		b.tooltip_text = ("Cannot run: " + why) if why != "" \
+			else "A scene plays on the 2D table" if scene and b == run3d_btn \
+			else "Play the scene with the party: the AI DM narrates over its picture" if scene \
 			else "Open the encounter on the %s table with the party" % ("2D" if b == run_btn else "3D")
+	run_btn.text = "▶ Run scene" if scene else "▶ Run 2D"
 	end_btn.disabled = not can_write or status in ["cleared", "skipped"]
 	end_btn.theme_type_variation = &"LauncherAccent" if status == "in_progress" else &""
 

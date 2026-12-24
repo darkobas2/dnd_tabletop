@@ -31,7 +31,7 @@ static func core_rules() -> String:
 	return FileAccess.get_file_as_string(RULES_FILE).strip_edges() if FileAccess.file_exists(RULES_FILE) else ""
 
 
-## [param campaign]: {title, ruleset, encounter (encounter.json data), chapter} or {}; [param table]: DmTools.snapshot().
+## [param campaign]: {title, ruleset, encounter (encounter.json data), chapter, next (the next encounter's title)} or {}; [param table]: DmTools.snapshot().
 static func build(language: String, campaign: Dictionary, table: Dictionary) -> String:
 	var out := PackedStringArray([instructions()])
 	out.append("# The table's language\nSpeak %s." % LANGUAGES.get(language, language))
@@ -57,12 +57,28 @@ static func campaign_section(campaign: Dictionary) -> String:
 	var e: Dictionary = campaign.get("encounter", {}) if campaign.get("encounter") is Dictionary else {}
 	if e.is_empty():
 		return "\n".join(lines)
-	lines.append("Current encounter: " + Coerce.to_str(e.get("title"), "?"))
+	if CampaignStore.is_scene(e):
+		lines.append("Current scene: " + Coerce.to_str(e.get("title"), "?"))
+		lines.append("This is a scene, not a battle map: the picture on the TV only sets the mood. Travel, talk, "
+			+ "roleplay and investigation happen here; there are no monsters to move and no combat. If a fight breaks "
+			+ "out or the party reaches the next encounter, propose go_to_next_encounter.")
+	else:
+		lines.append("Current encounter: " + Coerce.to_str(e.get("title"), "?"))
+	var nx := Coerce.to_str(campaign.get("next"), "")
+	if nx != "":
+		lines.append("Next encounter: %s. When the story gets there (and not before), propose go_to_next_encounter." % nx)
 	var texts: Array = e.get("read_aloud", []) if e.get("read_aloud") is Array else []
+	var done: Array = campaign.get("read", []) if campaign.get("read") is Array else []
+	var any := false
 	for i in texts.size():
 		var t: Variant = texts[i]
 		if t is Dictionary and str(t.get("text", "")).strip_edges() != "":
-			lines.append("\n## Read-aloud %d: %s\n%s" % [i, Coerce.to_str(t.get("title"), ""), str(t["text"]).strip_edges()])
+			if not any:
+				lines.append("\nThe read-aloud texts below are the campaign's own words. When the story reaches one, read it "
+					+ "with show_read_aloud (word for word) instead of telling it yourself.")
+				any = true
+			lines.append("\n## Read-aloud %d: %s%s\n%s" % [i, Coerce.to_str(t.get("title"), ""),
+				" (already read)" if (i in done or float(i) in done) else "", str(t["text"]).strip_edges()])
 	var notes: Variant = e.get("notes")
 	if notes is Dictionary:
 		for k: String in notes:

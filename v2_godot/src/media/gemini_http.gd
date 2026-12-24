@@ -232,6 +232,161 @@ func _call(url: String, headers: PackedStringArray, method: int, body: String, t
 	return p.result
 
 
+## A POST answered with server-sent events, read as they arrive (HTTPClient, polled every frame; HTTPRequest only
+## hands over the whole body): [param on_event] (event: Dictionary) -> bool gets each "data:" JSON object, and false
+## stops reading. [param timeout] is the longest wait for the next bytes. No redirects are followed.
+## {ok, error, code, retryable, stopped (on_event said stop), cancelled, refused}
+func _sse_post(url: String, key: String, body: String, timeout: float, serial: int, on_event: Callable) -> Dictionary:
+	if serial != _serial:
+		return {"ok": false, "cancelled": true, "error": "Cancelled.", "code": 0}
+	var refused := refusal(url)
+	if refused != "":
+		push_error(refused)
+		return {"ok": false, "refused": true, "error": refused, "retryable": false, "code": 0}
+	var u := _split_url(url)
+	if u.is_empty():
+		return {"ok": false, "error": "Not a web address: %s" % _host_of(url), "retryable": false, "code": 0}
+	var c := HTTPClient.new()
+	var limit_ms := int(timeout * 1000.0)
+	var deadline := Time.get_ticks_msec() + limit_ms
+	if c.connect_to_host(str(u["host"]), int(u["port"]), TLSOptions.client() if u["https"] else null) != OK:
+		return _sse_failed(c, HTTPRequest.RESULT_CANT_CONNECT, url, key)
+	while c.get_status() in [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING]:
+		c.poll()
+		if not await _next_frame(serial):
+			return _sse_cancelled(c)
+		if Time.get_ticks_msec() > deadline:
+			return _sse_failed(c, HTTPRequest.RESULT_TIMEOUT, url, key)
+	match c.get_status():
+		HTTPClient.STATUS_CONNECTED:
+			pass
+		HTTPClient.STATUS_CANT_RESOLVE:
+			return _sse_failed(c, HTTPRequest.RESULT_CANT_RESOLVE, url, key)
+		HTTPClient.STATUS_TLS_HANDSHAKE_ERROR:
+			return _sse_failed(c, HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, url, key)
+		_:
+			return _sse_failed(c, HTTPRequest.RESULT_CANT_CONNECT, url, key)
+	var headers := PackedStringArray([_auth_header(key), "Content-Type: application/json", "Accept: text/event-stream"])
+	if c.request(HTTPClient.METHOD_POST, str(u["path"]), headers, body) != OK:
+		return _sse_failed(c, HTTPRequest.RESULT_REQUEST_FAILED, url, key)
+	while c.get_status() == HTTPClient.STATUS_REQUESTING:
+		c.poll()
+		if not await _next_frame(serial):
+			return _sse_cancelled(c)
+		if Time.get_ticks_msec() > deadline:
+			return _sse_failed(c, HTTPRequest.RESULT_TIMEOUT, url, key)
+	if not c.has_response():
+		return _sse_failed(c, HTTPRequest.RESULT_NO_RESPONSE, url, key)
+	var code := c.get_response_code()
+	var raw := PackedByteArray()      # the whole body of an error answer
+	var parser := SseParser.new()
+	deadline = Time.get_ticks_msec() + limit_ms
+	while c.get_status() == HTTPClient.STATUS_BODY:
+		c.poll()
+		var chunk := c.read_response_body_chunk()
+		if chunk.is_empty():
+			if not await _next_frame(serial):
+				return _sse_cancelled(c)
+			if Time.get_ticks_msec() > deadline:
+				return _sse_failed(c, HTTPRequest.RESULT_TIMEOUT, url, key)
+			continue
+		deadline = Time.get_ticks_msec() + limit_ms
+		if code != 200:
+			raw.append_array(chunk)
+			continue
+		for ev in parser.feed(chunk):
+			if not on_event.call(ev):
+				c.close()
+				return {"ok": true, "error": "", "code": code, "stopped": true}
+	var interrupted := c.get_status() != HTTPClient.STATUS_CONNECTED and c.get_status() != HTTPClient.STATUS_DISCONNECTED
+	if code != 200:
+		c.close()
+		var e := _describe_failure({"result": HTTPRequest.RESULT_SUCCESS, "code": code, "body": raw}, url, key)
+		return {"ok": false, "error": e.error, "retryable": e.retryable, "code": code}
+	for ev in parser.finish():
+		if not on_event.call(ev):
+			break
+	c.close()
+	if interrupted:
+		return _sse_failed(c, HTTPRequest.RESULT_CONNECTION_ERROR, url, key)
+	return {"ok": true, "error": "", "code": code}
+
+
+func _sse_failed(c: HTTPClient, result: int, url: String, key: String) -> Dictionary:
+	c.close()
+	var e := _describe_failure({"result": result, "code": 0}, url, key)
+	return {"ok": false, "error": e.error, "retryable": e.retryable, "code": 0, "result": result}
+
+
+func _sse_cancelled(c: HTTPClient) -> Dictionary:
+	c.close()
+	return {"ok": false, "cancelled": true, "error": "Cancelled.", "code": 0}
+
+
+## false = cancelled meanwhile (or out of the tree).
+func _next_frame(serial: int) -> bool:
+	if serial != _serial or not is_inside_tree():
+		return false
+	await get_tree().process_frame
+	return serial == _serial and is_inside_tree()
+
+
+## Server-sent events, fed in pieces: feed() returns the events completed so far, finish() the last one. Each event is
+## its "data:" lines joined and read as a JSON object (anything else is skipped).
+class SseParser:
+	extends RefCounted
+	var _buf := PackedByteArray()
+	var _data: PackedStringArray = []
+
+	func feed(bytes: PackedByteArray) -> Array[Dictionary]:
+		_buf.append_array(bytes)
+		var out: Array[Dictionary] = []
+		var start := 0
+		var nl := _buf.find(10)
+		while nl >= 0:
+			_line(_buf.slice(start, nl).get_string_from_utf8().trim_suffix("\r"), out)
+			start = nl + 1
+			nl = _buf.find(10, start)
+		_buf = _buf.slice(start)
+		return out
+
+	func finish() -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
+		if not _buf.is_empty():
+			_line(_buf.get_string_from_utf8().trim_suffix("\r"), out)
+			_buf = PackedByteArray()
+		_line("", out)
+		return out
+
+	func _line(line: String, out: Array[Dictionary]) -> void:
+		if line == "":
+			if not _data.is_empty():
+				var json := JSON.new()   # not JSON.parse_string: that logs an error for every line that is not JSON
+				if json.parse("\n".join(_data)) == OK and json.data is Dictionary:
+					out.append(json.data)
+				_data.clear()
+		elif line.begins_with("data:"):
+			_data.append(line.substr(6) if line.begins_with("data: ") else line.substr(5))
+
+
+## {https, host, port, path} of an http(s) URL; {} for anything else.
+static func _split_url(url: String) -> Dictionary:
+	var https := url.begins_with("https://")
+	if not https and not url.begins_with("http://"):
+		return {}
+	var rest := url.substr(8 if https else 7)
+	var slash := rest.find("/")
+	var authority := rest if slash < 0 else rest.substr(0, slash)
+	var port := 443 if https else 80
+	var colon := authority.rfind(":")
+	if colon >= 0 and not authority.ends_with("]"):
+		port = int(authority.substr(colon + 1))
+	var host := _host_of(url).trim_prefix("[").trim_suffix("]")
+	if host == "" or port <= 0:
+		return {}
+	return {"https": https, "host": host, "port": port, "path": "/" if slash < 0 else rest.substr(slash)}
+
+
 ## false = cancelled meanwhile.
 func _sleep(seconds: float, serial: int) -> bool:
 	if serial != _serial or not is_inside_tree():

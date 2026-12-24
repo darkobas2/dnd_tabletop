@@ -19,6 +19,13 @@ const RIGHTS: PackedStringArray = ["third-party-private", "own", "cc-by", "ai"]
 ## Maps from books and packs the DM owns: never uploaded to Google (Veo, AI edits).
 const PRIVATE_RIGHTS := "third-party-private"
 const STATUSES: PackedStringArray = ["unvisited", "ready", "in_progress", "cleared", "skipped"]
+## encounter.json "kind": a map encounter (the default) or a scene without a battle map (travel, talk, roleplay) that
+## runs on the 2D table over its picture.
+const KIND_ENCOUNTER := "encounter"
+const KIND_SCENE := "scene"
+## A new scene's backdrop: a plain picture of this size, on a placeholder grid of SCENE_GRID cells.
+const SCENE_SIZE := Vector2i(1600, 900)
+const SCENE_GRID := Vector2i(16, 9)
 ## Reserved for session notes; never a chapter.
 const SESSIONS_FOLDER := "sessions"
 ## Seconds between two routine backups of one file (destructive actions always back up first).
@@ -319,7 +326,7 @@ static func add_chapter(dir: String, title: String, number: int = -1) -> String:
 ## A new "NN Title" encounter folder in [param chapter_folder] with its encounter.json ([param fields] added), listed
 ## in campaign.json; the folder's path, "" on failure.
 static func add_encounter(dir: String, chapter_folder: String, title: String, fields: Dictionary = {},
-		number: int = -1) -> String:
+		number: int = -1, before: String = "") -> String:
 	if not _writable():
 		return ""
 	var chapter_dir := dir.path_join(chapter_folder)
@@ -335,7 +342,7 @@ static func add_encounter(dir: String, chapter_folder: String, title: String, fi
 		if err != OK:
 			last_error = ConfigManager.last_error
 	if err == OK:
-		err = list_encounter(dir, chapter_folder, folder)
+		err = list_encounter(dir, chapter_folder, folder, before)
 	if err != OK:
 		if last_error == "":
 			last_error = error_string(err)
@@ -343,8 +350,81 @@ static func add_encounter(dir: String, chapter_folder: String, title: String, fi
 	return enc_dir
 
 
+## Whether encounter.json [param data] is a scene (kind "scene"): no battle map, the 2D table only.
+static func is_scene(data: Dictionary) -> bool:
+	return Coerce.to_str(data.get("kind"), KIND_ENCOUNTER) == KIND_SCENE
+
+
+## A scene in [param chapter_folder]: an encounter of kind "scene" whose map is a plain backdrop picture (replace it
+## with ＋ Map ▾ like any map), registered on a placeholder grid; the party starts in a row low in the middle
+## (party_start "*"). Its rights are "own" (the app drew it).
+## [param before]: an encounter folder of that chapter the scene comes just before (listed before it in campaign.json
+## — its folder takes the next free number, the list gives the order —; an encounter whose next was that one now leads
+## to the scene, and the scene leads on to it); "" = at the end.
+## "" = failed (last_error).
+static func add_scene(dir: String, chapter_folder: String, title: String, before: String = "") -> String:
+	var spare := []
+	var mid := floori(SCENE_GRID.x / 2.0)
+	for c in range(mid - 4, mid + 4): # the party stands in a row low in the middle
+		spare.append([c, SCENE_GRID.y - 2])
+	var fields := {"kind": KIND_SCENE, "rights": "own", "party_start": {"*": spare}}
+	var before_id := encounter_id(chapter_folder, before) if before != "" else ""
+	if before_id != "":
+		fields["next"] = [before_id]
+	var enc_dir := add_encounter(dir, chapter_folder, title, fields, -1, before)
+	if enc_dir == "":
+		return ""
+	if before_id != "":
+		_repoint_next(dir, before_id, encounter_id(chapter_folder, enc_dir.get_file()))
+	var t := Coerce.to_str(load_encounter(enc_dir)["data"].get("title"), title)
+	var file := unique_map_name(safe_name(t) + " scene.png")
+	var err := scene_backdrop().save_png(enc_dir.path_join(file))
+	if err == OK:
+		err = register_map(file, SCENE_GRID)
+	if err == OK:
+		err = update_encounter(enc_dir, {"map": file})
+	if err != OK:
+		if last_error == "":
+			last_error = "the scene's picture: " + error_string(err)
+		return ""
+	return enc_dir
+
+
+## Every encounter of the campaign whose next names [param from] names [param to] instead (the new scene itself is
+## left alone). A failed write is reported in last_error but does not undo the scene.
+static func _repoint_next(dir: String, from: String, to: String) -> void:
+	var m := load_campaign(dir)
+	if not m["ok"]:
+		return
+	for ch: Variant in ((m["data"] as Dictionary).get("chapters", []) as Array):
+		if typeof(ch) != TYPE_DICTIONARY:
+			continue
+		var chapter := Coerce.to_str((ch as Dictionary).get("folder"), "")
+		for f: Variant in ((ch as Dictionary).get("encounters", []) as Array):
+			var id := encounter_id(chapter, str(f))
+			if id == to:
+				continue
+			var path := dir.path_join(chapter).path_join(str(f))
+			var e := load_encounter(path)
+			var nx: Variant = (e["data"] as Dictionary).get("next") if e["ok"] else null
+			if typeof(nx) == TYPE_ARRAY and (nx as Array).has(from):
+				var list: Array = (nx as Array).duplicate()
+				list[list.find(from)] = to
+				update_encounter(path, {"next": list})
+
+
+## The plain picture a new scene starts with: a dark vertical gradient.
+static func scene_backdrop() -> Image:
+	var img := Image.create(SCENE_SIZE.x, SCENE_SIZE.y, false, Image.FORMAT_RGB8)
+	var top := Color(0.16, 0.13, 0.11)
+	var bottom := Color(0.06, 0.05, 0.05)
+	for y in SCENE_SIZE.y:
+		img.fill_rect(Rect2i(0, y, SCENE_SIZE.x, 1), top.lerp(bottom, float(y) / float(SCENE_SIZE.y - 1)))
+	return img
+
+
 ## Adds the encounter folder to its chapter's list in campaign.json (the chapter is listed too when it was not).
-static func list_encounter(dir: String, chapter_folder: String, encounter_folder: String) -> Error:
+static func list_encounter(dir: String, chapter_folder: String, encounter_folder: String, before: String = "") -> Error:
 	return modify_campaign(dir, func(m: Dictionary) -> Dictionary:
 		var chapters: Array = m["chapters"] if typeof(m.get("chapters")) == TYPE_ARRAY else []
 		var ch: Dictionary = {}
@@ -356,7 +436,11 @@ static func list_encounter(dir: String, chapter_folder: String, encounter_folder
 			chapters.append(ch)
 		var list: Array = ch["encounters"] if typeof(ch.get("encounters")) == TYPE_ARRAY else []
 		if not list.has(encounter_folder):
-			list.append(encounter_folder)
+			var at := list.find(before) if before != "" else -1
+			if at >= 0:
+				list.insert(at, encounter_folder)
+			else:
+				list.append(encounter_folder)
 		ch["encounters"] = list
 		m["chapters"] = chapters
 		return m)

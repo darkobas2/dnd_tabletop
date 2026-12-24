@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_protection()
 	_test_privacy()
 	_test_scanner()
+	_test_scenes()
 	_test_readiness_and_prepare()
 	_test_reset_and_capture()
 	_test_summary()
@@ -200,6 +201,50 @@ func _test_scanner() -> void:
 	check(CampaignScanner.find_encounter(s, e["id"])["path"] == a and CampaignScanner.encounters(s).size() == 3
 		and CampaignScanner.campaign_dir_of(a.path_join("Map.jpg")) == dir and CampaignScanner.campaign_dir_of(base) == "",
 		"find_encounter / encounters / campaign_dir_of")
+
+
+func _test_scenes() -> void:
+	section("scenes: no battle map, a backdrop picture, placed before an encounter, next")
+	_use_base("scenes")
+	var dir := CampaignStore.create_campaign({"title": "Sc", "code": "SC"})
+	var ch := CampaignStore.add_chapter(dir, "One")
+	var brawl := CampaignStore.add_encounter(dir, ch, "The Brawl")
+	var cellar := CampaignStore.add_encounter(dir, ch, "The Cellar")
+	CampaignStore.update_encounter(brawl, {"next": [CampaignStore.encounter_id(ch, cellar.get_file())]})
+	var road := CampaignStore.add_scene(dir, ch, "The Road", brawl.get_file())
+	check(road != "", "a scene is added (%s)" % CampaignStore.last_error)
+	var data := _json(road.path_join("encounter.json"))
+	check(data["kind"] == "scene" and CampaignStore.is_scene(data) and data["rights"] == "own"
+		and not CampaignStore.is_scene(_json(brawl.path_join("encounter.json"))), "kind scene, rights own; an encounter is no scene")
+	check((data["party_start"]["*"] as Array).size() == 8 and data["party_start"]["*"][0] == [4, 7], "the party starts in a row low in the middle")
+	var pic := road.path_join(str(data["map"]))
+	check(str(data["map"]) == "The Road scene.png" and FileAccess.file_exists(pic)
+		and Vector2i(Image.load_from_file(pic).get_size()) == CampaignStore.SCENE_SIZE, "its map is a backdrop picture of SCENE_SIZE")
+	check(not ConfigManager.get_map_entry(CampaignStore.root_dir(), str(data["map"])).is_empty(), "registered like any campaign map")
+	var s := CampaignScanner.scan(dir)
+	var order: Array = (s["chapters"][0]["encounters"] as Array).map(func(e: Dictionary) -> String: return e["title"])
+	check_eq(order, ["The Road", "The Brawl", "The Cellar"], "listed just before the selected encounter")
+	var road_id := CampaignStore.encounter_id(ch, road.get_file())
+	var brawl_id := CampaignStore.encounter_id(ch, brawl.get_file())
+	check_eq(data["next"], [brawl_id], "the scene leads on to the encounter it was put before")
+	check_eq(CampaignRun.next_of(s, road_id)["title"], "The Brawl", "next_of: encounter.json's next")
+	check_eq(CampaignRun.next_of(s, brawl_id)["title"], "The Cellar", "next_of: next of an encounter")
+	check(CampaignRun.next_of(s, CampaignStore.encounter_id(ch, cellar.get_file())).is_empty(), "the last one has none")
+	var first := CampaignStore.add_scene(dir, ch, "Arrival")
+	var s2 := CampaignScanner.scan(dir)
+	check_eq((s2["chapters"][0]["encounters"] as Array).back()["title"], "Arrival", "no encounter given: at the end of the chapter")
+	CampaignStore.update_encounter(cellar, {"next": [CampaignStore.encounter_id(ch, brawl.get_file())]})
+	CampaignStore.add_scene(dir, ch, "Back Stairs", brawl.get_file())
+	var cellar_next: Array = _json(cellar.path_join("encounter.json"))["next"]
+	check(cellar_next.size() == 1 and str(cellar_next[0]).ends_with("Back Stairs"), "an encounter whose next was that one now leads to the new scene")
+	check(CampaignRun.next_of(CampaignScanner.scan(dir), CampaignStore.encounter_id(ch, first.get_file())).is_empty(),
+		"without next: the one after it in the order (none after the last)")
+	var r := CampaignReadiness.check(s, _enc(dir, ch, road.get_file()), [])
+	var keys: Array = (r["items"] as Array).map(func(i: Dictionary) -> String: return i["key"])
+	check(r["ready"] and _state(r, "map") == "ok" and not "grid" in keys and not "walls" in keys and not "creatures" in keys,
+		"readiness: the picture is enough; no grid, walls or creatures for a scene")
+	check(str((r["items"] as Array).filter(func(i: Dictionary) -> bool: return i["key"] == "scene")[0]["text"]).contains("The Brawl"),
+		"and it names where it leads")
 
 
 func _test_readiness_and_prepare() -> void:

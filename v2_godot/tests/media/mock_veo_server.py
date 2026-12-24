@@ -34,7 +34,9 @@ ARGS = None
 LOCK = threading.RLock()   # never held while sending a response (send_response() logs, and log() takes it too)
 STATE = {"scenario": {"mode": "block" if os.environ.get("MOCK_BLOCK") == "1" else "ok", "polls": 2, "video": ""},
          "ops": {}, "requests": [], "models": [], "image_scenario": {"mode": "png", "image": "", "delay": 0},
-         "image_requests": []}
+         "image_requests": [], "tts_scenario": {"mode": "stream", "delay": 0.05}, "tts_requests": []}
+# Streamed speech: these pieces of 16-bit PCM, one step.delta each (the last one has an odd length on purpose).
+TTS_PIECES = (bytes(range(0, 200)), bytes(range(200, 256)) + bytes(100), bytes(51))
 IMAGE_SIZES = ("1K", "2K", "4K")
 # Gemini 3 image models; 1:4, 4:1, 1:8 and 8:1 are Nano Banana 2 only.
 ASPECT_RATIOS = ("1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1")
@@ -133,6 +135,16 @@ class Handler(BaseHTTPRequestHandler):
                                            "delay": float(cfg.get("delay", 0))}
             log(f"IMAGE SCENARIO {STATE['image_scenario']}")
             return self._json(200, {"ok": True})
+        if path == "/__mock/tts_scenario":
+            cfg = json.loads(body or b"{}")
+            with LOCK:
+                STATE["tts_scenario"] = {"mode": cfg.get("mode", "stream"), "delay": float(cfg.get("delay", 0.05))}
+                STATE["tts_requests"] = []
+            return self._json(200, {"ok": True})
+        if path.endswith("/interactions"):
+            return self._interactions(body)
+        if path.endswith(":generateContent") and "tts" in path:
+            return self._tts_unary(path, body)
         if path.endswith(":generateContent"):
             return self._generate_content(path, body)
         if not path.endswith(":predictLongRunning"):
@@ -179,6 +191,79 @@ class Handler(BaseHTTPRequestHandler):
             f" image={summary['image']['kind']} {summary['image']['bytes'] // 1024}KB"
             f" lastFrame={summary['lastFrame']['kind']} key_sha={summary['key_sha']} mode={scen['mode']}")
         self._json(200, {"name": f"models/{model}/operations/{op}"})
+
+    def _interactions(self, body):
+        """Streamed speech (modes: stream, unsupported = 404, error = an error event after one piece, error_first = one
+        before any audio, as 2.5 models answer, slow)."""
+        key = self._key_ok()
+        if key is None:
+            return
+        try:
+            req = json.loads(body)
+            assert req.get("stream") is True, "stream must be true"
+            assert req["response_format"]["type"] == "audio", "response_format.type must be audio"
+            text = req["input"][0]["content"][0]["text"]
+            voice = req["generation_config"]["speech_config"][0]["voice"]
+        except Exception as e:  # noqa: BLE001
+            return self._error(400, "INVALID_ARGUMENT", f"bad request: {e}")
+        with LOCK:
+            scen = dict(STATE["tts_scenario"])
+            STATE["tts_requests"].append({"kind": "stream", "model": req.get("model"), "text": text, "voice": voice,
+                                          "key_sha": key_hash(key)})
+        if scen["mode"] == "unsupported":
+            return self._error(404, "NOT_FOUND", f"models/{req.get('model')} does not support streamed speech.")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+
+        def send(obj):
+            raw = ("data: " + json.dumps(obj) + "\r\n\r\n").encode()
+            # split each event in two writes so a client must join pieces of a line
+            for part in (raw[:7], raw[7:]):
+                self.wfile.write(f"{len(part):x}\r\n".encode() + part + b"\r\n")
+                self.wfile.flush()
+                time.sleep(scen["delay"] / 2)
+
+        try:
+            send({"event_type": "interaction.created", "interaction": {"id": "i1", "status": "in_progress"}})
+            for i, piece in enumerate(TTS_PIECES):
+                if scen["mode"] == "error_first":
+                    send({"event_type": "error", "error": {"code": "invalid_request",
+                          "message": "Audio MIME type AUDIO_L16 is not supported for models/x"}})
+                    break
+                send({"event_type": "step.delta", "index": 0, "delta": {"type": "audio", "mime_type": "audio/l16",
+                      "sample_rate": 24000, "data": base64.b64encode(piece).decode()}})
+                if scen["mode"] == "error" and i == 0:
+                    send({"event_type": "error", "error": {"code": "internal", "message": "mock failure"}})
+                    break
+                if scen["mode"] == "slow":
+                    time.sleep(1.0)
+            else:
+                send({"event_type": "interaction.completed", "interaction": {"id": "i1", "status": "completed"}})
+                raw = b"data: [DONE]\r\n\r\n"   # Google ends the stream like this
+                self.wfile.write(f"{len(raw):x}\r\n".encode() + raw + b"\r\n")
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            log("TTS stream: the client hung up")
+            with LOCK:
+                STATE["tts_requests"].append({"kind": "hung_up"})
+
+    def _tts_unary(self, path, body):
+        key = self._key_ok()
+        if key is None:
+            return
+        model = path.split("/models/")[1].split(":")[0]
+        req = json.loads(body)
+        gc = req.get("generationConfig", {})
+        voice = gc.get("speechConfig", {}).get("voiceConfig", {}).get("prebuiltVoiceConfig", {}).get("voiceName")
+        with LOCK:
+            STATE["tts_requests"].append({"kind": "unary", "model": model, "text": req["contents"][0]["parts"][0]["text"],
+                                          "voice": voice, "modalities": gc.get("responseModalities")})
+        pcm = b"".join(TTS_PIECES)
+        return self._json(200, {"candidates": [{"content": {"role": "model", "parts": [{"inlineData": {
+            "mimeType": "audio/L16;codec=pcm;rate=24000", "data": base64.b64encode(pcm).decode()}}]}}]})
 
     def _generate_content(self, path, body):
         key = self._key_ok()
@@ -349,6 +434,10 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/__mock/requests":
             with LOCK:
                 reqs = list(STATE["requests"])
+            return self._json(200, {"requests": reqs})
+        if p == "/__mock/tts_requests":
+            with LOCK:
+                reqs = list(STATE["tts_requests"])
             return self._json(200, {"requests": reqs})
         if p == "/__mock/image_requests":
             with LOCK:

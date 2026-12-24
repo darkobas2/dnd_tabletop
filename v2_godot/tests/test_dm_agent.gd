@@ -1,5 +1,7 @@
 extends "res://tests/lib/assertions.gd"
 
+const Mock := preload("res://tests/media/gemini_mock.gd")
+
 ## The AI DM (Phase 1): DmTools on an encounter (the table as the model sees it, every action through EncounterState,
 ## undo), DmPrompt (instructions, the DM's own file, language, campaign secrets marked, the table), DmBrainGemini's
 ## answer parsing, and DmAgent's loop with a scripted brain: looking and narrating at once, other actions waiting for
@@ -50,7 +52,159 @@ func _run() -> void:
 	await _test_rolls()
 	_test_rules()
 	await _test_voice()
+	await _test_voice_stream()
 	finish()
+
+
+## Streamed speech: the newest TTS model, the event stream read in pieces, the gapless player, and speak_live against
+## the local mock (streamed, the fallback to whole lines, an error, stopping).
+func _test_voice_stream() -> void:
+	section("voice: streamed speech")
+	var real := [{"id": "gemini-2.5-flash-preview-tts", "methods": ["generateContent"]},
+		{"id": "gemini-2.5-pro-preview-tts", "methods": ["generateContent"]}, {"id": "gemini-3.1-flash-tts-preview", "methods": ["generateContent"]},
+		{"id": "gemini-3.8-flash-lite-tts", "methods": ["generateContent"]}, {"id": "gemini-3.8-flash-tts", "methods": ["generateContent"]}]
+	check_eq(DmVoice.pick_tts(real), "gemini-3.8-flash-tts", "the newest flash model, not the first by name")
+	check_eq(DmVoice.pick_tts(real.slice(0, 3)), "gemini-3.1-flash-tts-preview", "a newer preview beats an older one")
+	check(DmVoice.tts_score("gemini-3.8-flash-tts") > DmVoice.tts_score("gemini-3.8-flash-tts-preview"), "a release before its preview")
+
+	var sb := DmVoice.stream_body("Goblin plane nate.", "Charon", "gemini-3.8-flash-tts")
+	check(sb["stream"] == true and sb["model"] == "gemini-3.8-flash-tts" and sb["input"][0]["content"][0]["text"] == "Goblin plane nate."
+		and sb["generation_config"]["speech_config"][0]["voice"] == "Charon" and sb["response_format"]["mime_type"] == "audio/l16",
+		"the stream is asked as raw PCM in the chosen voice")
+	var a := DmVoice.parse_stream_event({"event_type": "step.delta", "delta": {"type": "audio", "sample_rate": 22050,
+		"data": Marshalls.raw_to_base64(PackedByteArray([1, 2]))}})
+	check(a["pcm"] == PackedByteArray([1, 2]) and a["rate"] == 22050, "an audio piece and its rate")
+	check(DmVoice.parse_stream_event({"event_type": "step.delta", "delta": {"type": "text", "text": "hi"}}).is_empty(), "text pieces are skipped")
+	check(str(DmVoice.parse_stream_event({"event_type": "error", "error": {"message": "boom"}}).get("error", "")).contains("boom"), "an error event")
+	check(DmVoice.parse_stream_event({"event_type": "interaction.completed"}).get("done", false), "the end")
+
+	var sp := GeminiHttp.SseParser.new()
+	var got: Array[Dictionary] = []
+	for piece in ["data: {\"a\"", ": 1}\r", "\n\r\ndata:{\"b\":2}\n\n: comment\nevent: x\ndata: not json\n\ndata: {\"c\":", "3}"]:
+		got.append_array(sp.feed(piece.to_utf8_buffer()))
+	check(got.size() == 2 and int(got[0].get("a", 0)) == 1 and int(got[1].get("b", 0)) == 2, "events split across pieces, CRLF, comments and non-JSON (%s)" % [got])
+	got.append_array(sp.finish())
+	check(got.size() == 3 and int(got[2].get("c", 0)) == 3, "the last event without its blank line")
+	check(GeminiHttp._split_url("https://h.example/v1beta/interactions") == {"https": true, "host": "h.example", "port": 443, "path": "/v1beta/interactions"}
+		and GeminiHttp._split_url("http://127.0.0.1:8123/x")["port"] == 8123 and GeminiHttp._split_url("ftp://x").is_empty(), "the address split")
+
+	var pcm := PackedByteArray([1, 0, 2, 0, 3, 0])
+	var wav := DmAudio.to_wav(PackedByteArray(), 16000, false)
+	check(DmVoice.wav_pcm(PackedByteArray([1, 2, 3])).is_empty() and DmVoice.wav_pcm(wav)["pcm"].is_empty(), "not a WAV, an empty WAV")
+	var w := PackedByteArray()
+	w.append_array("RIFF".to_ascii_buffer()); w.append_array(PackedByteArray([0, 0, 0, 0])); w.append_array("WAVE".to_ascii_buffer())
+	var fmt := PackedByteArray(); fmt.resize(24); fmt.encode_u32(0, 0x20746d66); fmt.encode_u32(4, 16); fmt.encode_u16(8, 1)
+	fmt.encode_u16(10, 1); fmt.encode_u32(12, 22050)
+	w.append_array(fmt)
+	var lst := PackedByteArray(); lst.resize(11); lst.encode_u32(0, 0x5453494c); lst.encode_u32(4, 3)   # "LIST", odd size: padded
+	w.append_array(lst); w.append(0)
+	var dh := PackedByteArray(); dh.resize(8); dh.encode_u32(0, 0x61746164); dh.encode_u32(4, pcm.size())
+	w.append_array(dh); w.append_array(pcm)
+	var wp := DmVoice.wav_pcm(w)
+	check(wp.get("pcm") == pcm and wp.get("rate") == 22050, "the PCM and rate inside a WAV, past an extra chunk (%s)" % [wp])
+	var unary := DmVoice.parse_audio({"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/wav",
+		"data": Marshalls.raw_to_base64(w)}}]}}]})
+	check(unary["ok"] and unary["pcm"] == pcm and unary["rate"] == 22050, "a whole-WAV answer (3.8 models) plays without its header")
+	var f := DmAudio.pcm16_to_floats(PackedByteArray([0, 0x40, 0, 0xC0]), 24000, 24000)
+	check(f.size() == 2 and is_equal_approx(f[0], 0.5) and is_equal_approx(f[1], -0.5), "PCM to samples")
+	check(DmAudio.pcm16_to_floats(PackedByteArray(), 24000, 48000).is_empty() and DmAudio.pcm16_to_floats(_pcm(2400), 24000, 48000).size() == 4800,
+		"another rate is resampled")
+	var audio := DmAudio.new()
+	root.add_child(audio)
+	audio.push_pcm(_pcm(240), 24000)          # 10 ms: waits for more
+	check(audio.is_speaking() and not audio._playing, "a short streamed piece waits for more before playing")
+	audio.push_pcm(PackedByteArray([1]), 24000)
+	audio.push_pcm(PackedByteArray([2, 3]), 24000)
+	check(audio._queued() == 241 and audio._odd.size() == 1, "an odd byte waits for the next piece")
+	audio.push_pcm(_pcm(int(DmAudio.PREBUFFER_S * 24000)), 24000)
+	check(audio._playing, "it starts once enough is waiting")
+	var ep := audio.epoch
+	audio.stop_speaking()
+	check(not audio.is_speaking() and audio.epoch == ep + 1, "stopping empties it and bumps the epoch")
+	audio.push_pcm(_pcm(10), 24000)
+	audio.flush()
+	check(audio._playing, "a short whole line plays at flush()")
+	audio.stop_speaking()
+
+	var mock := Mock.new()
+	if not await mock.start(self, sandbox_abs("tts_mock")):
+		check(false, "the Gemini mock started")
+		audio.queue_free()
+		return
+	var v := DmVoice.new()
+	root.add_child(v)
+	var pieces: Array[PackedByteArray] = []
+	var on_pcm := func(pcm: PackedByteArray, rate: int) -> bool:
+		check(rate == 24000, "piece at 24 kHz")
+		pieces.append(pcm)
+		return true
+	await mock.tts_scenario("stream")
+	var r := await v.speak_live("Vrata krčme se odprejo.", on_pcm)
+	var reqs := await mock.tts_requests()
+	check(r["ok"] and r["streamed"] and v.tts_model == "gemini-3.8-flash-tts", "streamed, on the newest model (%s, %s)" % [r, v.tts_model])
+	check(pieces.size() == 3 and pieces[0] == PackedByteArray(range(0, 200)) and pieces[2].size() == 51, "every piece in order (%d)" % pieces.size())
+	check(reqs.size() == 1 and reqs[0]["kind"] == "stream" and reqs[0]["voice"] == "Charon" and reqs[0]["text"] == "Vrata krčme se odprejo.",
+		"one streamed request, the text and the voice (%s)" % [reqs])
+
+	pieces.clear()
+	await mock.tts_scenario("error")
+	r = await v.speak_live("x", on_pcm)
+	check(not r["ok"] and str(r["error"]).contains("mock failure") and pieces.size() == 1, "an error after a piece is reported (%s)" % [r])
+
+	pieces.clear()
+	await mock.tts_scenario("slow")
+	var t0 := Time.get_ticks_msec()
+	r = await v.speak_live("x", func(pcm: PackedByteArray, _rate: int) -> bool:
+		pieces.append(pcm)
+		return false)
+	check(r["ok"] and r["stopped"] and pieces.size() == 1 and Time.get_ticks_msec() - t0 < 900, "stopping hangs up after the first piece")
+
+	pieces.clear()
+	await mock.tts_scenario("error_first")
+	r = await v.speak_live("Old model.", on_pcm)
+	reqs = await mock.tts_requests()
+	check(r["ok"] and not r["streamed"] and pieces.size() == 1 and v._no_stream and reqs.size() == 2 and reqs[1]["kind"] == "unary",
+		"an error event before any audio (a 2.5 model): the whole line instead, and no more streams (%s)" % [r])
+	v._no_stream = false
+
+	pieces.clear()
+	await mock.tts_scenario("unsupported")
+	r = await v.speak_live("Goblin.", on_pcm)
+	reqs = await mock.tts_requests()
+	check(r["ok"] and not r["streamed"] and pieces.size() == 1 and pieces[0].size() == 200 + 156 + 51, "no stream: the whole line comes at once (%s)" % [r])
+	check(reqs.size() == 2 and reqs[0]["kind"] == "stream" and reqs[1]["kind"] == "unary" and reqs[1]["modalities"] == ["AUDIO"],
+		"asked streamed first, then whole (%s)" % [reqs])
+	pieces.clear()
+	await mock.tts_scenario("stream")
+	r = await v.speak_live("Again.", on_pcm)
+	reqs = await mock.tts_requests()
+	check(r["ok"] and not r["streamed"] and reqs.size() == 1 and reqs[0]["kind"] == "unary", "after that it asks whole lines straight away")
+
+	v._no_stream = false
+	await mock.tts_scenario("slow")
+	var box := {}
+	var go := func() -> void:
+		box["r"] = await v.speak_live("x", on_pcm)
+	go.call()
+	for _i in 20:
+		await process_frame
+	v.cancel()
+	var until := Time.get_ticks_msec() + 3000
+	while not box.has("r") and Time.get_ticks_msec() < until:
+		await process_frame
+	r = box.get("r", {"ok": true})
+	check(not r["ok"] and r.get("cancelled", false), "cancel() stops a stream")
+	v.queue_free()
+	audio.queue_free()
+	mock.stop()
+	Mock.offline()
+	OS.set_environment(ConfigManager.ASSETS_READONLY_ENV, "1")
+
+
+static func _pcm(samples: int) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(samples * 2)
+	return b
 
 
 func _encounter() -> EncounterState:
@@ -121,6 +275,23 @@ func _test_tools() -> void:
 	check(t.run("end_combat", {})["ok"] and not enc.initiative.in_combat, "combat ends")
 	check(not t.run("end_combat", {})["ok"], "ending it twice is refused")
 
+	section("tools: on to the next encounter")
+	check(not DmTools.is_read("go_to_next_encounter") and not DmTools.is_safe("go_to_next_encounter"),
+		"going on always waits for the DM's ✓")
+	check(not t.run("go_to_next_encounter", {})["ok"], "outside a campaign there is nowhere to go")
+	var went := []
+	t.next_title = func() -> String: return "The Brawl"
+	t.next_encounter = func(summary: String) -> Dictionary:
+		went.append(summary)
+		return {"ok": true}
+	check_eq(t.describe("go_to_next_encounter", {}), "➡ On to The Brawl", "the DM's line names where the party goes")
+	enc.start_combat()
+	check(not t.run("go_to_next_encounter", {"summary": "x"})["ok"] and went.is_empty(), "not while combat goes on")
+	enc.end_combat()
+	var gone := t.run("go_to_next_encounter", {"summary": "They took the job."})
+	check(gone["ok"] and gone["result"]["opening"] == "The Brawl" and went == ["They took the job."],
+		"the move is handed over with its summary")
+
 
 func _test_prompt() -> void:
 	section("the prompt")
@@ -135,6 +306,21 @@ func _test_prompt() -> void:
 	check(p.contains("## Read-aloud 0: Temple\nVines cover the steps.") and p.contains("## DM notes (secret)\nThe werewolf is Mavren."), "read-aloud texts, notes marked secret")
 	check(p.contains("Goal (milestone): Reach the temple") and p.contains("# The table now\n{\"creatures\":[]}"), "the goal and the table")
 	check(not DmPrompt.build("en", {}, {}).contains("# The campaign"), "no campaign: no campaign section")
+	var two := {"title": "X", "encounter": {"title": "Gate", "read_aloud": [{"title": "Arrival", "text": "Fog."}, {"title": "Bell", "text": "It tolls."}]},
+		"read": [0]}
+	var two_cs := DmPrompt.campaign_section(two)
+	check(two_cs.contains("## Read-aloud 0: Arrival (already read)\nFog.") and two_cs.contains("## Read-aloud 1: Bell\nIt tolls.")
+		and two_cs.contains("read it with show_read_aloud (word for word)"), "texts read so far are marked, the rest are to be read out")
+	check(not DmPrompt.campaign_section({"title": "X", "encounter": {"title": "Gate"}}).contains("show_read_aloud"), "no texts: no reading hint")
+	check(DmPrompt.build("en", {}, {}).contains("Never retell or shorten it"), "the instructions say to read the texts word for word")
+	var cs := DmPrompt.campaign_section(campaign)
+	check(cs.contains("Current encounter: Night Terror") and not cs.contains("Current scene") and not cs.contains("Next encounter"),
+		"a map encounter without next: no scene, no next")
+	var sp := DmPrompt.build("en", {"title": "X", "encounter": {"title": "The Road", "kind": "scene"}, "next": "The Brawl"}, {})
+	check(sp.contains("Current scene: The Road") and sp.contains("not a battle map") and not sp.contains("Current encounter:"),
+		"a scene is named as one: no map, no combat")
+	check(sp.contains("Next encounter: The Brawl. When the story gets there"), "the next encounter, and when to go on")
+	check(DmPrompt.build("en", {}, {}).contains("# Scenes and moving on"), "the instructions explain scenes")
 	check(p.contains("This table plays the 2024 rules (SRD 5.2.1)") and p.contains("## Surprise and starting combat"),
 		"the core rules and which rules the table plays")
 	check(DmPrompt.build("en", {"ruleset": "srd-5.1"}, {}).contains("the 2014 rules (SRD 5.1)"), "a 2014 campaign says so")
@@ -190,7 +376,9 @@ func _test_agent() -> void:
 	agent.approve(int(agent.pending[0]["key"]))
 	await _until(func() -> bool: return not agent.busy)
 	check_eq(enc.get_creature("mira").hp, 16, "approved: the damage is dealt")
-	check(spoken.has("Mira zastoka."), "the brain's answer after it")
+	check(not spoken.has("Mira zastoka."), "free text after narrate in the same answer is not read out")
+	check(agent.entries.any(func(e: Dictionary) -> bool: return e["kind"] == &"note" and e["text"] == "Mira zastoka."),
+		"it goes to the DM as a note")
 	var responses: Array = brain.seen[1].back()["parts"]
 	check(responses.size() == 2 and responses[0]["functionResponse"]["name"] == "look_at_table"
 		and (responses[0]["functionResponse"]["response"] as Dictionary).has("creatures"), "the brain got the table back")
@@ -230,6 +418,7 @@ func _test_agent() -> void:
 	await _until(func() -> bool: return not agent.busy)
 	var fr: Dictionary = brain.seen.back().back()["parts"][0]["functionResponse"]
 	check(fr.get("id") == "c-7", "the call's id comes back with its answer")
+	check(spoken.has("Vidim."), "an answer without narrate is still read out")
 	var before := agent.history.size()
 	brain.steps = [{"fail": "HTTP 400 INVALID_ARGUMENT: bad"}]
 	agent.send("Še enkrat.")
@@ -395,6 +584,23 @@ func _test_rules() -> void:
 	check(not t.run("whisper", {"creature_id": "gob", "text": "x"})["ok"], "not to a goblin")
 	t.show_text = func(i: int) -> bool: return i == 0
 	check(t.run("show_read_aloud", {"index": 0})["ok"] and not t.run("show_read_aloud", {"index": 3})["ok"], "a read-aloud text on the phones")
+	var spoken := []
+	var marked := []
+	t.read_aloud_text = func(i: int) -> String: return ["Vines cover the steps.", "The bell tolls."][i] if i in [0, 1] else ""
+	t.speak_text = func(text: String) -> bool:
+		spoken.append(text)
+		return true
+	t.read_done = func(i: int) -> void: marked.append(i)
+	var ra := t.run("show_read_aloud", {"index": 1})
+	check(ra["ok"] and spoken == ["The bell tolls."] and marked == [1] and not ra["result"]["shown"] and ra["result"]["spoken"]
+		and str(ra["result"]["note"]).contains("Do not repeat"), "read out word for word even without the phones, and marked (%s)" % [ra])
+	t.speak_text = func(_text: String) -> bool: return false
+	ra = t.run("show_read_aloud", {"index": 0})
+	check(ra["ok"] and ra["result"]["shown"] and not ra["result"]["spoken"] and str(ra["result"]["note"]).contains("read it out yourself"),
+		"speech off: shown, and the model reads it out itself")
+	ra = t.run("show_read_aloud", {"index": 1})
+	check(not ra["ok"] and str(ra["error"]).begins_with("Read-aloud 1 could not") and marked == [1, 0], "neither phones nor speech: an error, not marked")
+	check(not t.run("show_read_aloud", {"index": 5})["ok"], "no such text")
 	for n in ["creature_details"]:
 		check(DmTools.is_read(n), "%s only reads" % n)
 	for n in ["monster_saves", "monster_checks", "whisper", "show_read_aloud"]:
