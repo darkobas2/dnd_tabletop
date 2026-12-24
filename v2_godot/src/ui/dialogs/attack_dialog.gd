@@ -195,11 +195,12 @@ func _roll_attacks(o: Dictionary) -> Dictionary:
 	var d20s := parse_d20s(d20_edit.text)
 	for i in int(count_spin.value):
 		var d20: int = d20s[i] if i < d20s.size() else 0
-		var r := AttackMath.roll_attack(o, t.ac, mode(), rng, cover, penalty, d20, bool(_situation.get("auto_crit", false)), crit_min)
+		var r := AttackMath.roll_attack(o, Buffs.ac(t, ruleset), mode(), rng, cover, penalty, d20, bool(_situation.get("auto_crit", false)),
+			crit_min, Buffs.attack_dice(attacker))
 		var dmg := {}
 		var after := {"total": 0, "notes": []}
 		if r["hit"]:
-			dmg = AttackMath.roll_damage(o, r["crit"], rng, "advantage" if mode() == "adv" else "")
+			dmg = AttackMath.roll_damage(Buffs.with_damage(o, attacker, t), r["crit"], rng, "advantage" if mode() == "adv" else "")
 			after = AttackMath.after_defenses(t, dmg["parts"], ruleset)
 			sum += int(after["total"])
 		results.append({"roll": r, "dmg": dmg, "after": after})
@@ -408,7 +409,9 @@ func _fill_targets() -> void:
 		var d := AttackMath.distance_ft(attacker, c)
 		var rr := AttackMath.in_range(o, d)
 		var tag := "" if rr["ok"] and not rr["long"] else "  — %s" % rr["why"]
-		target_option.add_item("%s · %d ft · AC %d%s%s" % [c.name, d, c.ac, "" if c.is_visible else " (hidden)", tag])
+		var shown_ac := Buffs.ac(c, ruleset)
+		target_option.add_item("%s · %d ft · AC %d%s%s%s" % [c.name, d, shown_ac, " (%s)" % Buffs.names(c) if shown_ac != c.ac else "",
+			"" if c.is_visible else " (hidden)", tag])
 	if keep >= 0 and keep < _targets.size():
 		target_option.select(keep)
 
@@ -454,6 +457,10 @@ func _on_target_changed() -> void:
 	if turns != null:
 		for w in turns.attack_warnings(attacker.id, current()):
 			notes.append("⚠ " + w)
+	if Buffs.text(attacker) != "":
+		notes.append("✨ %s: %s" % [attacker.name, Buffs.text(attacker)])
+	if t != null and Buffs.text(t) != "":
+		notes.append("✨ %s: %s" % [t.name, Buffs.text(t)])
 	var traits := AttackMath.trait_names(t, ruleset) if t != null else PackedStringArray()
 	if not traits.is_empty():
 		notes.append("📜 %s: %s" % [t.name, ", ".join(traits)])
@@ -494,10 +501,13 @@ func ask_text() -> String:
 		"adv": how = " with Advantage (two d20s, keep the higher)"
 		"dis": how = " with Disadvantage (two d20s, keep the lower)"
 	var dmg := PackedStringArray()
-	for p: Dictionary in o.get("damage", []):
+	for p: Dictionary in Buffs.with_damage(o, attacker, target()).get("damage", []):
 		if str(p.get("cond", "")) == "":
 			dmg.append(("%s %s" % [p.get("dice", ""), p.get("type", "")]).strip_edges())
 	var times := int(count_spin.value)
+	var buff := Buffs.attack_dice(attacker)
+	if buff != "":
+		how += " %s (%s)" % [buff, Buffs.names(attacker)]
 	return "🎲 Ask %s to roll d20%s to hit%s%s; on a hit %s (a 20 is a critical hit: roll the damage dice twice). Type the d20%s and their damage below." % [
 		who_rolls(attacker), "%+d" % bonus if bonus != 0 else "", how, ", %d times" % times if times > 1 else "",
 		" + ".join(dmg) if not dmg.is_empty() else "the damage", "s" if times > 1 else ""]

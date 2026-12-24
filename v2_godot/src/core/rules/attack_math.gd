@@ -694,6 +694,7 @@ static func situation(attacker: CreatureState, target: CreatureState, o: Diction
 	if exhaustion.has("effects") and int(exhaustion.get("level", 0)) >= 3:
 		dis.append("Exhaustion %d" % int(exhaustion["level"]))
 	_areas(attacker, target, effects, adv, dis)
+	Buffs.situation(attacker, target, dis)
 	for cnd in AUTO_CRIT:
 		if target.has_condition(cnd) and dist <= FEET:
 			out["auto_crit"] = true
@@ -834,7 +835,7 @@ static func foes_of(enc: EncounterState, c: CreatureState) -> Array:
 ## a real die the player rolled (with Advantage or Disadvantage, the kept one). A natural 20 always hits, a natural 1
 ## always misses; [param auto_crit] turns a hit into a critical hit.
 static func roll_attack(o: Dictionary, ac: int, mode: String, rng: RandomNumberGenerator = null, cover: int = 0,
-		penalty: int = 0, d20: int = 0, auto_crit: bool = false, crit_min: int = 20) -> Dictionary:
+		penalty: int = 0, d20: int = 0, auto_crit: bool = false, crit_min: int = 20, extra: String = "") -> Dictionary:
 	var bonus := int(o.get("bonus", 0)) - penalty
 	var die := "2d20kh1" if mode == "adv" else ("2d20kl1" if mode == "dis" else "1d20")
 	var expr := die + ("%+d" % bonus if bonus != 0 else "")
@@ -853,6 +854,12 @@ static func roll_attack(o: Dictionary, ac: int, mode: String, rng: RandomNumberG
 				dice = (t["rolls"] as Array).duplicate()
 		breakdown = r.breakdown
 	var total := natural + bonus
+	if extra != "":
+		# Bless, Bane ...: their dice on top (Buffs.attack_dice)
+		var er := DiceRoller.roll("0" + extra, rng)
+		if er.ok():
+			total += er.total
+			breakdown += " %s=%+d" % [extra, er.total]
 	var hit := natural != 1 and (natural >= crit_min or natural == 20 or total >= ac + cover)
 	var crit := hit and (natural >= crit_min or auto_crit)
 	return {"expr": expr, "d20": natural, "dice": dice, "total": total, "hit": hit, "crit": crit, "fumble": natural == 1,
@@ -944,12 +951,13 @@ static func roll_save(target: CreatureState, ability: String, dc: int, rec: Dict
 	if target != null and ability == "DEX" and target.has_condition("Restrained"):
 		dis = true
 	var expr := SaveRolls.expr(int(b) if b != null else 0, dis)
-	if advantage and not dis:
+	if (advantage or Buffs.save_advantage(target, ability)) and not dis:
 		expr = expr.replace("1d20", "2d20kh1")
+	expr += Buffs.save_dice(target, ability)
 	var r := DiceRoller.roll(expr, rng)
 	var nat := 0
 	for t: Dictionary in r.terms:
-		if t["kind"] == "dice":
+		if t["kind"] == "dice" and int(t.get("sides", 0)) == 20:
 			nat = int((t["kept"] as Array)[0])
 	return {"d20": nat, "total": r.total, "saved": r.total >= dc, "bonus": b, "auto_fail": false}
 

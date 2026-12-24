@@ -69,12 +69,13 @@ static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 	var asked := PlayerActions.text_of(msg.get("adv"))
 	var mode := AttackMath.combine(asked == "adv" or not (sit["adv"] as Array).is_empty(),
 		asked == "dis" or not (sit["dis"] as Array).is_empty())
-	var roll := AttackMath.roll_attack(o, target.ac, mode, rng, int(AttackMath.COVER.get(cover, 5)), int(exh.get("d20_penalty", 0)),
-		int(real_d20) if real_d20 != null else 0, bool(sit["auto_crit"]), AttackMath.crit_range(model))
+	var roll := AttackMath.roll_attack(o, Buffs.ac(target, model.ruleset_id()), mode, rng, int(AttackMath.COVER.get(cover, 5)), int(exh.get("d20_penalty", 0)),
+		int(real_d20) if real_d20 != null else 0, bool(sit["auto_crit"]), AttackMath.crit_range(model),
+		Buffs.attack_dice(c))
 	var dmg := {"parts": [], "total": 0}
 	var after := {"total": 0, "notes": []}
 	if roll["hit"]:
-		dmg = AttackMath.roll_damage(o, roll["crit"], rng, "advantage" if mode == "adv" else "")
+		dmg = AttackMath.roll_damage(Buffs.with_damage(o, c, target), roll["crit"], rng, "advantage" if mode == "adv" else "")
 		if real_dmg != null:
 			dmg["total"] = int(real_dmg)
 			for p: Dictionary in dmg["parts"]:

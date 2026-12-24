@@ -51,6 +51,12 @@ func on_cast_done(r: Dictionary) -> void:
 	var info: Dictionary = r.get("info", {})
 	var e: MapEffect = r.get("effect")
 	var who := str(info.get("caster_name", ""))
+	if bool(r.get("buff", false)) and Session.encounter != null:
+		var d := BuffTargetsDialog.new()
+		if d.open_for(Session.encounter, str(info.get("id", "")), info):
+			hud.show_dialog(d)
+			return
+		d.queue_free()
 	if e == null:
 		var conjured: CreatureState = r.get("summon")
 		if conjured != null:

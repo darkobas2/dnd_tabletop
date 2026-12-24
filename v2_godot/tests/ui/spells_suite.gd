@@ -30,6 +30,7 @@ func run(p_t) -> void:
 	await _test_token_menu()
 	await _test_cast_dialog()
 	await _test_cast_targets()
+	await _test_buff_cast()
 	await _test_resolve()
 	await _test_resolve_rules()
 	await _test_concentration_panel()
@@ -570,3 +571,29 @@ func _test_launcher() -> void:
 		"casting there spends the slot (no map to place it on)")
 	d.hide()
 	await _frames(2)
+
+
+## A buff spell's cast asks who it lands on (BuffTargetsDialog); the token menu lists and takes off buffs.
+func _test_buff_cast() -> void:
+	t.section("a buff spell asks who it lands on")
+	var enc: EncounterState = S.encounter
+	var cleric := CreatureState.create("Buff Cleric", 20)
+	cleric.is_player = true
+	cleric.position = Vector2i(4, 4)
+	enc.add_creature(cleric)
+	hud.spells_ui.on_cast_done({"ok": true, "buff": true, "effect": null, "info": {"id": "bless", "name": "Bless", "caster": cleric.id,
+		"caster_name": cleric.name, "cast_id": "x1", "concentration": true}})
+	await t.process_frame
+	var d := hud.current_dialog() as BuffTargetsDialog
+	t.check(d != null and d.visible and cleric.id in d.chosen(), "Bless: the dialog, the cleric ticked")
+	if d == null:
+		return
+	d.get_ok_button().pressed.emit()
+	await t.process_frame
+	t.check(Buffs.names(cleric) == "Bless", "applied")
+	var menu := HudMenus.buff_menu(cleric)
+	t.check(menu.get_item_text(0) == "✕ Remove Bless", "the token menu's ✨ Buffs takes it off")
+	menu.id_pressed.emit(0)
+	t.check(Buffs.list(cleric).is_empty(), "removed")
+	menu.free()
+	enc.remove_creature(cleric.id)

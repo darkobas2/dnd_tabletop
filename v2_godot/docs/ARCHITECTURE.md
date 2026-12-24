@@ -1503,6 +1503,21 @@ side is the characters and the allies): its save
 ### 17.2 Spells at the table (`SpellTracker`, decisions D19, D6)
 
 `Session.spells` (`src/core/spell_tracker.gd`) is attached to the open encounter after `Session.characters`:
+- **Buffs** (`Buffs`, `src/core/rules/buffs.gd`): `TABLE` of spells that change numbers while they last (Bless, Bane,
+  Shield of Faith, Haste, Slow, Shield, Blur, Guidance, Resistance, Hunter's Mark, Hex, Longstrider, Barkskin, Protection
+  from Evil and Good, and reminder-only Heroism, Sanctuary, Stoneskin, Mage Armor), kept in `creature.extra.buffs` =
+  `[{id, name, by, cast_id, concentration, ends_round | rounds_left}]` (`add`, `remove_where`, `remove_everywhere`, `list`,
+  `text`, `names`, `display_name`). Never written into the creature's numbers (table AC goes back into the character
+  file): the rolls ask — `ac(c, ruleset)` (Barkskin's minimum per edition), `attack_dice(c)` (`roll_attack(…, extra)`),
+  `save_dice(c, ability)` / `save_advantage` (inside `AttackMath.roll_save` and ResolveSpellDialog's saves),
+  `damage_parts` / `with_damage(o, attacker, target)` (the caster's marks), `situation` (attackers' Disadvantage, inside
+  `AttackMath.situation`) — in AttackDialog, DmRules, PlayerAttacks and SpellTargets. `cast` returns `buff: true` and
+  HudSpells opens `BuffTargetsDialog` (the caster's side nearest first up to `targets`, nobody for a curse, the caster for a
+  self spell; `apply()` with the cast's caster, Concentration and end round). They end with the caster's Concentration
+  (`_concentration_ended`), at `ends_round` (`_due`, Shield at its caster's next turn), are rebased with the fight, and go
+  on a rest (`pass_time`). Shown: ✨ on the initiative row and "Buffs: …" in its tooltip, the stat block, the attack
+  dialog's reasons and the target list's AC, the AI DM's snapshot (`buffs`, the AC with them); the token menu's
+  ✨ Buffs (`HudMenus.buff_menu`) takes them off or puts one on by hand.
 - **`cast(spec) -> {ok, error, effect, placed, info, self}`**: `spec` = `{character_id | creature_id, spell, option {kind,
   level}, class?}` (a monster: `ruleset, dc, attack, mod, char_level`, kind `"free"`). Spends the slot (`spent(rec, option,
   model)`: a slot of that level, a pact slot or the Mystic Arcanum; cantrips, rituals and free casts spend nothing), ends the

@@ -372,6 +372,9 @@ func snapshot() -> Dictionary:
 			d["temp_hp"] = c.hp_temp
 		if not c.conditions.is_empty():
 			d["conditions"] = Array(c.conditions)
+		if Buffs.text(c) != "":
+			d["buffs"] = Buffs.text(c)   # already counted in the attacks and saves rolled here
+			d["ac"] = Buffs.ac(c)
 		if not c.is_visible:
 			d["hidden_from_players"] = true
 		if enc.is_covered(c):

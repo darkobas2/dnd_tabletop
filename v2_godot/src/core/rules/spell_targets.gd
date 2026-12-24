@@ -91,7 +91,7 @@ static func roll(enc: EncounterState, caster: CreatureState, spell: Dictionary, 
 			var sit := AttackMath.situation(caster, c, o, AttackMath.foes_of(enc, caster) if caster != null else [],
 				numbers.get("exhaustion", {}) as Dictionary, enc.effects)
 			var cover := AttackMath.cover_between(caster, c, enc.walls, enc.creatures) if caster != null else ""
-			var r := AttackMath.roll_attack(o, c.ac, str(sit["mode"]), rng, int(AttackMath.COVER.get(cover, 0)),
+			var r := AttackMath.roll_attack(o, Buffs.ac(c), str(sit["mode"]), rng, int(AttackMath.COVER.get(cover, 0)),
 				int(numbers.get("penalty", 0)), 0, bool(sit["auto_crit"]))
 			landed = bool(r["hit"])
 			h.merge({"hit": landed, "crit": bool(r["crit"]), "total": int(r["total"]), "d20": int(r["d20"]), "ac": int(r["ac"])})

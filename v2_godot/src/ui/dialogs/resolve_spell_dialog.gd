@@ -129,8 +129,11 @@ func roll_save(i: int) -> int:
 	if b == null:
 		return -1
 	var expr := SaveRolls.expr(int(b), bool(row.get("disadvantage", false)))
-	if bool(row.get("magic_resistance", false)) and not bool(row.get("disadvantage", false)):
+	var c := encounter.get_creature(str(row["id"]))
+	var ability := str(_save().get("ability", "DEX"))
+	if (bool(row.get("magic_resistance", false)) or Buffs.save_advantage(c, ability)) and not bool(row.get("disadvantage", false)):
 		expr = expr.replace("1d20", "2d20kh1")
+	expr += Buffs.save_dice(c, ability)
 	var r := encounter.roll_dice(expr, str(row["name"]))
 	(row["roll"] as SpinBox).value = r.total
 	(row["saved"] as CheckButton).button_pressed = r.total >= int(dc_spin.value)
@@ -345,6 +348,9 @@ func _add_row(c: CreatureState) -> void:
 		check.tooltip_text = "Traits: " + ", ".join(traits)
 	if "Magic Resistance" in traits:
 		check.text += " · Magic Resistance"
+	if Buffs.names(c) != "":
+		check.text += " · " + Buffs.names(c)
+		check.tooltip_text = (check.tooltip_text + "\n" if check.tooltip_text != "" else "") + "Buffs: " + Buffs.text(c)
 	line.add_child(check)
 	var bonus := LineEdit.new()
 	bonus.custom_minimum_size = Vector2(56, 0)

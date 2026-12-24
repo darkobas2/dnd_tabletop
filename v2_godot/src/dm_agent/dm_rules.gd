@@ -80,12 +80,12 @@ func attack(attacker: CreatureState, target: CreatureState, attack_name: String,
 	var hits := 0
 	var any_crit := false
 	for i in n:
-		var r := AttackMath.roll_attack(o, target.ac, m, rng, int(AttackMath.COVER.get(cover_name, 0)), 0, 0,
-			bool(sit.get("auto_crit", false)))
+		var r := AttackMath.roll_attack(o, Buffs.ac(target, ruleset), m, rng, int(AttackMath.COVER.get(cover_name, 0)), 0, 0,
+			bool(sit.get("auto_crit", false)), 20, Buffs.attack_dice(attacker))
 		var dmg := {}
 		var after := {"total": 0}
 		if r["hit"]:
-			dmg = AttackMath.roll_damage(o, r["crit"], rng, "advantage" if m == "adv" else "")
+			dmg = AttackMath.roll_damage(Buffs.with_damage(o, attacker, target), r["crit"], rng, "advantage" if m == "adv" else "")
 			after = AttackMath.after_defenses(target, dmg["parts"], ruleset)
 			total += int(after["total"])
 			hits += 1

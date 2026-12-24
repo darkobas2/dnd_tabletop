@@ -285,7 +285,7 @@ func _update_row(row: Dictionary, c: CreatureState, is_active: bool) -> void:
 	_update_pips(row, c, st if is_active else {})
 	var name_lbl: Label = row["name"]
 	var player := str(player_of.call(c)) if c.is_player else ""
-	name_lbl.text = c.name + ("  (%s)" % player if player != "" else "") + ("  (roll?)" if pending else "") + ("  (hidden)" if not c.is_visible else "")
+	name_lbl.text = c.name + (" ✨" if not Buffs.list(c).is_empty() else "") + ("  (%s)" % player if player != "" else "") + ("  (roll?)" if pending else "") + ("  (hidden)" if not c.is_visible else "")
 	var col := ThemeBuilder.PC_COLOR if c.is_player else ThemeBuilder.NPC_COLOR
 	if c.is_summon():
 		col = Color.html(c.summon_color) if Color.html_is_valid(c.summon_color) else Color(CreatureState.FAMILIAR_COLOR)
@@ -300,7 +300,8 @@ func _update_row(row: Dictionary, c: CreatureState, is_active: bool) -> void:
 	(row["panel"] as Control).tooltip_text = ("Player: %s\n" % player if player != "" else "") + "%s (%s) — HP %d/%d%s · AC %d · speed %d ft · init %s (%+d)%s\nClick: select + center · double-click: edit · right-click: menu" % [
 		c.name, kind, c.hp, c.hp_max, " +%d temp" % c.hp_temp if c.hp_temp > 0 else "", c.ac, c.speed,
 		_format_init(c) if c.initiative_rolled else "—", c.initiative_modifier,
-		"\nConditions: " + ", ".join(c.conditions) if not c.conditions.is_empty() else ""]
+		"\nConditions: " + ", ".join(c.conditions) if not c.conditions.is_empty() else ""] \
+		+ ("\nBuffs: " + Buffs.text(c) if Buffs.text(c) != "" else "")
 	var key := ",".join(c.conditions)
 	if key != str(row["badges_key"]):
 		row["badges_key"] = key

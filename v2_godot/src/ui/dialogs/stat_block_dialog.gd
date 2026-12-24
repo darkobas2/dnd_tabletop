@@ -42,6 +42,8 @@ static func bbcode(c: CreatureState, m: Dictionary) -> String:
 	out.append(live)
 	if not c.conditions.is_empty():
 		out.append("[b]Conditions[/b] " + _esc(", ".join(c.conditions)))
+	if Buffs.text(c) != "":
+		out.append("[color=#fcd34d][b]✨ Buffs[/b][/color] %s (AC with them: %d)" % [_esc(Buffs.text(c)), Buffs.ac(c)])
 	if m.is_empty():
 		out.append("")
 		out.append("[i]No stat block matches this creature's name. Link one in ✏ Edit creature, or see its notes.[/i]")

@@ -156,7 +156,8 @@ func cast(spec: Dictionary) -> Dictionary:
 		encounter.set_condition(creature.id, CONDITION, true)
 	_note_cast(creature, spell, option)
 	var area := SpellMath.area_of(spell)
-	var out := {"ok": true, "error": "", "effect": null, "placed": false, "info": info, "self": bool(area.get("self", false))}
+	var out := {"ok": true, "error": "", "effect": null, "placed": false, "info": info, "self": bool(area.get("self", false)),
+		"buff": Buffs.is_buff(str(info["id"]))}
 	if encounter != null and SpellSummons.conjures(info["id"]):
 		out["summon"] = SpellSummons.summon(encounter, creature, info)
 	if area.is_empty():
@@ -347,6 +348,8 @@ func pass_time(rounds: int, resting: PackedStringArray, long: bool) -> void:
 	if encounter == null:
 		return
 	var why := "Long Rest" if long else "Short Rest"
+	Buffs.remove_everywhere(encounter, func(b: Dictionary) -> bool:
+		return long or (b.has("rounds_left") and int(b["rounds_left"]) <= rounds) or b.has("ends_round"))
 	for e: MapEffect in encounter.effects.duplicate():
 		var left := rounds_left(e.spell())
 		if left >= 0 and left <= rounds and encounter.get_effect(e.id) != null:
@@ -403,6 +406,10 @@ func _on_creature_removed(c: CreatureState) -> void:
 ## The creature lost Concentrating: its concentration spell's areas go and its character forgets the spell.
 func _concentration_ended(c: CreatureState) -> void:
 	var spell := concentration_spell(c.id)
+	var gone := Buffs.remove_everywhere(encounter, func(b: Dictionary) -> bool:
+		return str(b.get("by", "")) == c.id and bool(b.get("concentration", false)))
+	if not gone.is_empty():
+		encounter.log_event("spell", "Ends: " + ", ".join(gone), {"id": c.id})
 	for e: MapEffect in encounter.effects.duplicate():
 		var s := e.spell()
 		if str(s.get("caster", "")) == c.id and Coerce.to_bool(s.get("concentration"), false):
@@ -437,6 +444,11 @@ func _on_turn(active: CreatureState, round_num: int) -> void:
 		if Coerce.to_num(s.get("ends_round")) != null and _due(Coerce.to_int(s["ends_round"], 0), round_num, active,
 				str(s.get("caster", ""))):
 			_expire_effect(e)
+	var ended := Buffs.remove_everywhere(encounter, func(b: Dictionary) -> bool:
+		return b.has("ends_round") and _due(int(b["ends_round"]), round_num, active, str(b.get("by", ""))))
+	if not ended.is_empty():
+		encounter.log_event("spell", "Ends: " + ", ".join(ended), {})
+		message.emit("Ends: %s." % ", ".join(ended), &"info")
 	for pair: Array in SpellSummons.active(encounter):
 		var sc: CreatureState = pair[0]
 		var entry: Dictionary = pair[1]
@@ -477,6 +489,23 @@ func _on_combat_state(on: bool) -> void:
 			encounter.remove_creature((pair[0] as CreatureState).id)
 		else:
 			encounter.update_creature((pair[0] as CreatureState).id, {SpellSummons.KEY: moved}, &"dm", false)
+	for c in encounter.creatures:
+		var buffs := Buffs.list(c)
+		if buffs.is_empty():
+			continue
+		var kept: Array = []
+		var changed := false
+		for b: Dictionary in buffs:
+			var moved := _rebased(b, on)
+			if moved.is_empty():
+				kept.append(b)
+			elif Coerce.to_int(moved.get("rounds_left"), 1) > 0:
+				kept.append(moved)
+				changed = true
+			else:
+				changed = true
+		if changed:
+			encounter.update_creature(c.id, {Buffs.KEY: null if kept.is_empty() else kept}, &"dm", false)
 	if sync != null:
 		for creature_id: String in sync.links.keys():
 			var c := encounter.get_creature(creature_id)
