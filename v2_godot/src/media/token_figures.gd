@@ -51,6 +51,22 @@ static func figure_path(token_path: String) -> String:
 	return ""
 
 
+## state(): the rigged figure (idle / walk / attack / hit / death) is there, only the still one, or none.
+const ANIMATED := &"animated"
+const STILL := &"still"
+const NONE := &"none"
+
+
+## How far [param token_path]'s figure got: ANIMATED with the rigged one in _figures_rigged, STILL with only a figure
+## beside the token or in _figures (the rigging did not finish), NONE.
+static func state(token_path: String) -> StringName:
+	var shared := ConfigManager.get_base_dir().path_join(RIGGED_DIR).path_join(token_path.get_base_dir().get_file()) \
+		.path_join(token_path.get_file().get_basename() + "." + EXT)
+	if token_path != "" and FileAccess.file_exists(shared):
+		return ANIMATED
+	return STILL if has_figure(token_path) else NONE
+
+
 static func has_figure(token_path: String) -> bool:
 	return figure_path(token_path) != ""
 

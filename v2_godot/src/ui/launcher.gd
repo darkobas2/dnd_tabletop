@@ -182,6 +182,7 @@ func _build_ui() -> void:
 	sprite_library = TokenLibraryTab.new("player", "Click a sprite to add it to this map's party. Each can be added once.")
 	sprite_library.setup(_token_thumbs)
 	sprite_library.token_picked.connect(_add_party_member)
+	sprite_library.figure_message.connect(show_status)
 	characters_tab = CharactersTab.new()
 	characters_tab.name = "Characters"
 	characters_tab.setup(_token_thumbs)

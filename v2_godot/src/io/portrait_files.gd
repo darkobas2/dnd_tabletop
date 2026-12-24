@@ -139,6 +139,22 @@ static func _request_figure(token_path: String, site_order: bool, display_name: 
 		SiteFigures.order(token_path, display_name)
 
 
+## Makes [param token_path]'s 3D figure now, also again (an interrupted one, one the day's limit stopped): the DM's
+## DND_FIGURE_CMD, else the site (SiteFigures). "" = on its way, else why not.
+static func make_figure(token_path: String, display_name: String = "") -> String:
+	if OS.has_environment(ConfigManager.ASSETS_READONLY_ENV):
+		return "No figures are made while the assets are read-only."
+	if not FileAccess.file_exists(token_path):
+		return "The token file is gone."
+	var cmd := OS.get_environment(FIGURE_CMD_ENV).strip_edges()
+	if cmd != "":
+		return "" if OS.create_process(cmd, [token_path]) > 0 else "Could not start %s." % cmd
+	if not SiteAccount.signed_in():
+		return "Sign in to 5e.illegal.audio (🔑 API key in the launcher) to make 3D figures."
+	SiteFigures.order(token_path, display_name)
+	return ""
+
+
 ## Writes _characters/<id>/portrait.png; the path or "" (last_error).
 static func write_portrait(character_id: String, img: Image) -> String:
 	if not CharacterRecord.is_valid_id(character_id):

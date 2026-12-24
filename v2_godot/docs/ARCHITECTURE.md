@@ -2305,7 +2305,15 @@ the table for the DM's ✓. Voice (Phase 2: push-to-talk and spoken narration, b
   `TokenDisplay.events.changed(&"figures")` and asks for the window's attention; `jobs` `[{key, token, name, id,
   status (uploading, queued, working, downloading, done, failed), stage, progress, position, message}]`, `dismiss(key)`
   (an open job is deleted on the site; still queued = the day's count back), `retry(key)` (a failed job is ordered
-  again from its token, the ↻ button), signals `changed`, `finished(job)`.
+  again from its token, the ↻ button), signals `changed`, `finished(job)`. One job per token: `add` keeps one on its
+  way, retries a failed one, replaces a finished one; `existing()`, `job_of(token)`, `SiteFigures.events.jobs_changed`
+  (for views made before the node). `PortraitFiles.make_figure(token, name) -> ""|why` orders one now, also again
+  (DND_FIGURE_CMD, else the site; refuses read-only assets and signed-out players). `TokenFigures.state(token)`:
+  `ANIMATED` (rigged file), `STILL` (only `_figures` / beside the token), `NONE`. The launcher's party sprite library
+  (`TokenLibraryTab` "player") badges every card (`figure_badge`: 3D, 3D STILL, 3D ..., 3D FAILED, NO 3D on `pc_*`
+  tokens), right-click `open_figure_menu(t)` makes it (again), and `figure_button` "🗿 Make missing figures (N)" asks
+  (`figure_confirm`) then orders every `pc_*` token without an animated figure or a job (`missing_figures`); its
+  `make_figure` Callable is swapped by tests, `figure_message(text, kind)` goes to the status line.
   `FigureProgressPanel` (CanvasLayer 90, bottom right over every screen) shows each with `status_text(job)` and a bar.
   Campaign pregens' token copies pass `site_order = false`. The launcher's
   random dungeon / cave starts `tools/render/render_level.sh` for it when Blender's bpy is set up (not in exports).

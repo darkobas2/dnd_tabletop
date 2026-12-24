@@ -7,6 +7,11 @@ extends Node
 ## user://site_figures.json so they are picked up again after a restart. FigureProgressPanel shows them.
 
 signal changed
+
+## For views that are not around when the node is made (the launcher's sprite library): jobs_changed after every change.
+class Events extends RefCounted:
+	signal jobs_changed
+
 ## A job ended: [param job] with "status" done or failed.
 signal finished(job: Dictionary)
 
@@ -18,6 +23,7 @@ const DONE_SHOW_MS := 12000
 const OPEN := ["uploading", "queued", "working", "downloading"]
 
 static var _instance: SiteFigures
+static var events := Events.new()
 ## Where the jobs are kept (tests point it into their sandbox).
 static var save_file := FILE
 
@@ -44,6 +50,20 @@ static func instance() -> SiteFigures:
 	return _instance
 
 
+## The instance when there is one (null: nothing ordered or resumed in this run).
+static func existing() -> SiteFigures:
+	return _instance if is_instance_valid(_instance) else null
+
+
+## The job of [param token_path] in [param s] ({} = none or no instance).
+static func job_of(token_path: String, s: SiteFigures = existing()) -> Dictionary:
+	if s != null:
+		for j in s.jobs:
+			if str(j["token"]) == token_path:
+				return j
+	return {}
+
+
 ## Orders a figure for the AI token at [param token_path] (shown as [param display_name]).
 static func order(token_path: String, display_name: String = "") -> void:
 	var s := instance()
@@ -59,14 +79,25 @@ static func resume() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	changed.connect(events.jobs_changed.emit)
 	for j in _load():
-		_add_job(j)
+		if job_of(str(j["token"]), self).is_empty():
+			_add_job(j)
 	var panel := FigureProgressPanel.new()
 	panel.figures = self
 	add_child(panel)
 
 
+## One job per token: one on its way stays, a failed one is ordered again (retry), a finished one makes way.
 func add(token_path: String, display_name: String = "") -> void:
+	var old := job_of(token_path, self)
+	if not old.is_empty():
+		if str(old["status"]) in OPEN:
+			return
+		if str(old["status"]) == "failed":
+			retry(int(old["key"]))
+			return
+		jobs.erase(old)
 	if display_name == "":
 		display_name = _pretty(token_path)
 	_add_job({"token": token_path, "name": display_name, "id": "", "status": "uploading", "stage": "", "progress": 0.0,

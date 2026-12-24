@@ -120,6 +120,7 @@ func _run() -> void:
 	check(str(ended[n]["status"]) == "done", "and ↻ makes it")
 	check(JSON.parse_string(FileAccess.get_file_as_string(SiteFigures.save_file)) == [], "a made figure is not kept")
 	SiteFigures.save_file = SiteFigures.FILE
+	await _test_library(base, token)
 
 	OS.unset_environment(SiteAccount.ENV_TOKEN)
 	OS.unset_environment(SiteAccount.ENV_URL)
@@ -154,3 +155,75 @@ func _get_json(url: String) -> Dictionary:
 	h.queue_free()
 	var parsed: Variant = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
 	return parsed if parsed is Dictionary else {}
+
+
+## The launcher's sprite library: each sprite's figure badge, 🗿 Make missing figures for the AI tokens without an
+## animated one (interrupted, failed), right-click makes one again; SiteFigures keeps one job per token.
+func _test_library(base: String, token: String) -> void:
+	section("the sprite library shows and remakes figures")
+	var mk := func(file: String) -> AssetScanner.TokenInfo:
+		var t := AssetScanner.TokenInfo.new()
+		t.path = base.path_join("player_sprites").path_join(file)
+		t.filename = file
+		t.name = SiteFigures._pretty(t.path)
+		t.category = "player"
+		var im := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+		im.save_png(t.path)
+		return t
+	var animated := mk.call("pc_mira_vale_ab12.png") as AssetScanner.TokenInfo   # its rigged figure was made above
+	var still := mk.call("pc_bo_stone_cd34.png") as AssetScanner.TokenInfo
+	var none := mk.call("pc_ada_fen_ef56.png") as AssetScanner.TokenInfo
+	var bundled := mk.call("Elf_Cleric.png") as AssetScanner.TokenInfo
+	DirAccess.make_dir_recursive_absolute(base.path_join("_figures/player_sprites"))
+	FileAccess.open(base.path_join("_figures/player_sprites/pc_bo_stone_cd34.glb"), FileAccess.WRITE).store_string("x")
+	check(TokenFigures.state(animated.path) == TokenFigures.ANIMATED and TokenFigures.state(still.path) == TokenFigures.STILL
+		and TokenFigures.state(none.path) == TokenFigures.NONE, "figure states: animated, still only, none")
+	var lib := TokenLibraryTab.new("player", "")
+	lib.setup(ThumbnailLoader.new(8))
+	root.add_child(lib)
+	var made: Array = []
+	lib.make_figure = func(path: String, _name: String) -> String:
+		made.append(path)
+		return ""
+	var said: Array = []
+	lib.figure_message.connect(func(text: String, _k: StringName) -> void: said.append(text))
+	var list: Array[AssetScanner.TokenInfo] = [animated, still, none, bundled]
+	lib.populate(list)
+	await process_frame
+	var badge := func(t: AssetScanner.TokenInfo) -> String:
+		var c := lib.cards[t.filename] as LibraryCard
+		return c._badge.text if c._badge != null else ""
+	check(badge.call(animated) == "3D" and badge.call(still) == "3D STILL" and badge.call(none) == "NO 3D" and badge.call(bundled) == "",
+		"badges: 3D, 3D STILL, NO 3D, none on a bundled sprite (%s %s %s)" % [badge.call(animated), badge.call(still), badge.call(none)])
+	check(lib.figure_button.visible and lib.figure_button.text.contains("(2)"), "🗿 Make missing figures (2): the still and the missing one")
+	lib._confirm_missing()
+	check(lib.figure_confirm.visible and lib.figure_confirm.dialog_text.contains("Bo Stone"), "asks first, naming them")
+	lib.figure_confirm.confirmed.emit()
+	lib.figure_confirm.hide()
+	check(made == [still.path, none.path], "then makes both")
+	check(said.size() == 1 and said[0].contains("2 3D figure"), "and says so")
+	made.clear()
+	lib.open_figure_menu(animated)
+	check(lib.figure_menu.get_item_text(0) == "🗿 Make 3D figure again", "right-click: make it again")
+	lib.figure_menu.id_pressed.emit(0)
+	lib.figure_menu.hide()
+	check(made == [animated.path], "for that sprite")
+	figs.poll_ms = 100000
+	figs.add(none.path)
+	figs.add(none.path)
+	check(figs.jobs.filter(func(j: Dictionary) -> bool: return str(j["token"]) == none.path).size() == 1, "one job per token")
+	await process_frame
+	check(badge.call(none) == "3D ..." and not lib.figure_button.text.contains("(2)"), "on its way: 3D ... and not missing")
+	lib.open_figure_menu(none)
+	check(lib.figure_menu.is_item_disabled(0), "nothing to order while it is on its way")
+	lib.figure_menu.hide()
+	figs.dismiss(int(SiteFigures.job_of(none.path)["key"]))
+	lib.make_figure = PortraitFiles.make_figure
+	made.clear()
+	said.clear()
+	lib.open_figure_menu(none)
+	lib.figure_menu.id_pressed.emit(0)
+	lib.figure_menu.hide()
+	check(said.size() == 1 and said[0].contains("read-only"), "test runs order nothing: %s" % [said])
+	lib.queue_free()
+	DirAccess.remove_absolute(token.get_base_dir().path_join("pc_bo_stone_cd34.png"))
