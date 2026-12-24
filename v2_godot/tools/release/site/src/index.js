@@ -23,7 +23,7 @@ async function downloads(env, user) {
   const files = list.objects.filter((o) => o.key.endsWith(".zip")).sort((a, b) => b.uploaded - a.uploaded);
   const row = (o) => {
     const name = o.key.slice("releases/".length);
-    const os = /addon/i.test(name) ? "🧩 Backgrounds addon (unzip into the game folder)" : /windows/i.test(name) ? "🪟 Windows" : /linux/i.test(name) ? "🐧 Linux" : "📦";
+    const os = /addon-adventures/i.test(name) ? "🧩 Adventures addon (unzip into the game folder)" : /addon/i.test(name) ? "🧩 Backgrounds addon (unzip into the game folder)" : /windows/i.test(name) ? "🪟 Windows" : /linux/i.test(name) ? "🐧 Linux" : "📦";
     return `<div class="card dl"><div><strong>${os}</strong><br><small>${esc(name)} · ${size(o.size)} · ${o.uploaded.toISOString().slice(0, 10)}</small></div>
 <a class="btn" href="/dl/${encodeURIComponent(name)}">Download</a></div>`;
   };
@@ -37,9 +37,9 @@ Sign in with this site's user and password under <strong>🔑 API key</strong> i
 (${user.portraits_per_day} a day) and 3D figures of new characters (${user.figures_per_day} a day), and to let phones join
 your table over the internet (<strong>📡 Player View</strong> → “Phones over the internet”). Animated maps need your own Gemini
 API key.</p><p><strong>🧩 Addons</strong> go <em>into</em> the unzipped game folder, the one with <code>5e-Tabletop.exe</code>
-or <code>5e-Tabletop.x86_64</code> and <code>map_library</code>. The backgrounds addon then gives that folder a
-<code>_rules_custom</code> folder with two <code>.json</code> files. On Windows, Extract All asks for a folder: pick the game folder
-and delete the extra name it adds at the end. On Linux: <code>unzip 5e-Tabletop-addon-backgrounds.zip -d &lt;game folder&gt;</code>.
+or <code>5e-Tabletop.x86_64</code> and <code>map_library</code>. Afterwards it has a <code>_rules_custom</code> folder (backgrounds)
+or a <code>_campaign_templates</code> folder (adventures). On Windows, Extract All asks for a folder: pick the game folder
+and delete the extra name it adds at the end. On Linux: <code>unzip &lt;addon&gt;.zip -d &lt;game folder&gt;</code>.
 Restart the app.</p></div>
 <small>Signed in as ${esc(user.name)} · ${user.admin ? '<a href="/admin">users</a> · ' : ""}<a href="/logout">sign out</a> · Rules content: SRD 5.1 / 5.2.1, CC-BY-4.0.
 Not affiliated with Wizards of the Coast.</small></main>`);

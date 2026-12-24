@@ -2292,7 +2292,10 @@ the table for the DM's ✓. Voice (Phase 2: push-to-talk and spoken narration, b
   folders ship beside it) and `ConfigManager.raw_path(res_path)` maps files Godot does not import (`data/kits`,
   `.gdignore`) there too. `tools/release/package.sh <version>` exports Linux and Windows and zips each with the
   committed public assets; `tools/release/site/` is the download Worker (login, R2 bucket `5e-releases`, see below);
-  `tools/release/addon_backgrounds/` is a mechanics-only backgrounds addon unzipped beside the program.
+  `tools/release/addon_backgrounds/` is a mechanics-only backgrounds addon unzipped beside the program;
+  `tools/release/addon_adventures/README.txt` goes with the adventures addon, a zip of the DM's own
+  `_campaign_templates/` (never committed; zipped by hand without `*.bak-*`). Each addon zip ships its README as
+  `README-addon-<name>.txt` so the two do not overwrite each other in the game folder.
 - `PortraitFiles.write_token(file, img, site_order := true, display_name := "")` starts `DND_FIGURE_CMD <token path>`
   in the background when set (the DM's `tools/figures/pc_figure.sh`: mesh on the GPU server, rig here, into
   `_figures_rigged/player_sprites`); without it, a player signed in to the site orders the figure there:
