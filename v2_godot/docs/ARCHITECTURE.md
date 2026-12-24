@@ -1939,7 +1939,13 @@ side.
   `roll_attack(o, ac, mode, rng, cover, penalty, d20, auto_crit, crit_min)` (natural 20/1, a real d20),
   `roll_damage(o, crit, rng, with_cond)` (critical dice doubled via `crit_dice`; "if the attack roll had Advantage"
   parts with Advantage), `after_defenses(target, parts)` (stat block resistances, immunities, vulnerabilities; Petrified),
-  `roll_save(target, ability, dc, rec)` (auto-fail STR/DEX when paralyzed etc.), `crit_range(model)` (Champion).
+  `roll_save(target, ability, dc, rec, rng, advantage)` (auto-fail STR/DEX when paralyzed etc.; `advantage` for Magic
+  Resistance against spells — the attack dialog's spell options, ResolveSpellDialog rows `magic_resistance`),
+  `crit_range(model)` (Champion). Traits: `trait_names(target)` (shown as "📜 Zombie: Undead Fortitude" in the attack
+  reasons and as row tooltips), `has_trait(target, prefix)`, `fortitude(target, amount, types, crit, ruleset, rng) ->
+  {applies, saved, total, dc, amount, text}` (Undead Fortitude: damage to 0 HP → CON save DC 5 + damage, a success
+  leaves 1 HP; never against Radiant or a critical hit), applied by AttackDialog, ResolveSpellDialog, DmRules (the AI DM)
+  and PlayerAttacks.apply (phones; `a.ruleset`).
   Weapons: `data/rules/<ruleset>/weapons.json` (`RulesDB.weapon(id)`, `weapon_ids()`; custom files may add `weapons`).
 - **`AttackDialog`** (`src/ui/dialogs/attack_dialog.gd`): `TabletopHUD.open_attack(attacker_id, target_id := "")` from
   the token menu (⚔ Attack… on any creature; ⚔ <acting> attacks <this>… with `acting_creature()` = the active creature

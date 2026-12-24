@@ -935,7 +935,7 @@ static func _types(v: Variant) -> Array:
 
 ## A save against a save action: {d20, total, saved, bonus} (bonus null: unknown, the d20 alone).
 static func roll_save(target: CreatureState, ability: String, dc: int, rec: Dictionary = {},
-		rng: RandomNumberGenerator = null) -> Dictionary:
+		rng: RandomNumberGenerator = null, advantage: bool = false) -> Dictionary:
 	var b: Variant = SaveRolls.bonus(target, ability, rec)
 	var dis := SaveRolls.has_disadvantage(rec)
 	if target != null and ability in ["STR", "DEX"] and (target.has_condition("Paralyzed") or target.has_condition("Stunned")
@@ -943,12 +943,56 @@ static func roll_save(target: CreatureState, ability: String, dc: int, rec: Dict
 		return {"d20": 0, "total": 0, "saved": false, "bonus": b, "auto_fail": true}
 	if target != null and ability == "DEX" and target.has_condition("Restrained"):
 		dis = true
-	var r := DiceRoller.roll(SaveRolls.expr(int(b) if b != null else 0, dis), rng)
+	var expr := SaveRolls.expr(int(b) if b != null else 0, dis)
+	if advantage and not dis:
+		expr = expr.replace("1d20", "2d20kh1")
+	var r := DiceRoller.roll(expr, rng)
 	var nat := 0
 	for t: Dictionary in r.terms:
 		if t["kind"] == "dice":
 			nat = int((t["kept"] as Array)[0])
 	return {"d20": nat, "total": r.total, "saved": r.total >= dc, "bonus": b, "auto_fail": false}
+
+
+## The trait names of [param target]'s stat block ("Undead Fortitude", "Magic Resistance"), for reminders.
+static func trait_names(target: CreatureState, ruleset: String = RulesDB.DEFAULT_RULESET) -> PackedStringArray:
+	var out := PackedStringArray()
+	var traits: Variant = monster_of(target, ruleset).get("traits")
+	for t: Variant in (traits if traits is Array else []):
+		if t is Dictionary:
+			out.append(str((t as Dictionary).get("name", "")))
+	return out
+
+
+## True when [param target]'s stat block has a trait whose name starts with [param trait_name].
+static func has_trait(target: CreatureState, trait_name: String, ruleset: String = RulesDB.DEFAULT_RULESET) -> bool:
+	for n in trait_names(target, ruleset):
+		if n.begins_with(trait_name):
+			return true
+	return false
+
+
+## Undead Fortitude (Zombies): damage [param amount] that would drop [param target] to 0 HP calls for a Constitution save
+## (DC 5 + the damage) unless it is Radiant or a critical hit; on a success it drops to 1 HP instead. {applies, saved,
+## total, dc, amount (the damage to apply), text}; applies false = nothing changes.
+static func fortitude(target: CreatureState, amount: int, types: Array, crit: bool, ruleset: String = RulesDB.DEFAULT_RULESET,
+		rng: RandomNumberGenerator = null) -> Dictionary:
+	var out := {"applies": false, "saved": false, "total": 0, "dc": 0, "amount": amount, "text": ""}
+	if target == null or amount <= 0 or target.hp <= 0 or target.hp + target.hp_temp - amount > 0 \
+			or not has_trait(target, "Undead Fortitude", ruleset):
+		return out
+	var lower: Array = types.map(func(x: Variant) -> String: return str(x).to_lower())
+	if "radiant" in lower or crit:
+		out["text"] = "Undead Fortitude does not help against %s" % ("a critical hit" if crit else "Radiant damage")
+		return out
+	var dc := 5 + amount
+	var b: Variant = SaveRolls.bonus(target, "CON", {})
+	var r := DiceRoller.roll(SaveRolls.expr(int(b) if b != null else 0), rng)
+	var saved := r.total >= dc
+	out.merge({"applies": true, "saved": saved, "total": r.total, "dc": dc,
+		"amount": target.hp + target.hp_temp - 1 if saved else amount,
+		"text": "Undead Fortitude: CON save %d vs DC %d, %s" % [r.total, dc, "stays at 1 HP" if saved else "falls"]}, true)
+	return out
 
 
 ## "hits Goblin 2 (17 vs AC 15) for 9 slashing", "misses Goblin 2 (8 vs AC 15)", "critical hit on ...".

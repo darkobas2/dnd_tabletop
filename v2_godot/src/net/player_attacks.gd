@@ -89,6 +89,7 @@ static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 	a["mode"] = mode
 	a["damage"] = int(after["total"])
 	a["types"] = _types(dmg)
+	a["ruleset"] = model.ruleset_id()
 	var why := PackedStringArray()
 	for x: Variant in sit["adv"]:
 		why.append("▲ " + str(x))
@@ -164,6 +165,11 @@ static func apply(ctx: Dictionary, a: Dictionary) -> Dictionary:
 		return PlayerActions.refuse("no_target")
 	var before := PlayerEdits._fields(t, PlayerEdits.HP_FIELDS)
 	var amount := int(a.get("damage", 0))
+	var fort := AttackMath.fortitude(t, amount, a.get("types", []) if a.get("types") is Array else [], bool(a.get("crit", false)),
+		str(a.get("ruleset", RulesDB.DEFAULT_RULESET)))
+	if bool(fort["applies"]):
+		enc.log_event("dice", "%s: %s" % [t.name, fort["text"]], {"id": t.id})
+	amount = int(fort["amount"])
 	if amount > 0:
 		enc.damage(t.id, amount, bool(a.get("crit", false)))
 	return {"ok": true, "what": describe(a),

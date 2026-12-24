@@ -271,7 +271,8 @@ func _roll_saves(o: Dictionary) -> Dictionary:
 		var c := encounter.get_creature(str(row["id"]))
 		if c == null:
 			continue
-		var s := AttackMath.roll_save(c, str(sv["ability"]), dc, _record(c), rng)
+		var magic := str(o.get("spell", "")) != "" and AttackMath.has_trait(c, "Magic Resistance", ruleset)
+		var s := AttackMath.roll_save(c, str(sv["ability"]), dc, _record(c), rng, magic)
 		var typed := int((row["typed"] as SpinBox).value)
 		if typed > 0 and not bool(s["auto_fail"]):
 			s = {"d20": 0, "total": typed, "saved": typed >= dc, "bonus": s["bonus"], "auto_fail": false, "typed": true}
@@ -282,6 +283,8 @@ func _roll_saves(o: Dictionary) -> Dictionary:
 		save_results[c.id] = {"save": s, "amount": amount}
 		var how := "fails (paralyzed or the like)" if bool(s["auto_fail"]) else ("saves" if s["saved"] else "fails") + " %d%s" % [int(s["total"]),
 			" (their roll)" if s.get("typed", false) else ("" if s["bonus"] != null else " (d20 only: bonus unknown)")]
+		if magic and not s.get("typed", false):
+			how += " (Magic Resistance: Advantage)"
 		lab.text = "%s → %d" % [how, amount]
 		lines.append("%s %s (%d)" % [c.name, how, amount])
 	results_label.text = "%s: %d %s" % [o["name"], int(dmg["total"]), ", ".join(dmg["parts"].map(func(p: Dictionary) -> String:
@@ -318,6 +321,15 @@ func _apply_attacks(o: Dictionary) -> String:
 		any_crit = any_crit or bool(roll_r["crit"])
 		parts.append(AttackMath.result_text(o, t.name, roll_r, r["dmg"], int(r["after"]["total"]) if roll_r["hit"] else -1))
 	var total := int(total_spin.value)
+	var types := []
+	for r in results:
+		if r["roll"]["hit"]:
+			for p: Dictionary in r["dmg"].get("parts", []):
+				types.append(str(p.get("type", "")))
+	var fort := AttackMath.fortitude(t, total, types, any_crit, ruleset, rng)
+	if str(fort["text"]) != "":
+		parts.append(str(fort["text"]))
+	total = int(fort["amount"])
 	var summary := "%s: %s" % [attacker.name, "; ".join(parts)]
 	encounter.log_event("attack", summary, {"id": attacker.id, "target": t.id, "attack": o["name"], "damage": total,
 		"missile": AttackMath.missile(o), "count": results.size(), "bonus_action": bool(o.get("bonus_action", false))})
@@ -343,10 +355,15 @@ func _apply_saves(o: Dictionary) -> String:
 	var summary := "%s: %s DC %d %s save — %s" % [attacker.name, o["name"], int(dc_spin.value), o["save"]["ability"],
 		", ".join(parts) if not parts.is_empty() else "no creature"]
 	encounter.log_event("attack", summary, {"id": attacker.id, "attack": o["name"], "bonus_action": bool(o.get("bonus_action", false))})
+	var types: Array = (save_damage.get("parts", []) as Array).map(func(p: Dictionary) -> String: return str(p.get("type", "")))
 	for id: String in save_results:
 		var amount := int(save_results[id]["amount"])
 		if typed != rolled and rolled > 0:
 			amount = roundi(amount * float(typed) / rolled)
+		var fort := AttackMath.fortitude(encounter.get_creature(id), amount, types, false, ruleset, rng)
+		if bool(fort["applies"]):
+			encounter.log_event("dice", "%s: %s" % [encounter.get_creature(id).name, fort["text"]], {"id": id})
+		amount = int(fort["amount"])
 		if amount > 0:
 			encounter.damage(id, amount)
 	return summary
@@ -410,6 +427,8 @@ func _fill_save_rows(o: Dictionary) -> void:
 		var cb := CheckBox.new()
 		var d := AttackMath.distance_ft(attacker, c)
 		cb.text = "%s · %d ft" % [c.name, d]
+		var traits := AttackMath.trait_names(c, ruleset)
+		cb.tooltip_text = ("Traits: " + ", ".join(traits)) if not traits.is_empty() else ""
 		cb.custom_minimum_size = Vector2(300, 0)
 		cb.focus_mode = Control.FOCUS_NONE
 		# foes within the area's size (or the range) start ticked; the DM fixes the shape
@@ -435,6 +454,9 @@ func _on_target_changed() -> void:
 	if turns != null:
 		for w in turns.attack_warnings(attacker.id, current()):
 			notes.append("⚠ " + w)
+	var traits := AttackMath.trait_names(t, ruleset) if t != null else PackedStringArray()
+	if not traits.is_empty():
+		notes.append("📜 %s: %s" % [t.name, ", ".join(traits)])
 	reasons_label.text = "   ".join(notes)
 	mode_option.select(MODES.find(str(_situation.get("mode", ""))))
 	cover_option.select(maxi(0, COVERS.find(cover if cover != "total" else "three-quarters")))

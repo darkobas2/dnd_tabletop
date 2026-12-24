@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_rolls()
 	_test_defenses()
 	_test_saves()
+	_test_traits()
 	finish()
 
 
@@ -331,3 +332,44 @@ func _test_saves() -> void:
 	check(AttackMath.roll_save(g, "DEX", 12, {}, rng)["auto_fail"], "Paralyzed: DEX saves fail")
 	var summary := AttackMath.summary(AttackMath.monster_attacks(db24.monster("Young Red Dragon"))[0])
 	check(summary.contains("+10") and summary.contains("reach 10 ft") and summary.contains("×3"), "summary: %s" % summary)
+
+
+## Traits that change the outcome: Undead Fortitude (not against Radiant or a critical hit), Magic Resistance.
+func _test_traits() -> void:
+	section("traits: Undead Fortitude, Magic Resistance")
+	var z := _monster("zombie", Vector2i.ZERO)
+	check("Undead Fortitude" in AttackMath.trait_names(z, "srd-5.2.1") and AttackMath.has_trait(z, "Undead", "srd-5.2.1"), "the zombie's trait")
+	z.hp = 6
+	var rng := RandomNumberGenerator.new()
+	var saves := 0
+	var falls := 0
+	var ok := true
+	for i in 200:
+		rng.seed = i
+		var f := AttackMath.fortitude(z, 8, ["bludgeoning"], false, "srd-5.2.1", rng)
+		ok = ok and bool(f["applies"]) and int(f["dc"]) == 13
+		if f["saved"]:
+			saves += 1
+			ok = ok and int(f["amount"]) == 5 and str(f["text"]).contains("stays at 1 HP")
+		else:
+			falls += 1
+			ok = ok and int(f["amount"]) == 8
+	check(ok and saves > 0 and falls > 0, "8 bludgeoning on 6 HP: CON save vs DC 13; saved = left at 1 HP (%d saved, %d fell)" % [saves, falls])
+	var rad := AttackMath.fortitude(z, 8, ["radiant"], false, "srd-5.2.1", rng)
+	check(not rad["applies"] and int(rad["amount"]) == 8 and str(rad["text"]).contains("Radiant"), "Sacred Flame's Radiant damage: no save, it falls")
+	var crit := AttackMath.fortitude(z, 8, ["slashing"], true, "srd-5.2.1", rng)
+	check(not crit["applies"] and str(crit["text"]).contains("critical"), "a critical hit: no save")
+	check(not AttackMath.fortitude(z, 3, ["slashing"], false, "srd-5.2.1", rng)["applies"], "not when it stays above 0 HP")
+	var gob := _monster("goblin-warrior", Vector2i.ZERO)
+	check(not AttackMath.fortitude(gob, 50, ["slashing"], false, "srd-5.2.1", rng)["applies"], "a goblin has no Undead Fortitude")
+	var mage := _monster("archmage", Vector2i.ZERO)
+	check(AttackMath.has_trait(mage, "Magic Resistance", "srd-5.2.1"), "the archmage has Magic Resistance")
+	var hi := 0
+	for i in 100:
+		rng.seed = i
+		var a := AttackMath.roll_save(mage, "DEX", 15, {}, rng, true)
+		rng.seed = i
+		var n := AttackMath.roll_save(mage, "DEX", 15, {}, rng, false)
+		if int(a["total"]) > int(n["total"]):
+			hi += 1
+	check(hi > 20, "a save with Advantage rolls higher often (%d of 100)" % hi)

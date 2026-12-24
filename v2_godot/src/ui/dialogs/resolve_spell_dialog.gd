@@ -128,7 +128,10 @@ func roll_save(i: int) -> int:
 	var b: Variant = _bonus_of(row)
 	if b == null:
 		return -1
-	var r := encounter.roll_dice(SaveRolls.expr(int(b), bool(row.get("disadvantage", false))), str(row["name"]))
+	var expr := SaveRolls.expr(int(b), bool(row.get("disadvantage", false)))
+	if bool(row.get("magic_resistance", false)) and not bool(row.get("disadvantage", false)):
+		expr = expr.replace("1d20", "2d20kh1")
+	var r := encounter.roll_dice(expr, str(row["name"]))
 	(row["roll"] as SpinBox).value = r.total
 	(row["saved"] as CheckButton).button_pressed = r.total >= int(dc_spin.value)
 	_refresh()
@@ -158,6 +161,11 @@ func apply() -> int:
 		var amount := total if heal else SpellMath.damage_after_save(total, saved == true, str(save.get("success", "none")))
 		if not heal:
 			amount = int(defended(row, amount)["total"])
+			var fort := AttackMath.fortitude(encounter.get_creature(str(row["id"])), amount, Array(damage_types()), false,
+				db.id if db != null else RulesDB.DEFAULT_RULESET)
+			if bool(fort["applies"]):
+				parts.append("%s: %s" % [row["name"], fort["text"]])
+			amount = int(fort["amount"])
 		out.append({"id": row["id"], "amount": amount, "heal": heal, "condition": cond if saved == false else ""})
 		var roll := int((row["roll"] as SpinBox).value)
 		var how := ""
@@ -332,6 +340,11 @@ func _add_row(c: CreatureState) -> void:
 	check.custom_minimum_size = Vector2(230, 0)
 	check.add_theme_color_override("font_color", ThemeBuilder.PC_COLOR if _party_side(c) else ThemeBuilder.NPC_COLOR)
 	check.toggled.connect(func(_on: bool) -> void: _refresh())
+	var traits := AttackMath.trait_names(c, db.id if db != null else RulesDB.DEFAULT_RULESET)
+	if not traits.is_empty():
+		check.tooltip_text = "Traits: " + ", ".join(traits)
+	if "Magic Resistance" in traits:
+		check.text += " · Magic Resistance"
 	line.add_child(check)
 	var bonus := LineEdit.new()
 	bonus.custom_minimum_size = Vector2(56, 0)
@@ -365,6 +378,7 @@ func _add_row(c: CreatureState) -> void:
 	var i := rows.size()
 	rows.append({"id": c.id, "name": c.name, "check": check, "bonus": bonus, "roll": roll, "roll_button": roll_button,
 		"saved": saved, "result": result, "known": known != null, "disadvantage": SaveRolls.has_disadvantage(rec),
+		"magic_resistance": AttackMath.has_trait(c, "Magic Resistance", db.id if db != null else RulesDB.DEFAULT_RULESET),
 		"pc": c.is_player, "who": ("%s (%s)" % [Coerce.to_str(rec.get("player"), "").strip_edges(), c.name])
 			if Coerce.to_str(rec.get("player"), "").strip_edges() != "" else c.name})
 	roll_button.pressed.connect(func() -> void: roll_save(i))

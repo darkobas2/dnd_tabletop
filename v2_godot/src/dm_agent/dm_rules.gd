@@ -97,6 +97,13 @@ func attack(attacker: CreatureState, target: CreatureState, attack_name: String,
 			why.append(("advantage: " if k == "adv" else "disadvantage: ") + str(reason))
 	if cover_name != "":
 		why.append(cover_name + " cover")
+	var types := []
+	for p: Dictionary in o.get("damage", []):
+		types.append(str(p.get("type", "")))
+	var fort := AttackMath.fortitude(target, total, types, any_crit, ruleset, rng)
+	if str(fort["text"]) != "":
+		parts.append(str(fort["text"]))
+	total = int(fort["amount"])
 	var text := "%s: %s" % [attacker.name, "; ".join(parts)]
 	enc.log_event("attack", text, {"id": attacker.id, "target": target.id, "attack": o["name"], "damage": total,
 		"missile": AttackMath.missile(o), "count": n, "source": "ai_dm"})
@@ -124,7 +131,11 @@ func save_attack(attacker: CreatureState, targets: Array, attack_name: String) -
 			continue
 		var s := AttackMath.roll_save(t, str(sv["ability"]), dc, {}, rng)
 		var amount := full if not s["saved"] else (floori(full / 2.0) if half else 0)
-		lines.append("%s %s %d (%d damage)" % [t.name, "saves" if s["saved"] else "fails", int(s["total"]), amount])
+		var fort := AttackMath.fortitude(t, amount, (dmg["parts"] as Array).map(func(p: Dictionary) -> String: return str(p.get("type", ""))),
+			false, ruleset, rng)
+		amount = int(fort["amount"])
+		lines.append("%s %s %d (%d damage%s)" % [t.name, "saves" if s["saved"] else "fails", int(s["total"]), amount,
+			"; " + str(fort["text"]) if bool(fort["applies"]) else ""])
 		if amount > 0:
 			enc.damage(t.id, amount)
 	var text := "%s: %s DC %d %s save, %d damage — %s" % [attacker.name, o["name"], dc, sv["ability"], int(dmg["total"]),
