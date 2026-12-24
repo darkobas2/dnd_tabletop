@@ -17,6 +17,9 @@ const MIN_PEAK := 300
 var model := DmBrainGemini.DEFAULT_MODEL
 var tts_model := ""
 var voice := DEFAULT_VOICE
+## The table's language (DmPrompt.LANGUAGES key): every line is read in it (script()), so a short line with names in it
+## is not taken for another language; "" = let the model guess.
+var language := ""
 ## A stream answered 400/404 (the model or the site cannot stream speech): speak_live() asks for whole lines.
 var _no_stream := false
 
@@ -57,7 +60,7 @@ func speak(text: String) -> Dictionary:
 	if not await _ensure_model():
 		return {"ok": false, "error": NO_MODEL}
 	var r := await _json_call(_endpoint() + "/models/%s:generateContent" % tts_model, key, HTTPClient.METHOD_POST,
-		JSON.stringify(speak_body(text, voice)), TIMEOUT_S, _serial)
+		JSON.stringify(speak_body(script(text, language), voice)), TIMEOUT_S, _serial)
 	if not r["ok"]:
 		return {"ok": false, "error": str(r["error"]), "cancelled": r.get("cancelled", false)}
 	return parse_audio(r["data"])
@@ -74,7 +77,7 @@ func speak_live(text: String, on_pcm: Callable) -> Dictionary:
 		return {"ok": false, "error": NO_MODEL}
 	if not _no_stream:
 		var got := {"pieces": 0, "error": ""}
-		var r := await _sse_post(_endpoint() + "/interactions", key, JSON.stringify(stream_body(text, voice, tts_model)),
+		var r := await _sse_post(_endpoint() + "/interactions", key, JSON.stringify(stream_body(script(text, language), voice, tts_model)),
 			TIMEOUT_S, _serial, func(ev: Dictionary) -> bool:
 				var a := parse_stream_event(ev)
 				if a.has("error"):
@@ -142,6 +145,32 @@ static func tts_score(id: String) -> int:
 	if id.contains("flash"):
 		tier = 1 if id.contains("lite") else 2
 	return version * 10 + tier * 2 + (0 if id.contains("preview") else 1)
+
+
+## The text-to-speech model's input for narration [param text]: a spoken direction (the table's language, a game
+## master's storytelling voice) before the words, which the model follows without reading it out; the words cleaned for
+## the ear (clean_for_speech).
+static func script(text: String, lang: String = "") -> String:
+	var words := clean_for_speech(text)
+	var name: String = DmPrompt.LANGUAGES.get(lang, lang)
+	var in_lang := " in %s, with native %s pronunciation" % [name, name.get_slice(" (", 0)] if lang != "" else ""
+	return "Read aloud%s, as a game master telling a story at the table: warm, expressive and unhurried, with natural pauses; voice the characters' words with feeling: %s" % [in_lang, words]
+
+
+## [param text] for the ear: no markdown, emoji or bracketed stage notes; whitespace collapsed.
+static func clean_for_speech(text: String) -> String:
+	var t := text
+	for mark in ["**", "__", "*", "`", "#", "~~", "> "]:
+		t = t.replace(mark, "")
+	var out := ""
+	for i in t.length():
+		var cp := t.unicode_at(i)
+		# emoji and pictographs, dingbats, variation selectors, zero-width joiner
+		if (cp >= 0x1F000 and cp <= 0x1FAFF) or (cp >= 0x2600 and cp <= 0x27BF) or (cp >= 0xFE00 and cp <= 0xFE0F) or cp == 0x200D or (cp >= 0x2B00 and cp <= 0x2BFF):
+			continue
+		out += t[i]
+	var rx := RegEx.create_from_string("\\s+")
+	return rx.sub(out, " ", true).strip_edges()
 
 
 static func speak_body(text: String, voice_name: String) -> Dictionary:

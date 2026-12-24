@@ -159,7 +159,7 @@ func write(file: String, character_id: String) -> Dictionary:
 	if not (mode == AI or copy_check.button_pressed) or not PortraitFiles.is_token_file(file):
 		return {"ok": true, "files": files, "error": ""}
 	var img := image()
-	var figures := _copy_figures(file) if ai_copy() else PackedStringArray()
+	var figures := PortraitFiles.copy_figures(sprite, file) if ai_copy() else PackedStringArray()
 	files.append_array(figures)
 	files.append(PortraitFiles.write_token(file, img, figures.is_empty()) if img != null else "")
 	if "" not in files and mode == AI:
@@ -174,20 +174,6 @@ func write(file: String, character_id: String) -> Dictionary:
 	PortraitFiles.remove_files(files)
 	return {"ok": false, "files": PackedStringArray(),
 		"error": "The token was not saved: %s" % (PortraitFiles.last_error if img != null else "the image cannot be read")}
-
-
-## A copy of an AI token takes its 3D figures along (_figures_rigged and _figures, as [param file]'s), so no new one
-## is ordered; the files written ("" in it = one failed). Empty when the source has none (then one is ordered).
-func _copy_figures(file: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var base := ConfigManager.get_base_dir()
-	for dir in [TokenFigures.RIGGED_DIR, TokenFigures.FIGURES_DIR]:
-		var from := base.path_join(dir).path_join("player_sprites").path_join(sprite.get_basename() + "." + TokenFigures.EXT)
-		if not FileAccess.file_exists(from):
-			continue
-		var to := from.get_base_dir().path_join(file.get_basename() + "." + TokenFigures.EXT)
-		out.append(to if DirAccess.copy_absolute(from, to) == OK else "")
-	return out
 
 
 ## The token's image: the chosen AI token, else the library sprite.

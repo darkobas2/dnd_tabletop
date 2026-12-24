@@ -155,6 +155,54 @@ static func make_figure(token_path: String, display_name: String = "") -> String
 	return ""
 
 
+## The 3D figures of token [param src_file] (_figures_rigged and _figures) copied as [param dst_file]'s, so a copy of a
+## token needs no new figure: the files written ("" in it = one failed; empty = the source has none).
+static func copy_figures(src_file: String, dst_file: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var base := ConfigManager.get_base_dir()
+	for dir in [TokenFigures.RIGGED_DIR, TokenFigures.FIGURES_DIR]:
+		var from := base.path_join(dir).path_join("player_sprites").path_join(src_file.get_basename() + "." + TokenFigures.EXT)
+		if not FileAccess.file_exists(from):
+			continue
+		var to := from.get_base_dir().path_join(dst_file.get_basename() + "." + TokenFigures.EXT)
+		out.append(to if DirAccess.copy_absolute(from, to) == OK else "")
+	return out
+
+
+## Gives character [param character_id] its own copy of sprite [param src_file] (any token of player_sprites, another
+## character's or an AI token): a new pc_ file, the 3D figures, and for an AI token its portrait and a "portrait" entry
+## with the source's consent (cost 0, copied_from), so a withdrawal finds the copy too. {ok, error, file, files (written,
+## for taking back), portrait ({} = not an AI token)}. Nothing is left behind when not ok.
+static func copy_token(src_file: String, character_id: String, character_name: String, records: Array[Dictionary]) -> Dictionary:
+	var out := {"ok": false, "error": "", "file": "", "files": PackedStringArray(), "portrait": {}}
+	var r := MediaFiles.load_image_file(sprites_dir().path_join(src_file))
+	if not r["ok"]:
+		out["error"] = "%s cannot be read" % src_file
+		return out
+	var file := token_file_name(character_id, character_name, used_names(records))
+	var owner := {}
+	for rec in records:
+		if ai_token_file(rec) == src_file:
+			owner = rec
+	var files := copy_figures(src_file, file)
+	files.append(write_token(file, r["image"], files.is_empty(), character_name))
+	if not owner.is_empty() and "" not in files:
+		var pic := portrait_path(str(owner.get("id", "")))
+		var img := MediaFiles.load_image_file(pic) if FileAccess.file_exists(pic) else {"ok": false}
+		if img["ok"]:
+			files.append(write_portrait(character_id, img["image"]))
+		var meta: Dictionary = (owner["portrait"] as Dictionary).duplicate(true)
+		meta.merge({"token": file, "cost_usd": 0.0, "created": CharacterStore.now_iso(),
+			"copied_from": {"character": str(owner.get("id", "")), "token": src_file}}, true)
+		out["portrait"] = meta
+	if "" in files:
+		remove_files(files)
+		out["error"] = "The copy was not saved: %s" % last_error
+		return out
+	out.merge({"ok": true, "file": file, "files": files}, true)
+	return out
+
+
 ## Writes _characters/<id>/portrait.png; the path or "" (last_error).
 static func write_portrait(character_id: String, img: Image) -> String:
 	if not CharacterRecord.is_valid_id(character_id):

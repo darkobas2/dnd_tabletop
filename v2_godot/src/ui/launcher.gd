@@ -1169,12 +1169,34 @@ func open_character_editor(id: String) -> void:
 
 ## Writes the basics (a rolling backup first); the party rows follow (a new sprite moves the character's row).
 func _save_character(id: String, basics: Dictionary) -> void:
+	var copy := {}
+	if basics.has("copy_of"):
+		var src := str(basics["copy_of"])
+		basics.erase("copy_of")
+		var own := CharacterStore.load_record(id)
+		var mine: Dictionary = own["data"] if own["ok"] else {}
+		var is_ai := not PortraitFiles.ai_tokens(characters, id).is_empty() and PortraitFiles.ai_tokens(characters, id).has(src)
+		if is_ai and PortraitFiles.ai_token_file(mine) != "":
+			show_status("%s has its own AI token: delete it first (🎨 AI token… → Delete), then take a copy of %s." % [basics.get("name", id), src], &"error")
+			return
+		copy = PortraitFiles.copy_token(src, id, str(basics.get("name", id)), characters)
+		if not copy["ok"]:
+			show_status(str(copy["error"]), &"error")
+			return
+		basics["sprite"] = copy["file"]
 	var err := CharacterStore.backup(id)
 	if err == OK:
-		err = CharacterStore.modify(id, func(rec: Dictionary) -> Dictionary: return CharacterRecord.with_basics(rec, basics))
+		err = CharacterStore.modify(id, func(rec: Dictionary) -> Dictionary:
+			var out := CharacterRecord.with_basics(rec, basics)
+			if not (copy.get("portrait", {}) as Dictionary).is_empty():
+				out["portrait"] = copy["portrait"]
+			return out)
 	if err != OK:
+		PortraitFiles.remove_files(copy.get("files", PackedStringArray()))
 		show_status("%s not saved: %s" % [basics.get("name", id), CharacterStore.last_error], &"error")
 		return
+	if not copy.is_empty():
+		rescan(false) # its own new token file
 	_load_characters()
 	_refresh_roster_ui()
 	characters_tab.select_id(id)

@@ -588,6 +588,11 @@ func _test_ai_token_copied() -> void:
 	t.check(FileAccess.get_file_as_string(rigged.path_join(file.get_basename() + ".glb")) == "figure", "and the 3D figure")
 	var plan := PortraitFiles.without_token(made[0], "Elf_Cleric.png", CharacterStore.list())
 	t.check(plan["ok"] and Array(plan["remove"]).any(func(f: String) -> bool: return f.get_file() == file), "a withdrawal for the copy takes its token too (%s)" % [plan])
+	var c2 := PortraitFiles.copy_token(src_file, "c_0badcafe", "Third Tamsin", CharacterStore.list())
+	t.check(c2["ok"] and PortraitFiles.is_token_file(str(c2["file"])) and (c2["portrait"] as Dictionary).get("consent") == (src["portrait"] as Dictionary).get("consent")
+		and FileAccess.file_exists(PortraitFiles.portrait_path("c_0badcafe")) and FileAccess.file_exists(rigged.path_join(str(c2["file"]).get_basename() + ".glb")),
+		"copy_token (the character editor's copy): own file, portrait, figure, the consent")
+	PortraitFiles.remove_files(c2["files"])
 
 
 func _test_ai_refusal_and_withdrawal() -> void:

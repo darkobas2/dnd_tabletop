@@ -143,8 +143,10 @@ func _test_voice_stream() -> void:
 	var reqs := await mock.tts_requests()
 	check(r["ok"] and r["streamed"] and v.tts_model == "gemini-3.8-flash-tts", "streamed, on the newest model (%s, %s)" % [r, v.tts_model])
 	check(pieces.size() == 3 and pieces[0] == PackedByteArray(range(0, 200)) and pieces[2].size() == 51, "every piece in order (%d)" % pieces.size())
-	check(reqs.size() == 1 and reqs[0]["kind"] == "stream" and reqs[0]["voice"] == "Charon" and reqs[0]["text"] == "Vrata krčme se odprejo.",
-		"one streamed request, the text and the voice (%s)" % [reqs])
+	check(reqs.size() == 1 and reqs[0]["kind"] == "stream" and reqs[0]["voice"] == "Charon" and str(reqs[0]["text"]).ends_with(": Vrata krčme se odprejo.")
+		and str(reqs[0]["text"]).begins_with("Read aloud, as a game master"), "one streamed request, the direction and the text, the voice (%s)" % [reqs])
+	check(DmVoice.script("**Pozor!** 🐉 Zmaj   prihaja.", "sl") == "Read aloud in Slovenian (slovenščina), with native Slovenian pronunciation, as a game master telling a story at the table: warm, expressive and unhurried, with natural pauses; voice the characters' words with feeling: Pozor! Zmaj prihaja.",
+		"in the table's language, cleaned for the ear: %s" % DmVoice.script("**Pozor!** 🐉 Zmaj   prihaja.", "sl"))
 
 	pieces.clear()
 	await mock.tts_scenario("error")

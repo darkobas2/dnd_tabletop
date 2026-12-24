@@ -732,6 +732,34 @@ func _test_animate_and_misc() -> void:
 	t.check(l.width_spin.value == 20 and l.height_spin.value == 20 and l.tab_container.current_tab == 0, "its grid entry is used; the Maps tab is shown")
 
 
+## Any character can show another's token (also an AI token with its 3D figure) as its own copy.
+func _test_sprite_copy(l: LauncherUI) -> void:
+	t.section("characters: another character's token as its own copy")
+	var fid := str(CharacterStore.find_by_sprite("Human_Fighter.png", CharacterStore.list())["id"])
+	var oid := ""
+	for r in CharacterStore.list():
+		if str(r["id"]) != fid and str(r.get("sprite", "")) != "Elf_Cleric.png":
+			oid = str(r["id"])
+	var rigged := base.path_join("_figures_rigged/player_sprites")
+	DirAccess.make_dir_recursive_absolute(rigged)
+	FileAccess.open(rigged.path_join("Human_Fighter.glb"), FileAccess.WRITE).store_string("mini")
+	l.open_character_editor(oid)
+	await _frames(2)
+	var d := l.character_dialog
+	d.picker.token_selected.emit(base.path_join("player_sprites/Human_Fighter.png"))
+	t.check(d.copy_check.visible and d.validate().contains("Use a copy"), "Mira's sprite: refused, a copy offered")
+	d.copy_check.button_pressed = true
+	t.check(d.validate() == "" and d.sprite_label.text.contains("a copy of Mira's"), "a copy is fine")
+	d.get_ok_button().pressed.emit()
+	await _frames(2)
+	var rec: Dictionary = CharacterStore.load_record(oid)["data"]
+	var file := str(rec.get("sprite", ""))
+	t.check(PortraitFiles.is_token_file(file) and FileAccess.file_exists(base.path_join("player_sprites").path_join(file)),
+		"saved with its own pc_ file (%s)" % file)
+	t.check(FileAccess.get_file_as_string(rigged.path_join(file.get_basename() + ".glb")) == "mini", "and the 3D figure came along")
+	t.check(not rec.has("portrait"), "a library sprite's copy is no AI token")
+
+
 func _test_characters() -> void:
 	t.section("characters: adopt the party, edit the basics; the party rows and the launch follow")
 	_reset_forest()
@@ -814,6 +842,7 @@ func _test_characters() -> void:
 	t.check(went.size() == 1 and int(ec["overrides"]["hp_max"]) == 15 and S.pending_character_edits().is_empty(),
 		"taken over: the character's max HP is 15, then the table opens")
 	S.end_encounter()
+	await _test_sprite_copy(l)
 	_close()
 	SafeFiles.remove_tree(base.path_join(CharacterStore.FOLDER), true)
 	_reset_forest()

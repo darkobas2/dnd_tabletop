@@ -139,8 +139,10 @@ func _say(text: String) -> void:
 		return
 	_speaking = true
 	while not _to_speak.is_empty():
-		var line := _to_speak[0]
-		_to_speak.remove_at(0)
+		# Lines waiting are read as one piece: one tone across them, no restart per line.
+		var line := " ".join(_to_speak)
+		_to_speak.clear()
+		voice.language = agent.language
 		var ep := audio.epoch
 		var r := await voice.speak_live(line, func(pcm: PackedByteArray, rate: int) -> bool:
 			if audio.epoch != ep:

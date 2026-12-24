@@ -22,6 +22,8 @@ var hp_auto: CheckBox
 var ac_spin: SpinBox
 var ac_auto: CheckBox
 var sprite_label: Label
+## Another character's sprite (also an AI token) only as the character's own copy (PortraitFiles.copy_token on save).
+var copy_check: CheckBox
 var picker: TokenPicker
 var error_label: Label
 
@@ -88,6 +90,8 @@ func current_basics() -> Dictionary:
 		"species": _picked(species_option, species_custom), "lineage": "",
 		"hp_max": -1 if hp_auto.button_pressed else int(hp_spin.value),
 		"ac": -1 if ac_auto.button_pressed else int(ac_spin.value), "sprite": _sprite}
+	if _taken.has(_sprite) and copy_check.button_pressed:
+		b["copy_of"] = _sprite
 	if lineage_option.visible and lineage_option.selected > 0:
 		b["lineage"] = str(lineage_option.get_item_metadata(lineage_option.selected))
 	if not bool(_basics.get("level_locked", false)):
@@ -103,8 +107,8 @@ func validate() -> String:
 		return "A character needs a name."
 	if b["sprite"] == "":
 		return "Choose a sprite from player_sprites."
-	if _taken.has(b["sprite"]):
-		return "%s is %s's sprite: every character has its own." % [b["sprite"], _taken[b["sprite"]]]
+	if _taken.has(b["sprite"]) and not b.has("copy_of"):
+		return "%s is %s's sprite: every character has its own (tick \"Use a copy\" to give this one its own copy)." % [b["sprite"], _taken[b["sprite"]]]
 	return ""
 
 
@@ -162,7 +166,14 @@ func _build() -> void:
 	_row(grid, "AC", ac)
 	sprite_label = Label.new()
 	sprite_label.theme_type_variation = &"LauncherDim"
+	sprite_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(sprite_label)
+	copy_check = CheckBox.new()
+	copy_check.text = "Use a copy (this character gets its own pc_ file of the same art, with its 3D figure)"
+	copy_check.focus_mode = Control.FOCUS_NONE
+	copy_check.visible = false
+	copy_check.toggled.connect(func(_on: bool) -> void: _update_sprite_label())
+	box.add_child(copy_check)
 	picker = TokenPicker.new()
 	picker.custom_minimum_size = Vector2(0, 300)
 	picker.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -249,8 +260,14 @@ static func _set_number(spin: SpinBox, auto: CheckBox, entered: int, derived: in
 
 
 func _update_sprite_label() -> void:
+	copy_check.visible = _taken.has(_sprite)
+	if not copy_check.visible:
+		copy_check.set_pressed_no_signal(false)
 	if _sprite == "":
 		sprite_label.text = "Sprite: choose one from player_sprites"
+	elif _taken.has(_sprite) and copy_check.button_pressed:
+		sprite_label.text = "Sprite: a copy of %s's %s%s" % [_taken[_sprite], _sprite,
+			" (an AI token: its portrait and the player's consent come along; use it only for that player's characters)" if PortraitFiles.is_token_file(_sprite) else ""]
 	elif _taken.has(_sprite):
 		sprite_label.text = "Sprite: %s (already %s's)" % [_sprite, _taken[_sprite]]
 	else:
