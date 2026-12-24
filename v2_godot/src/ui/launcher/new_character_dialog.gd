@@ -207,6 +207,8 @@ func _on_ok() -> void:
 	var ai := token_ui.ai_panel if token_ui.mode == TOKEN_AI else null
 	if ai != null:
 		rec["portrait"] = ai.portrait_meta(Coerce.to_str(rec.get("sprite"), ""))
+	elif token_ui.ai_copy():
+		rec["portrait"] = token_ui.ai_copy_meta(Coerce.to_str(rec.get("sprite"), ""))
 	var files := token_ui.write(Coerce.to_str(rec.get("sprite"), ""), character_id)
 	if not files["ok"]:
 		error_label.text = files["error"]

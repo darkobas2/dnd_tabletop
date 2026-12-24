@@ -2,8 +2,9 @@ class_name WizardToken
 extends VBoxContainer
 
 ## The new-character wizard's Token step: a library sprite of player_sprites (another character's only as a copy, its own
-## pc_ file; never a copy of someone's AI token), or an AI token from the player's photo (PortraitPanel), offered only
-## where one can be kept.
+## pc_ file), or an AI token from the player's photo (PortraitPanel), offered only where one can be kept. Another
+## character's AI token is only taken as a full copy (ai_copy()): its own pc_ file, portrait, 3D figure and the
+## portrait entry with the consent, so the new character is an AI-token character a withdrawal finds too.
 
 ## The choice changed: the wizard clears its error and redraws.
 signal changed()
@@ -28,6 +29,7 @@ var sprite := ""
 var _taken: Dictionary = {} # sprite file -> name of the character using it
 var _used: Array = [] # every sprite file a character uses or used
 var _ai_tokens: Dictionary = {} # AI token file -> name of its character
+var _ai_records: Dictionary = {} # AI token file -> its character's record
 var _sprites_dir := ""
 var _group := ButtonGroup.new()
 
@@ -67,6 +69,10 @@ func setup(taken: Dictionary, records: Array[Dictionary], sprites_dir: String) -
 	_taken = taken
 	_used = PortraitFiles.used_names(records)
 	_ai_tokens = PortraitFiles.ai_tokens(records)
+	_ai_records.clear()
+	for r in records:
+		if PortraitFiles.ai_token_file(r) != "":
+			_ai_records[PortraitFiles.ai_token_file(r)] = r
 	_sprites_dir = sprites_dir
 	var why := PortraitFiles.problem()
 	ai_button.disabled = why != ""
@@ -101,9 +107,29 @@ func select_sprite(path: String) -> void:
 	if picker.get_selected_path() != path:
 		picker.select_path(path)
 	sprite = path.get_file() if path.get_base_dir() == _sprites_dir else ""
-	if not _taken.has(sprite):
-		copy_check.set_pressed_no_signal(false)
+	if not _taken.has(sprite) or ai_copy():
+		copy_check.set_pressed_no_signal(ai_copy())
+	copy_check.disabled = ai_copy()
 	changed.emit()
+
+
+## True while the chosen library sprite is another character's AI token (always taken as a full copy).
+func ai_copy() -> bool:
+	return mode == LIBRARY and sprite != "" and _ai_tokens.has(sprite)
+
+
+## The new character's "portrait" entry for a copy of an AI token: the source's (model, consent) with
+## [param file] as its token and where it came from; {} when it is not one.
+func ai_copy_meta(file: String) -> Dictionary:
+	if not ai_copy():
+		return {}
+	var src: Dictionary = _ai_records[sprite]
+	var out: Dictionary = (src.get("portrait") as Dictionary).duplicate(true) if src.get("portrait") is Dictionary else {}
+	out["token"] = file
+	out["copied_from"] = {"character": str(src.get("id", "")), "token": sprite}
+	out["created"] = CharacterStore.now_iso()
+	out["cost_usd"] = 0.0
+	return out
 
 
 ## The file the character shows: the AI token's or a copy's own pc_ file, else the library sprite ("" = none yet).
@@ -121,8 +147,6 @@ func problem() -> String:
 		return PortraitFiles.problem()
 	if sprite == "":
 		return "Choose a sprite from player_sprites: the maps find the character by it."
-	if _ai_tokens.has(sprite):
-		return "%s is %s's AI token, made from a player's photo: choose another sprite." % [sprite, _ai_tokens[sprite]]
 	if _taken.has(sprite) and not copy_check.button_pressed:
 		return "%s is %s's sprite: every character has its own (tick \"Use a copy\" to give this one its own copy)." % [sprite, _taken[sprite]]
 	return PortraitFiles.problem() if copy_check.button_pressed else ""
@@ -135,14 +159,35 @@ func write(file: String, character_id: String) -> Dictionary:
 	if not (mode == AI or copy_check.button_pressed) or not PortraitFiles.is_token_file(file):
 		return {"ok": true, "files": files, "error": ""}
 	var img := image()
-	files.append(PortraitFiles.write_token(file, img) if img != null else "")
-	if files[0] != "" and mode == AI:
+	var figures := _copy_figures(file) if ai_copy() else PackedStringArray()
+	files.append_array(figures)
+	files.append(PortraitFiles.write_token(file, img, figures.is_empty()) if img != null else "")
+	if "" not in files and mode == AI:
 		files.append(PortraitFiles.write_portrait(character_id, ai_panel.portrait_image()))
+	elif "" not in files and ai_copy():
+		var src := PortraitFiles.portrait_path(str((_ai_records[sprite] as Dictionary).get("id", "")))
+		var pic := MediaFiles.load_image_file(src) if FileAccess.file_exists(src) else {"ok": false}
+		if pic["ok"]:
+			files.append(PortraitFiles.write_portrait(character_id, pic["image"]))
 	if "" not in files:
 		return {"ok": true, "files": files, "error": ""}
 	PortraitFiles.remove_files(files)
 	return {"ok": false, "files": PackedStringArray(),
 		"error": "The token was not saved: %s" % (PortraitFiles.last_error if img != null else "the image cannot be read")}
+
+
+## A copy of an AI token takes its 3D figures along (_figures_rigged and _figures, as [param file]'s), so no new one
+## is ordered; the files written ("" in it = one failed). Empty when the source has none (then one is ordered).
+func _copy_figures(file: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var base := ConfigManager.get_base_dir()
+	for dir in [TokenFigures.RIGGED_DIR, TokenFigures.FIGURES_DIR]:
+		var from := base.path_join(dir).path_join("player_sprites").path_join(sprite.get_basename() + "." + TokenFigures.EXT)
+		if not FileAccess.file_exists(from):
+			continue
+		var to := from.get_base_dir().path_join(file.get_basename() + "." + TokenFigures.EXT)
+		out.append(to if DirAccess.copy_absolute(from, to) == OK else "")
+	return out
 
 
 ## The token's image: the chosen AI token, else the library sprite.
@@ -169,7 +214,9 @@ func summary(file: String) -> String:
 ## The sprite line; [param file]: sprite_file().
 func update_label(file: String) -> void:
 	copy_check.visible = _taken.has(sprite)
-	if sprite == "":
+	if ai_copy():
+		sprite_label.text = "Sprite: a copy of %s's AI token as %s, with its portrait, 3D figure and the player's consent. It is that player's photo: use it only for their characters." % [_ai_tokens[sprite], file]
+	elif sprite == "":
 		sprite_label.text = "Sprite: choose the character's own sprite from player_sprites"
 	elif _taken.has(sprite) and copy_check.button_pressed:
 		sprite_label.text = "Sprite: a copy of %s as %s" % [sprite, file]

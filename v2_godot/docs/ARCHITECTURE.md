@@ -1574,7 +1574,10 @@ side is the characters and the allies): its save
   Style, Weapon Mastery…: `LevelUpChoices` widgets, `picks`), **Spells** (only for casters: a `SpellPicker` per list of each
   spellcasting class and casting feat — a 2024 background's Magic Initiate — at the character's level, `spells_ui`),
   **Token** (`token_ui: WizardToken`, `set_token_mode`: a library sprite of player_sprites — another character's only as a
-  copy, "Use a copy" → its own `pc_` file; never a copy of another character's AI token — or an AI token from the player's
+  copy, "Use a copy" → its own `pc_` file; another character's AI token only as a full copy, `token_ui.ai_copy()`: the
+  copy box ticked and locked, its own `pc_` file, the portrait and the 3D figures (`_figures_rigged`, `_figures`; then no
+  new figure is ordered) copied, and `ai_copy_meta(file)` as the record's "portrait" (the source's consent and model,
+  `cost_usd` 0, `copied_from {character, token}`), so a withdrawal finds it like any AI token — or an AI token from the player's
   photo, `token_ui.ai_panel: PortraitPanel`, docs/MEDIA.md §12, offered only where `PortraitFiles.problem()` is empty: else
   the button is off and says why) and **Review** (the numbers, proficiencies, spells, the token image and the model that
   made it, warnings, "join the party"). `fields()`, `validate()` (a name, a class, the character's own token),

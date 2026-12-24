@@ -43,6 +43,7 @@ func run(p_t) -> void:
 		await _test_ai_blocked()
 		await _test_ai_gates()
 		await _test_ai_token_created()
+		await _test_ai_token_copied()
 		await _test_create_failure()
 		await _test_ai_refusal_and_withdrawal()
 		await _test_launcher()
@@ -553,6 +554,42 @@ func _test_ai_token_created() -> void:
 		and PortraitJobs.load_job(JOBS, str(job.get("id", ""))).get("state") == "accepted", "accepted: the photo and the results are deleted (D14)")
 
 
+## Another character's AI token for a new character: only as a full copy (its own pc_ file, portrait, 3D figure, the
+## consent in its portrait entry), so it is an AI-token character a withdrawal finds; no new figure is ordered.
+func _test_ai_token_copied() -> void:
+	t.section("AI token: another character's, taken as a full copy")
+	var src := CharacterStore.load_record(tamsin)["data"] as Dictionary
+	var src_file := str(src.get("sprite", ""))
+	var rigged := base.path_join("_figures_rigged/player_sprites")
+	DirAccess.make_dir_recursive_absolute(rigged)
+	FileAccess.open(rigged.path_join(src_file.get_basename() + ".glb"), FileAccess.WRITE).store_string("figure")
+	var d := await _open_wizard()
+	_fill(d, "Tamsin Second", "halfling", "bard", "criminal")
+	d.select_sprite(base.path_join("player_sprites").path_join(src_file))
+	var file := d.sprite_file()
+	t.check(d.token_ui.ai_copy() and d.token_ui.copy_check.button_pressed and d.token_ui.copy_check.disabled
+		and file != src_file and PortraitFiles.is_token_file(file) and d.validate() == "", "offered as a copy only, its own pc_ file (%s)" % d.validate())
+	d.token_ui.update_label(file)
+	t.check(d.token_ui.sprite_label.text.contains("Tamsin Quickfoot's AI token") and d.token_ui.sprite_label.text.contains("only for their characters"),
+		"says whose photo it is")
+	var made := []
+	d.created.connect(func(rec: Dictionary, _join: bool) -> void: made.append(rec))
+	d._on_ok()
+	await _frames(2)
+	t.check(made.size() == 1 and made[0]["sprite"] == file and FileAccess.file_exists(base.path_join("player_sprites").path_join(file)),
+		"created with its own token file")
+	if made.is_empty():
+		return
+	var meta: Dictionary = made[0].get("portrait", {})
+	t.check(meta.get("token") == file and meta.get("consent") == (src["portrait"] as Dictionary).get("consent")
+		and meta.get("copied_from", {}).get("character") == tamsin and PortraitFiles.ai_token_file(made[0]) == file,
+		"the portrait entry: the source's consent, its own token, where it came from")
+	t.check(FileAccess.file_exists(PortraitFiles.portrait_path(str(made[0]["id"]))), "the portrait is copied")
+	t.check(FileAccess.get_file_as_string(rigged.path_join(file.get_basename() + ".glb")) == "figure", "and the 3D figure")
+	var plan := PortraitFiles.without_token(made[0], "Elf_Cleric.png", CharacterStore.list())
+	t.check(plan["ok"] and Array(plan["remove"]).any(func(f: String) -> bool: return f.get_file() == file), "a withdrawal for the copy takes its token too (%s)" % [plan])
+
+
 func _test_ai_refusal_and_withdrawal() -> void:
 	t.section("AI token: a refusal, then the player withdraws")
 	var p := PortraitPanel.new()
@@ -629,7 +666,8 @@ func _test_launcher() -> void:
 	wiz._on_class_changed()
 	wiz.select_sprite(base.path_join("player_sprites").path_join(sprite))
 	wiz.token_ui.copy_check.button_pressed = true
-	t.check(wiz.validate().contains("AI token"), "a new character never gets a copy of another character's AI token (a player's likeness)")
+	t.check(wiz.token_ui.ai_copy() and wiz.token_ui.copy_check.disabled and wiz.token_ui.copy_check.button_pressed
+		and not wiz.validate().contains("AI token"), "another character's AI token: only as a full copy (a player's likeness, consent kept)")
 	wiz.hide()
 	await _frames(2)
 	launcher.open_portrait(mira)
