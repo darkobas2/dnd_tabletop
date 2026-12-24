@@ -27,6 +27,8 @@ var encounter: EncounterState = null
 ## What each creature spent of its turn (the Session's); its pips show under the active row.
 var turns: TurnEconomy = null
 var selected_id: String = ""
+## creature -> its player's real name ("" = none known); the HUD reads it from the character.
+var player_of: Callable = func(_c: CreatureState) -> String: return ""
 
 var _combat_btn: Button
 var _roll_btn: Button
@@ -282,7 +284,8 @@ func _update_row(row: Dictionary, c: CreatureState, is_active: bool) -> void:
 	(row["marker"] as Label).tooltip_text = "" if is_active or st.is_empty() else "Reaction used this round"
 	_update_pips(row, c, st if is_active else {})
 	var name_lbl: Label = row["name"]
-	name_lbl.text = c.name + ("  (roll?)" if pending else "") + ("  (hidden)" if not c.is_visible else "")
+	var player := str(player_of.call(c)) if c.is_player else ""
+	name_lbl.text = c.name + ("  (%s)" % player if player != "" else "") + ("  (roll?)" if pending else "") + ("  (hidden)" if not c.is_visible else "")
 	var col := ThemeBuilder.PC_COLOR if c.is_player else ThemeBuilder.NPC_COLOR
 	if c.is_summon():
 		col = Color.html(c.summon_color) if Color.html_is_valid(c.summon_color) else Color(CreatureState.FAMILIAR_COLOR)
@@ -294,7 +297,7 @@ func _update_row(row: Dictionary, c: CreatureState, is_active: bool) -> void:
 		col = ThemeBuilder.WARN
 	name_lbl.add_theme_color_override("font_color", col)
 	var kind := "PC" if c.is_player else ("summon" if c.is_summon() else "NPC")
-	(row["panel"] as Control).tooltip_text = "%s (%s) — HP %d/%d%s · AC %d · speed %d ft · init %s (%+d)%s\nClick: select + center · double-click: edit · right-click: menu" % [
+	(row["panel"] as Control).tooltip_text = ("Player: %s\n" % player if player != "" else "") + "%s (%s) — HP %d/%d%s · AC %d · speed %d ft · init %s (%+d)%s\nClick: select + center · double-click: edit · right-click: menu" % [
 		c.name, kind, c.hp, c.hp_max, " +%d temp" % c.hp_temp if c.hp_temp > 0 else "", c.ac, c.speed,
 		_format_init(c) if c.initiative_rolled else "—", c.initiative_modifier,
 		"\nConditions: " + ", ".join(c.conditions) if not c.conditions.is_empty() else ""]
@@ -440,8 +443,7 @@ func open_row_menu(id: String, screen_pos: Vector2) -> void:
 	m.theme = ThemeBuilder.create_theme()
 	m.add_item("Center on map", RM_CENTER)
 	m.add_item("✏ Edit creature…", RM_EDIT)
-	if c.is_player:
-		m.add_item("📜 Character sheet…", RM_SHEET)
+	m.add_item("📜 Character sheet…" if c.is_player else "📜 Stat block…", RM_SHEET)
 	m.add_item("🗡 Damage…", RM_DAMAGE)
 	m.add_item("💚 Heal…", RM_HEAL)
 	m.add_separator()

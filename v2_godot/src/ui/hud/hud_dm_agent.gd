@@ -219,6 +219,8 @@ static func make_tools(enc: EncounterState) -> DmTools:
 		var rec := Session.characters.record(Session.characters.character_of(c.id))
 		if not rec.is_empty():
 			out["passive_perception"] = CharacterModel.new(rec).passive_perception()
+			if Coerce.to_str(rec.get("player"), "").strip_edges() != "":
+				out["player"] = Coerce.to_str(rec.get("player"), "").strip_edges()
 		return out
 	t.ask_phone = func(c: CreatureState, spec: Dictionary) -> String:
 		var seat := _seat_of(c)

@@ -91,6 +91,9 @@ static func fill_token_menu(hud: TabletopHUD, m: PopupMenu, c: CreatureState) ->
 	m.add_child(init)
 	var init_text := "Initiative  %s" % (_fmt_init(c.initiative) if c.initiative_rolled else "—")
 	m.add_submenu_node_item(init_text, init, hud.non_action_id(m))
+	if not c.is_player:
+		m.add_item("📜 Stat block…", TabletopHUD.TM_SHEET)
+		m.set_item_tooltip(m.item_count - 1, "Its resistances, immunities, traits, spells and actions")
 	if c.is_player:
 		m.add_item("📜 Character sheet…", TabletopHUD.TM_SHEET)
 		var cid := Session.characters.character_of(c.id)

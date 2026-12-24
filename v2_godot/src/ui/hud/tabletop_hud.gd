@@ -171,6 +171,7 @@ func _ready() -> void:
 	dock.initiative_dialog_requested.connect(open_enter_initiative)
 	dock.remove_requested.connect(confirm_remove_creature)
 	dock.sheet_requested.connect(open_sheet_for_creature)
+	dock.initiative_panel.player_of = player_name
 	dock.combat_ended.connect(_on_combat_ended)
 	dock.collapsed_changed.connect(func(collapsed: bool) -> void: dock_button.set_pressed_no_signal(not collapsed))
 	dock_button.set_pressed_no_signal(true)
@@ -475,10 +476,27 @@ func open_character_sheet(character_id: String) -> void:
 ## The sheet of the character [param creature_id] is linked to; a toast when it is none.
 func open_sheet_for_creature(creature_id: String) -> void:
 	var cid := Session.characters.character_of(creature_id)
+	var c := Session.encounter.get_creature(creature_id) if Session.encounter != null else null
+	if cid == "" and c != null and not c.is_player:
+		open_stat_block(c)
+		return
 	if cid == "":
 		show_toast("Not a character: adopt the party in the launcher's Characters tab to get a sheet.", &"info")
 		return
 	open_character_sheet(cid)
+
+
+## A monster's stat block (StatBlockDialog): defenses, traits, spells, actions.
+func open_stat_block(c: CreatureState) -> void:
+	var d := StatBlockDialog.new()
+	d.open_for(c, AttackMath.monster_of(c, Session.spells.table_ruleset()))
+	_show_dialog(d)
+
+
+## The real name of [param c]'s player ("" = not a character or none written down).
+static func player_name(c: CreatureState) -> String:
+	var cid := Session.characters.character_of(c.id) if c != null else ""
+	return Coerce.to_str(Session.characters.record(cid).get("player"), "").strip_edges() if cid != "" else ""
 
 
 ## The characters on the open map (linked creatures), in the creatures' order.
