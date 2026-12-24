@@ -17,6 +17,7 @@ func _run() -> void:
 	_test_numbers()
 	_test_dialog()
 	_test_ending()
+	_test_custom()
 	finish()
 
 
@@ -154,3 +155,36 @@ func _test_ending() -> void:
 	tr.pass_time(0, PackedStringArray(), true)
 	check(Buffs.list(ana).is_empty(), "a Long Rest ends the rest")
 	tr.detach()
+
+
+## A temporary bonus the DM types (✨ Buffs → ＋ Temporary bonus…): AC, attack, saves, damage on its hits, for N rounds.
+func _test_custom() -> void:
+	section("a temporary bonus")
+	var enc := EncounterState.new()
+	var mira := _c("Mira", Vector2i(1, 1))
+	var gob := _c("Goblin", Vector2i(2, 1), false)
+	enc.add_creature(mira, false)
+	enc.add_creature(gob, false)
+	var r := Buffs.custom_rule(2, "1", "1d4", "2", "fire")
+	check(r["text"] == "+2 AC, +1 to attack rolls, +1d4 to saving throws, +2 fire damage on its hits", "its text: %s" % r["text"])
+	Buffs.add(enc, mira, Buffs.CUSTOM, {"name": "Ring of Protection", "rule": r})
+	check(Buffs.ac(mira) == 16 and Buffs.attack_dice(mira) == "+1" and Buffs.save_dice(mira, "CON") == "+1d4", "AC 16, +1 to hit, +1d4 saves")
+	var parts := Buffs.damage_parts(mira, gob)
+	check(parts.size() == 1 and parts[0]["dice"] == "2" and parts[0]["type"] == "fire" and Buffs.damage_parts(gob, mira).is_empty(),
+		"+2 fire on Mira's own hits, nobody else's")
+	Buffs.add(enc, mira, Buffs.CUSTOM, {"name": "Cursed", "rule": Buffs.custom_rule(-1, "", "", "")})
+	check(Buffs.list(mira).size() == 2 and Buffs.ac(mira) == 15, "a second one with another name stacks (-1 AC)")
+	check(Buffs.custom_rule(0, "x", "", "")["text"] == "no change", "nonsense is no bonus")
+	var d := CustomBuffDialog.new()
+	root.add_child(d)
+	check(d.open_for(enc, gob), "the dialog opens")
+	check(d.validate().contains("at least one"), "nothing entered: refused")
+	d.attack_edit.text = "abc"
+	check(d.validate().contains("Not a number"), "bad dice: refused")
+	d.attack_edit.text = "+2"
+	d.ac_spin.value = 1
+	d.rounds_spin.value = 3
+	d.name_edit.text = "Potion"
+	check(d.add() and Buffs.names(gob) == "Potion" and Buffs.ac(gob) == 15 and int(Buffs.list(gob)[0]["rounds_left"]) == 3,
+		"added: Potion, +1 AC, for 3 rounds (out of a fight)")
+	d.queue_free()

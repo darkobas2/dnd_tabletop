@@ -1517,7 +1517,11 @@ side is the characters and the allies): its save
   (`_concentration_ended`), at `ends_round` (`_due`, Shield at its caster's next turn), are rebased with the fight, and go
   on a rest (`pass_time`). Shown: ✨ on the initiative row and "Buffs: …" in its tooltip, the stat block, the attack
   dialog's reasons and the target list's AC, the AI DM's snapshot (`buffs`, the AC with them); the token menu's
-  ✨ Buffs (`HudMenus.buff_menu`) takes them off or puts one on by hand.
+  ✨ Buffs (`HudMenus.buff_menu(c, hud)`) takes them off or puts one on by hand.
+  Temporary bonuses (`Buffs.CUSTOM`): ✨ Buffs → ＋ Temporary bonus… (`CustomBuffDialog`: name, AC +/-, attack rolls and saves
+  "+1" / "1d4" / "-2", damage on its own hits with a type, rounds or 0 = until taken off) adds an entry with its own
+  `rule` (`custom_rule(ac, attack, save, damage, type)`, `of(b)` reads an entry's rule; `own_damage` is added to the
+  creature's own hits by `damage_parts`); several with different names stack.
 - **`cast(spec) -> {ok, error, effect, placed, info, self}`**: `spec` = `{character_id | creature_id, spell, option {kind,
   level}, class?}` (a monster: `ruleset, dc, attack, mod, char_level`, kind `"free"`). Spends the slot (`spent(rec, option,
   model)`: a slot of that level, a pact slot or the Mystic Arcanum; cantrips, rituals and free casts spend nothing), ends the

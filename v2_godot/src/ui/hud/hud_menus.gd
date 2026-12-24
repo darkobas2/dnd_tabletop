@@ -78,7 +78,7 @@ static func fill_token_menu(hud: TabletopHUD, m: PopupMenu, c: CreatureState) ->
 	m.add_child(light)
 	var lit := Vision.light_of(c)
 	m.add_submenu_node_item("🔦 Light: %s" % (lit["name"] if not lit.is_empty() else "none"), light, hud.non_action_id(m))
-	m.add_child(buff_menu(c))
+	m.add_child(buff_menu(c, hud))
 	var bnames := Buffs.names(c)
 	m.add_submenu_node_item("✨ Buffs: %s" % (bnames if bnames != "" else "none"), m.get_node("Buffs") as PopupMenu, hud.non_action_id(m))
 	m.add_item("👁 Show to players" if not c.is_visible else "🙈 Hide from players", TabletopHUD.TM_VISIBILITY)
@@ -391,16 +391,18 @@ static func effects_submenu(parent: PopupMenu, menu_name: String, on_pick: Calla
 
 ## The token menu's ✨ Buffs submenu: each buff on [param c] to take off, then every buff the rules know to put on by hand
 ## (no caster: it stays until taken off).
-static func buff_menu(c: CreatureState) -> PopupMenu:
+static func buff_menu(c: CreatureState, hud: TabletopHUD = null) -> PopupMenu:
 	var menu := PopupMenu.new()
 	menu.name = "Buffs"
 	var have := Buffs.list(c)
 	for i in have.size():
 		var b: Dictionary = have[i]
 		menu.add_item("✕ Remove %s" % b["name"], i)
-		menu.set_item_tooltip(menu.item_count - 1, str(Buffs.rule(str(b["id"])).get("text", "")))
+		menu.set_item_tooltip(menu.item_count - 1, str(Buffs.of(b).get("text", "")))
 	if not have.is_empty():
 		menu.add_separator()
+	menu.add_item("＋ Temporary bonus (AC, attack, saves, damage)…", 999)
+	menu.set_item_tooltip(menu.item_count - 1, "A bonus you type: a magic item, a blessing, a potion; for some rounds or until taken off")
 	var ids := Buffs.TABLE.keys()
 	ids.sort()
 	for j in ids.size():
@@ -412,7 +414,13 @@ static func buff_menu(c: CreatureState) -> PopupMenu:
 		var live := enc.get_creature(c.id) if enc != null else null
 		if live == null:
 			return
-		if pick >= 1000:
+		if pick == 999:
+			var d := CustomBuffDialog.new()
+			if d.open_for(enc, live) and hud != null:
+				hud.show_dialog(d)
+			else:
+				d.queue_free()
+		elif pick >= 1000:
 			Buffs.add(enc, live, str(ids[pick - 1000]))
 		elif pick < have.size():
 			var gone: Dictionary = have[pick]
