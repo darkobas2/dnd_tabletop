@@ -27,12 +27,95 @@ func _run() -> void:
 	if _have_library():
 		_test_templates()
 		var base := _test_install()
+		_test_prelude_and_language()
 		if base != "":
 			await run_suite(SUITE)
 		_test_store_off()
 	ConfigManager.base_dir_override = ""
 	reset_sandbox()
 	finish()
+
+
+## Preludes added to a campaign installed without one, and the table reading a campaign in another language.
+func _test_prelude_and_language() -> void:
+	section("preludes and the campaign's language")
+	var t: Dictionary = CampaignTemplate.load_template("bones-of-xibalba")["data"]
+	var sl: Dictionary = CampaignTemplate.load_template("bones-of-xibalba", "sl")["data"]
+	check(t["prelude"]["title"] == "Greenstep" and sl["prelude"]["read_aloud"][0]["text"].begins_with("Greenstep stoji"),
+		"the prelude and its translation")
+	for id in CampaignTemplate.ids():
+		if CampaignTemplate.is_private(id):
+			continue
+		var tt: Dictionary = CampaignTemplate.load_template(id)["data"]
+		var st: Dictionary = CampaignTemplate.load_template(id, "sl")["data"]
+		check(tt.get("prelude") is Dictionary and (st["prelude"]["read_aloud"] as Array).size() == (tt["prelude"]["read_aloud"] as Array).size()
+			and st["prelude"]["read_aloud"][0]["text"] != tt["prelude"]["read_aloud"][0]["text"], "%s has a prelude in both languages" % id)
+
+	# an old install: the template without its prelude, in Slovenian, no language recorded
+	var old_t: Dictionary = sl.duplicate(true)
+	old_t.erase("prelude")
+	var old := TemplateInstaller.install(old_t, {"title": "Old Bones"})
+	var dir := str(old["dir"])
+	var block: Dictionary = CampaignStore.load_campaign(dir)["data"]["template"]
+	block.erase("language")
+	CampaignStore.update_campaign(dir, {"template": block})
+	check(old["ok"] and str(old["prelude"]) == "" and CampaignLanguage.installed(dir) == "sl",
+		"an old install without a prelude; its language found by its encounters' titles")
+	var first := CampaignScanner.encounters(CampaignScanner.scan(dir))[0]
+	var r := TemplateInstaller.add_prelude(dir)
+	var all := CampaignScanner.encounters(CampaignScanner.scan(dir))
+	check(r["ok"] and r["added"] and all.size() == CampaignTemplate.encounters(t).size() + 1 and CampaignStore.is_scene(all[0]["data"])
+		and all[0]["title"] == "Greenstep" and all[0]["data"]["read_aloud"] == sl["prelude"]["read_aloud"]
+		and all[0]["data"]["next"] == [first["id"]] and all[1]["id"] == first["id"],
+		"add_prelude: the Slovenian prelude before the first map, leading on to it (%s)" % [r])
+	check(str(all[1]["data"]["notes"]) == str(first["data"]["notes"]) and CampaignLanguage.installed(dir) == "sl"
+		and CampaignStore.load_campaign(dir)["data"]["template"]["language"] == "sl", "the rest is untouched; the language is recorded")
+	var again := TemplateInstaller.add_prelude(dir)
+	check(again["ok"] and not again["added"] and CampaignScanner.encounters(CampaignScanner.scan(dir)).size() == all.size(),
+		"a second time adds nothing")
+
+	# the table reads it in English: unchanged texts come from the template, the DM's own stay
+	check(CampaignLanguage.languages(dir) == PackedStringArray(["en", "sl"]) and CampaignLanguage.current(dir) == "sl", "en and sl; read in sl")
+	var stair: Dictionary = all[1]
+	var mine: Array = (stair["data"]["read_aloud"] as Array).duplicate(true)
+	mine.append({"title": "Moje", "text": "Svoje besedilo."})
+	CampaignStore.update_encounter(str(stair["path"]), {"read_aloud": mine})
+	check(CampaignLanguage.set_language(dir, "en") == OK and CampaignLanguage.current(dir) == "en", "switched to English")
+	var data: Dictionary = CampaignStore.load_encounter(str(stair["path"]))["data"]
+	var en_texts := CampaignLanguage.read_aloud(dir, data)
+	check(en_texts[0]["text"] == t["chapters"][0]["encounters"][0]["read_aloud"][0]["text"] and en_texts[1]["text"] == "Svoje besedilo.",
+		"the template's text in English, the DM's own one as written (%s)" % [en_texts])
+	var pre_texts := CampaignLanguage.read_aloud(dir, CampaignStore.load_encounter(str(all[0]["path"]))["data"])
+	check(pre_texts[1]["text"] == t["prelude"]["read_aloud"][1]["text"], "the prelude too")
+	CampaignLanguage.set_language(dir, "sl")
+	check(CampaignLanguage.read_aloud(dir, data)[0]["text"] == sl["chapters"][0]["encounters"][0]["read_aloud"][0]["text"], "and back")
+	var panel := StoryPanel.new()
+	root.add_child(panel)
+	var picked := []
+	panel.language_changed = func(l: String) -> void: picked.append(l)
+	panel.show_context({"dir": dir, "title": "Old Bones", "enc_dir": str(stair["path"]), "enc_id": str(stair["id"]),
+		"enc_title": str(stair["title"]), "from": "map"}, "")
+	panel.refresh()
+	check(panel.language_pick.visible and panel.language_pick.item_count == 2
+		and str(panel.language_pick.get_item_metadata(panel.language_pick.selected)) == "sl", "📖 Story: the language picker, on Slovenščina")
+	var labels := func() -> PackedStringArray:
+		var out := PackedStringArray()
+		for l: Label in panel.read_box.find_children("", "Label", true, false):
+			out.append(l.text)
+		return out
+	check(sl["chapters"][0]["encounters"][0]["read_aloud"][0]["text"] in labels.call(), "its texts in Slovenian")
+	panel.language_pick.select(0)
+	panel.language_pick.item_selected.emit(0)
+	check(picked == ["en"] and CampaignLanguage.current(dir) == "en"
+		and t["chapters"][0]["encounters"][0]["read_aloud"][0]["text"] in labels.call() and "Svoje besedilo." in labels.call(),
+		"picking English: saved, the AI DM told, the texts in English with the DM's own kept")
+	panel.queue_free()
+	CampaignLanguage.set_language(dir, "sl")
+	var fresh := TemplateInstaller.install("the-amber-warrens", {"title": "Fresh Warrens", "language": "sl"})
+	check(fresh["ok"] and CampaignStore.load_campaign(str(fresh["dir"]))["data"]["template"]["language"] == "sl"
+		and CampaignLanguage.installed(str(fresh["dir"])) == "sl" and str(fresh["prelude"]) != "", "a new install records its language and has its prelude")
+	check(CampaignLanguage.languages(sandbox_abs("nowhere")).is_empty()
+		and CampaignLanguage.read_aloud("", {"read_aloud": [{"text": "x"}]})[0]["text"] == "x", "no template: no languages, the texts as they are")
 
 
 func _have_library() -> bool:
@@ -254,11 +337,11 @@ func _test_install() -> String:
 	_test_install_sizes()
 	var again := TemplateInstaller.install("the-ashen-tourney")
 	var first: Dictionary = installed["the-ashen-tourney"]
-	var file_a := str(CampaignScanner.encounters(CampaignScanner.scan(str(first["dir"])))[0]["map_file"])
-	var file_b := str(CampaignScanner.encounters(CampaignScanner.scan(str(again["dir"])))[0]["map_file"])
+	var file_a := str(CampaignScanner.map_encounters(CampaignScanner.scan(str(first["dir"])))[0]["map_file"])
+	var file_b := str(CampaignScanner.map_encounters(CampaignScanner.scan(str(again["dir"])))[0]["map_file"])
 	check(again["ok"] and str(again["dir"]).get_file() == "The Ashen Tourney (2)" and file_a != file_b,
 		"installing twice makes a second campaign with its own map names (%s, %s)" % [file_a, file_b])
-	_check_party_start(CampaignScanner.encounters(CampaignScanner.scan(str(again["dir"])))[0])
+	_check_party_start(CampaignScanner.map_encounters(CampaignScanner.scan(str(again["dir"])))[0])
 	check(TemplateInstaller.relative_path("/b/campaigns/c/ch/e", "/b/map_library/M/x.jpg") == "/b/map_library/M/x.jpg",
 		"a path outside BASE stays absolute")
 	check(not _links_to_folders(sandbox_abs()), "the sandbox holds no link to a folder (deleting it never reaches the DM's files)")
@@ -270,7 +353,7 @@ func _check_descriptions() -> void:
 	var bad := PackedStringArray()
 	var n := 0
 	for c in CampaignScanner.campaigns():
-		for e in CampaignScanner.encounters(CampaignScanner.scan(str(c["dir"]))):
+		for e in CampaignScanner.map_encounters(CampaignScanner.scan(str(c["dir"]))):
 			var data: Dictionary = e["data"]
 			var d := StandInPrompts.description_from(str(e["title"]), data)
 			var first := str((data["read_aloud"] as Array)[0]["text"]) if not (data.get("read_aloud", []) as Array).is_empty() else ""
@@ -305,7 +388,7 @@ func _check_installed(installed: Dictionary) -> void:
 		and not (m["template"] as Dictionary).has("quests") and not (m["template"] as Dictionary).has("handouts")
 		and not (m["template"] as Dictionary).has("pitch"), "campaign.json: title, code, rules, three chapters, the template it came from")
 	var scan := CampaignScanner.scan(dir)
-	var encs := CampaignScanner.encounters(scan)
+	var encs := CampaignScanner.map_encounters(scan)
 	check(encs.size() == 6 and encs.all(func(e: Dictionary) -> bool: return e["status"] == "ready"), "six encounters, all ready")
 	_check_story(dir, encs)
 	check(Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.contains(".bak-")).is_empty(),
@@ -384,7 +467,7 @@ func _check_installed(installed: Dictionary) -> void:
 	check(ready["ready"] and ready["todo"] == 0, "the checklist: ready to run (%s)" % JSON.stringify(ready["items"].map(
 		func(it: Dictionary) -> String: return "%s %s" % [it["key"], it["state"]])))
 	var sas: Dictionary = installed["salt-and-storm"]
-	var beach := CampaignScanner.encounters(CampaignScanner.scan(str(sas["dir"])))[0]
+	var beach := CampaignScanner.map_encounters(CampaignScanner.scan(str(sas["dir"])))[0]
 	var names := (beach["data"]["creatures"] as Array).map(func(r: Dictionary) -> String: return "%s:%s" % [r["srd"], r["count"]])
 	check(_json(str(sas["dir"]).path_join("campaign.json"))["ruleset"] == "srd-5.1" and names == ["thug:5", "giant-crab:4"],
 		"a 2014 install uses the 2014 alternatives (%s)" % ", ".join(names))
@@ -399,10 +482,16 @@ func _check_installed(installed: Dictionary) -> void:
 func _check_story(dir: String, encs: Array) -> void:
 	var t: Dictionary = CampaignTemplate.load_template("witchwood-road")["data"]
 	var first: Dictionary = encs[0]["data"]
-	check(str(first["notes"]).begins_with("The campaign: " + str(t["pitch"])) and str(first["notes"]).contains("Hooks:\n• " + str(t["hooks"][0]))
-		and str(first["notes"]).contains("The Ridge Road: " + str(t["chapters"][0]["summary"]))
+	var all := CampaignScanner.encounters(CampaignScanner.scan(dir))
+	var pre: Dictionary = all[0]["data"]
+	check(CampaignStore.is_scene(pre) and pre["title"] == t["prelude"]["title"] and pre["template"].get("prelude") == true
+		and pre["read_aloud"] == t["prelude"]["read_aloud"] and pre["next"] == [encs[0]["id"]] and all[0]["status"] == "ready",
+		"the prelude is a ready scene before the first map, with its texts, leading on to it")
+	check(str(pre["notes"]).begins_with("The campaign: " + str(t["pitch"])) and str(pre["notes"]).contains("Hooks:\n• " + str(t["hooks"][0]))
+		and str(pre["notes"]).contains(str(t["prelude"]["notes"]["npcs"]).left(40))
+		and not str(first["notes"]).contains("The campaign:") and str(first["notes"]).contains("The Ridge Road: " + str(t["chapters"][0]["summary"]))
 		and not str(encs[1]["data"]["notes"]).contains("The campaign:") and str(encs[2]["data"]["notes"]).contains("The Deep Wood: "),
-		"the pitch and hooks lead the first encounter's notes, each chapter's summary its first encounter's")
+		"the pitch, hooks and people lead the prelude's notes, each chapter's summary its first encounter's")
 	var handouts := CampaignHandouts.list(dir)
 	var by_template := {}
 	for h: Dictionary in handouts:
@@ -438,7 +527,7 @@ func _test_install_sizes() -> void:
 		var r := TemplateInstaller.install("the-amber-warrens", {"party_size": n, "title": "Warrens for %d" % n})
 		if not check(r["ok"] and int(r["party_size"]) == n, "installed for %d characters" % n):
 			continue
-		var enc: Dictionary = CampaignScanner.encounters(CampaignScanner.scan(str(r["dir"])))[0]
+		var enc: Dictionary = CampaignScanner.map_encounters(CampaignScanner.scan(str(r["dir"])))[0]
 		var want := CampaignTemplate.groups_for_party(te, "srd-5.2.1", db, n, 4)
 		var rows: Array = enc["data"]["creatures"]
 		var centipedes := 0
@@ -456,7 +545,7 @@ func _test_install_sizes() -> void:
 	var bones: Dictionary = installed_dirs.get("bones-of-xibalba", {})
 	if bones.is_empty():
 		return
-	var oss: Dictionary = CampaignScanner.encounters(CampaignScanner.scan(str(bones["dir"])))[2]
+	var oss: Dictionary = CampaignScanner.map_encounters(CampaignScanner.scan(str(bones["dir"])))[2]
 	var teo: Array = (oss["data"]["creatures"] as Array).filter(func(row: Dictionary) -> bool: return row["name"] == "Teo Vey")
 	var monsters_xp := 0
 	for row: Dictionary in oss["data"]["creatures"]:

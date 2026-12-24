@@ -21,6 +21,23 @@
   "handouts": [
     {"id": "h-sketch", "title": "The Apprentice's Sketch", "text": "Shop at the front, forge at the back, stores down the side. Brann sleeps by the forge with one eye open. The watchmen walk the shop every bell. The dogs are Pike and Ash and they love smoked sausage. The commission hangs in the forge on the north wall, wrapped in blue cloth. DON'T touch the display armour."}
   ],
+  "prelude": {
+    "title": "The Temple of the Lamp",
+    "read_aloud": [
+      {
+        "title": "The empty cradle",
+        "text": "The Temple of the Lamp is dark but for a single flame burning in a niche above the altar. Brother Calder meets you at the side door, glancing up and down the street before he lets you in. On the altar stands an empty cradle of black iron, still scorched where the star-iron lay in it for a hundred years."
+      },
+      {
+        "title": "Brother Calder's request",
+        "text": "\"Orla Venn has forged it into a sword,\" he says quietly. \"A fine one, they say, the finest she has ever made.\" He turns the empty cradle towards the light. \"At dawn the magistrate collects it, and then it is gone for good. Bring it back to us tonight: two hundred and fifty gold, and more if no one has to die for it.\""
+      }
+    ],
+    "notes": {
+      "npcs": "Brother Calder: gentle and desperate; he truly wants no bloodshed and pays 50 gp more if nobody is killed. He does not know that Orla never knew where the iron came from. Jory Tull, Orla's former apprentice, waits in the tavern across Hammer Lane and sells his sketch of the smithy and the watch's rounds for 20 gp.",
+      "development": "Let the party plan: buy Jory's sketch, watch the smithy, prepare a ruse or a quiet way in. When they make their move on the smithy, go on to Orla Venn's Smithy."
+    }
+  },
   "chapters": [
     {
       "title": "The Night Before Dawn",

@@ -26,6 +26,23 @@
       "text": "S kredo na steni rova, s tresočimi črkami: NE STOJTE PRI MIRU. SLIŠIJO VAS SKOZI SKALO. TOM JE PADEL V LUKNJO PRI TOLMUNU. GREM NAZAJ GOR PO VRV."
     }
   ],
+  "prelude": {
+    "title": "Pri rudniku v Stonebrooku",
+    "read_aloud": [
+      {
+        "title": "Vas na trnih",
+        "text": "Stonebrook je vas sivih kamnitih hiš, stisnjenih okoli vhoda v rudnik, in danes nihče ne dela. Rudarji s krampi na ramah stojijo okoli dvigala in se prepirajo, vsakih nekaj minut pa tla rahlo zadrhtijo, da zažvenketajo šipe. Pri vaškem vodnjaku je starec na vrvi spustil svetilko in strmi za njo v globino."
+      },
+      {
+        "title": "Upraviteljica rudnika",
+        "text": "Skozi gnečo se prerine postavna ženska s knjigo pod pazduho. „Dvesto zlatnikov,“ reče, še preden lahko spregovorite, „da počistite, kar koli je v tistih rovih.“ S palcem pokaže na rudarje. „Moji fantje nočejo več dol, in po tem, kar so tam spodaj slišali, jim ne zamerim.“"
+      }
+    ],
+    "notes": {
+      "npcs": "Hilde Brask, upraviteljica rudnika: trda, poštena, in se boji upora, če rudnik ostane zaprt; plača 200 zl. Mirelle, popotna alkimistka, hoče neizvaljena jantarna jajca in plača 25 zl za funt, več za nepoškodovana. Stari Tobin pri vodnjaku je prepričan, da pod vodo sliši praskanje; prav ima.",
+      "development": "Naj skupina izpraša rudarje (mule so izginile, rovi brenčijo, Tom je šel dol v luknjo pri tolmunu) in se opremi. Ko se po jašku spustijo v rove, pojdite naprej na Valilnice."
+    }
+  },
   "chapters": [
     {
       "title": "V rove",

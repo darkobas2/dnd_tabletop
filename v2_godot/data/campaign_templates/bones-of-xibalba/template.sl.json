@@ -43,6 +43,23 @@
       "text": "Poslikana stena prikazuje visoko postavo s krono iz lobanj na prestolu nad tolmunom. Pred njo kleči devet služabnikov, reka drobnih postav pa se spušča po stopnišču naravnost v njena odprta usta. Barva okrog postavinega srca je postrgana, kot bi jo nekdo skušal izbrisati."
     }
   ],
+  "prelude": {
+    "title": "Greenstep",
+    "read_aloud": [
+      {
+        "title": "Mesto na reki",
+        "text": "Greenstep stoji na kolih ob rečnem bregu, njene deščene poti so spolzke od dežja, svetilke pa prižgejo že dolgo pred mrakom. Nad vsakimi vrati, mimo katerih greste, je pribit šop belega perja, ljudje pa hitijo domov in ne umaknejo pogleda z roba gozda. Na koncu pomola ima odprte polknice le še ena krčma."
+      },
+      {
+        "title": "Marisolina ponudba",
+        "text": "Notri vam mlada ženska s povito roko porine čez mizo skodelico nečesa grenkega. „Sem Marisol Vey,“ reče, „in pred dvema mesecema nas je dvanajst odšlo po reki navzgor do zelenega stopnišča; vrnila sem se samo jaz.“ Obrne roko, da vidite sledi ugrizov. „Moj brat Teo je še vedno spodaj: pripeljite mi ga nazaj, živega ali mrtvega, in moj delež žada je vaš.“"
+      }
+    ],
+    "notes": {
+      "npcs": "Marisol Vey: trmasta in osramočena, saj je zbežala, ko je Teo ostal braniti stopnišče; pozna pot po reki navzgor in skupini nariše zemljevid dostopa do ruševin. Brat Anselm, učenjak greenstepskega templjiča: blag in radoveden, za odtise koledarskega kamna plača 50 zl in posvari, da kamen „odšteva do regentovega prebujenja“. Meščani pribijajo belo perje, da bi odgnali hodeče mrtve; po treh nočeh mlaja, ko so trupla lezla iz krošenj, bodo plačali vsakega stražarja, ki ostane.",
+      "development": "Naj skupina sprašuje, se pogaja in spozna Anselma. Nato je do ruševin mesta dva dni s kanujem po reki navzgor; ko pridejo do pročelja templja, ki ga je pogoltnila džungla, pojdite naprej na Jaguarjevo stopnišče."
+    }
+  },
   "chapters": [
     {
       "title": "Jaguarjevo stopnišče",

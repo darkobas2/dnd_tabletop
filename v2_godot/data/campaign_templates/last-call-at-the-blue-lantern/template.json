@@ -21,6 +21,23 @@
   "handouts": [
     {"id": "h-pages", "title": "Nella's Copied Pages", "text": "Customs ledger, autumn: twelve ships entered as 'empty, in ballast'. Each paid the harbourmaster's private fee of 40 gp. In the margin, in Nella's careful hand: THEY WERE NOT EMPTY. THEY WERE FULL OF PEOPLE."}
   ],
+  "prelude": {
+    "title": "After Midnight",
+    "read_aloud": [
+      {
+        "title": "The note",
+        "text": "This afternoon a folded note was pushed under your door, in a small, careful hand: \"Blue Lantern, after midnight. I have something that will hang the harbourmaster. — N.\" Now rain drums on the cobbles of the harbour district, and the alley you were told to find smells of fish and wet rope. At its end a narrow door with no sign waits under a single little blue lamp."
+      },
+      {
+        "title": "The door",
+        "text": "A slot in the door slides open and a pair of tired eyes looks you over. \"We're closed,\" says a gravelly voice, though you can hear a slow tune and the clink of glasses behind it. At the mouth of the alley behind you, footsteps stop, wait a moment, and walk on."
+      }
+    ],
+    "notes": {
+      "npcs": "Pip, the doorman: bored and bribable; he opens for 'Marigold sent me', for a silver piece, or for a good story. Nella Marsh wrote the note: she is already inside, in the back booth, and very frightened. The footsteps belong to the hired knife, who followed Nella here and is now waiting to slip in among the dockhands.",
+      "development": "Let the party talk their way in and look around for a moment. As soon as they sit down, or find Nella, the dockhands' card game boils over: go on to The Brawl."
+    }
+  },
   "chapters": [
     {
       "title": "Last Call",

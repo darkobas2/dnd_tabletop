@@ -222,6 +222,7 @@ func _ready() -> void:
 	dm_agent_ui = HudDmAgent.new(self)
 	dm_agent_ui.panel.visibility_changed.connect(_layout_panels)
 	story_ui.panel.speak = dm_agent_ui.read_out
+	story_ui.panel.language_changed = dm_agent_ui.set_language
 	dock.visibility_changed.connect(_layout_panels)
 	_bind_encounter(Session.encounter)
 	_bind_player_view()

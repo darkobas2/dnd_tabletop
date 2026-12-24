@@ -20,6 +20,23 @@
       "text": "Drobci lebdijo, ker se zvezda še spominja neba. Njeno srce je kristal zelenega ognja; dotikati se ga z golo kožo ni pametno. Nekaj na gori žre manjše drobce – našel sem oglodan kristal in sledi, kakršne bi pustil trinožni stolček."
     }
   ],
+  "prelude": {
+    "title": "Observatorij pod Sivim Oklom",
+    "read_aloud": [
+      {
+        "title": "Pojoča gora",
+        "text": "Observatorij stoji na skalnem pomolu nad dolino, njegova bakrena kupola je obrnjena proti Sivemu Oklu. Nebo nad goro ni tako, kot bi moralo biti: nad vrhom visi počasen rdeč sij, v njem pa se razbiti stolpi stare trdnjave vrtijo kot listje na vodi. Celo od tod jo slišite, nizek brenčeč ton, kakor bi s prstom drsel po robu kozarca."
+      },
+      {
+        "title": "Varrowova ponudba",
+        "text": "Astronom Pell Varrow, s črnilom na prstih in očali, porinjenimi v lase, razgrne po mizi zvezdno karto. „Srce zvezde je še vedno tam gori,“ reče, „kristal zelenega ognja.“ Potrka po kraterju na karti. „Prinesite mi en nepoškodovan drobec in plačal vam bom petsto zlatnikov. A pojdite kmalu: pastirji pravijo, da so skale začele hoditi.“"
+      }
+    ],
+    "notes": {
+      "npcs": "Pell Varrow: briljanten, nepotrpežljiv in se bolj boji, da bi drobec dobil tekmeci iz drugega observatorija, kot same gore; skupini da svoje terenske zapiske. Stara Marta, pastirica koz: videla je, kako je skala razprla krila in odletela v rdečo svetlobo, in izgubila tri koze zaradi hodečih skal; skupino lahko pripelje do steze.",
+      "development": "Naj skupina izpraša Varrowa in Marto ter se odpravi na pot. Vzpon traja skoraj ves dan; ko pridejo do roba žarečega kraterja, pojdite naprej na Goreči krater."
+    }
+  },
   "chapters": [
     {
       "title": "Krater",

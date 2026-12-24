@@ -49,6 +49,12 @@ static func check(t: Dictionary, options: Dictionary = {}) -> Dictionary:
 	for k in ["title", "pitch", "code"]:
 		if Coerce.to_str(t.get(k), "").strip_edges() == "":
 			errors.append("%s: no %s" % [id, k])
+	var pre: Variant = t.get("prelude")
+	if pre != null:
+		if not pre is Dictionary or Coerce.to_str((pre as Dictionary).get("title"), "").strip_edges() == "":
+			errors.append("%s: the prelude needs a title" % id)
+		else:
+			_check_texts(pre, "%s prelude" % id, errors)
 	if not Coerce.to_str(t.get("kind"), "") in CampaignTemplate.KINDS:
 		errors.append("%s: kind must be one of %s" % [id, ", ".join(CampaignTemplate.KINDS)])
 	if not Coerce.to_str(t.get("advancement"), "milestone") in CampaignStore.ADVANCEMENTS:

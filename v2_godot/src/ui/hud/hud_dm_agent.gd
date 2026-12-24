@@ -44,6 +44,9 @@ func _init(p_hud: TabletopHUD) -> void:
 	panel = DmAgentPanel.new(agent)
 	panel.visible = false
 	panel.set_language(str(Session.get_setting(SETTING_LANGUAGE, "en")))
+	var cdir := str(StoryPanel.context_for(Session.map_path, "").get("dir", ""))
+	if cdir != "" and not CampaignLanguage.languages(cdir).is_empty():
+		set_language(CampaignLanguage.current(cdir))
 	panel.language_changed = func(lang: String) -> void: Session.set_setting(SETTING_LANGUAGE, lang)
 	panel.closed.connect(func() -> void: button.set_pressed_no_signal(false))
 	audio = DmAudio.new()
@@ -162,6 +165,15 @@ func _wire_voice(t: DmTools) -> void:
 	t.read_done = mark_read
 
 
+## The AI DM speaks [param language] (from 📖 Story's language picker or the campaign's language); one it has no
+## prompt for is ignored.
+func set_language(language: String) -> void:
+	if not DmPrompt.LANGUAGES.has(language) or agent.language == language:
+		return
+	panel.set_language(language)
+	Session.set_setting(SETTING_LANGUAGE, language)
+
+
 ## Read-aloud text [param index] of the open encounter has been read out or shown.
 static func mark_read(index: int) -> void:
 	var enc_dir := str(StoryPanel.context_for(Session.map_path, "").get("enc_dir", ""))
@@ -218,8 +230,9 @@ static func make_tools(enc: EncounterState) -> DmTools:
 		var seat := _seat_of(c)
 		return seat != "" and PlayerView.hub.desk.whisper_to(seat, text)
 	t.read_aloud_text = func(index: int) -> String:
-		var e := CampaignStore.load_encounter(str(StoryPanel.context_for(Session.map_path, "").get("enc_dir", "")))
-		var texts: Array = (e["data"] as Dictionary).get("read_aloud", []) if e["ok"] else []
+		var ctx := StoryPanel.context_for(Session.map_path, "")
+		var e := CampaignStore.load_encounter(str(ctx.get("enc_dir", "")))
+		var texts: Array = CampaignLanguage.read_aloud(str(ctx.get("dir", "")), e["data"]) if e["ok"] else []
 		if index < 0 or index >= texts.size() or not texts[index] is Dictionary:
 			return ""
 		return Coerce.to_str((texts[index] as Dictionary).get("text"), "")
@@ -229,7 +242,7 @@ static func make_tools(enc: EncounterState) -> DmTools:
 		if enc_dir == "" or not HandoutShow.server_running():
 			return false
 		var e := CampaignStore.load_encounter(enc_dir)
-		var texts: Array = (e["data"] as Dictionary).get("read_aloud", []) if e["ok"] else []
+		var texts: Array = CampaignLanguage.read_aloud(str(ctx["dir"]), e["data"]) if e["ok"] else []
 		if index < 0 or index >= texts.size() or not texts[index] is Dictionary:
 			return false
 		return not HandoutShow.show(str(ctx["dir"]), HandoutShow.read_aloud(str(ctx["enc_id"]), index, texts[index])).is_empty()
@@ -347,7 +360,9 @@ static func campaign() -> Dictionary:
 	if enc_dir != "":
 		var e := CampaignStore.load_encounter(enc_dir)
 		if e["ok"]:
-			out["encounter"] = e["data"]
+			var data: Dictionary = (e["data"] as Dictionary).duplicate()
+			data["read_aloud"] = CampaignLanguage.read_aloud(str(ctx["dir"]), data)
+			out["encounter"] = data
 		out["chapter"] = CampaignStore.folder_title(enc_dir.get_base_dir().get_file())
 		out["read"] = read_so_far(enc_dir)
 		var place := _place()

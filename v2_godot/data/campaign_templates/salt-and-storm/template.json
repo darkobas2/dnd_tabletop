@@ -26,6 +26,23 @@
     {"id": "h-warden-letter", "title": "Letter Found on the Warden", "text": "Warden Crane — the Choir thanks you for the eleven. The hull is ready to receive them. Find the bronze key among them and bring it to the Tide Gate on the night of the spring tide; it is the last thing we need. Salt and storm, salt and storm. — the Prophet"},
     {"id": "h-gate-hymn", "title": "The Drowned Choir's Hymn", "text": "Salt in the lung and storm in the eye, the land was lent and the land will die. Open the gate and let the deep come home, every street a reef and every roof a stone."}
   ],
+  "prelude": {
+    "title": "Gullhaven Quay",
+    "read_aloud": [
+      {
+        "title": "Another wreck",
+        "text": "Gullhaven smells of tar, smoke and wet rope. Down on the quay the townsfolk are dragging another broken boat out of the surf, and a row of shapes under sailcloth lies on the stones beside it. Out past the harbour mouth the black rocks the locals call the Teeth break the waves, and on the cliff above them there is no light at all."
+      },
+      {
+        "title": "The harbourmaster",
+        "text": "A grey-haired woman in a salt-stained coat steps over the wet ropes towards you. \"Third ship this season,\" she says, \"and every pilot swore he was steering for our harbour light, but our light was dark.\" She nods at the cliffs. \"Someone up there lights a false one: find them before the autumn fleet sails, and Gullhaven will pay you well.\""
+      }
+    ],
+    "notes": {
+      "npcs": "Harbourmaster Iona Penrose: blunt, tired, counts every drowned sailor as her own failure. An agent of House Vantreel lingers on the quay asking quietly after the Merrow's Luck and a bronze key stamped with a wave; he pays for it to be found and melted down, and will not say why. Fisherfolk whisper that one of the drowned crew walked out of the surf at dawn, pointed at Gull Rock and fell apart into seaweed.",
+      "development": "Let the party hear all three, look at the bodies (no water in their lungs) and ask around. The wreckers work the beach under the Teeth at night: when the party goes down there, go on to Wreckers' Beach."
+    }
+  },
   "chapters": [
     {
       "title": "The Wreckers",

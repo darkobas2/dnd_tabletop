@@ -22,6 +22,23 @@
   "handouts": [
     {"id": "h-scrawl", "title": "A Miner's Scrawl", "text": "Chalked on the tunnel wall in shaky letters: DON'T STAND STILL. THEY HEAR YOU THROUGH THE ROCK. TOM WENT DOWN THE HOLE BY THE POOL. GOING BACK UP FOR ROPE."}
   ],
+  "prelude": {
+    "title": "Stonebrook Mine Head",
+    "read_aloud": [
+      {
+        "title": "A village on edge",
+        "text": "Stonebrook is a village of grey stone huddled around a mine head, and today nobody is working. The miners stand around the winding gear with picks over their shoulders, arguing, and every few minutes the ground gives a faint shiver that rattles the windows. By the village well an old man has lowered a lantern on a rope and is staring down after it."
+      },
+      {
+        "title": "The mine boss",
+        "text": "A broad woman with a ledger under her arm pushes through the crowd. \"Two hundred gold,\" she says before you can speak, \"to clear whatever's in those tunnels.\" She jerks her thumb at the miners. \"My lads won't go down again, and after what they've heard down there, I can't say I blame them.\""
+      }
+    ],
+    "notes": {
+      "npcs": "Hilde Brask, the mine boss: hard, fair, and afraid of a revolt if the mine stays shut; pays 200 gp. Mirelle, an alchemist passing through, wants unhatched amber eggs and pays 25 gp a pound, more for unbroken ones. Old Tobin at the well is sure he can hear scratching under the water; he is right.",
+      "development": "Let the party question the miners (the mules vanished, the tunnels hum, Tom went down the hole by the pool) and gear up. When they go down the shaft into the tunnels, go on to The Brood Chambers."
+    }
+  },
   "chapters": [
     {
       "title": "Into the Warren",

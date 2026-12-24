@@ -20,6 +20,23 @@
       "text": "Spredaj trgovina, zadaj kovačija, ob strani skladišče. Brann spi pri ognjišču z enim očesom odprtim. Čuvaji vsako uro obhodijo trgovino. Psa sta Pike in Ash in obožujeta prekajeno klobaso. Naročilo visi v kovačiji na severni steni, zavito v modro blago. NE dotikajte se razstavnih oklepov."
     }
   ],
+  "prelude": {
+    "title": "Tempelj svetilke",
+    "read_aloud": [
+      {
+        "title": "Prazno ležišče",
+        "text": "Tempelj svetilke je v temi, le v niši nad oltarjem gori en sam plamen. Brat Calder vas pričaka pri stranskih vratih in se ozre gor in dol po ulici, preden vas spusti noter. Na oltarju stoji prazno ležišče iz črnega železa, še vedno ožgano tam, kjer je sto let ležalo zvezdno železo."
+      },
+      {
+        "title": "Prošnja brata Calderja",
+        "text": "„Orla Venn ga je skovala v meč,“ reče tiho. „Lep meč, pravijo, najlepši, kar jih je kdaj naredila.“ Obrne prazno ležišče proti svetlobi. „Ob zori ga prevzame sodnik, in potem ga ni več. Prinesite nam ga nazaj še nocoj: dvesto petdeset zlatnikov, in več, če zaradi tega nihče ne umre.“"
+      }
+    ],
+    "notes": {
+      "npcs": "Brat Calder: blag in obupan; resnično ne želi prelivanja krvi in plača 50 zl več, če nihče ne umre. Ne ve, da Orla nikoli ni vedela, od kod je železo. Jory Tull, Orlin nekdanji vajenec, čaka v krčmi čez Kovaško ulico in za 20 zl proda svojo skico kovačnice in obhodov straže.",
+      "development": "Naj skupina načrtuje: kupi Joryjevo skico, opazuje kovačnico, pripravi zvijačo ali tih vstop. Ko se lotijo kovačnice, pojdite naprej na Kovačnico Orle Venn."
+    }
+  },
   "chapters": [
     {
       "title": "Noč pred zoro",

@@ -20,6 +20,23 @@
       "text": "Sedem let, sedem zmagovalcev: Pepelnati vitez. Sedem let, sedem smrti na gradu Varn: konjar, kuhar, oproda, kaplan, dva stražarja in pokušalec starega gospoda. Ob vsakem imenu je nekdo s sivo kredo pripisal: PLAČANO."
     }
   ],
+  "prelude": {
+    "title": "Kres na gradu Varn",
+    "read_aloud": [
+      {
+        "title": "Turnirski sejem",
+        "text": "Grad Varn je okrašen za kres: na vsakem stolpu plapolajo zastavice, turnirsko ograjo prekriva svež pesek, travnik pod obzidjem pa je morje šotorov, ognjišč in vpitja. Glasniki kličejo imena vitezov, ki bodo jutri jezdili, množica pa vsakemu vzklika. Nato glasnik pokliče Pepelnatega viteza in vzklikanje preprosto utihne."
+      },
+      {
+        "title": "Oskrbnik",
+        "text": "Starec z oskrbniško verigo vas prime za rokav in vas potegne v senco šotora. „Sedem let zmaguje,“ šepeta Aldo Mire, „in po vsaki zmagi v tem gradu koga pokopljemo.“ Roka se mu trese. „Jutri eden od vas jezdi proti njemu v finalu: ugotovite, kdo je v tistem oklepu, rotim vas.“"
+      }
+    ],
+    "notes": {
+      "npcs": "Oskrbnik Aldo Mire: star, prestrašen, edini, ki je štel mrtve; skupini da turnirski seznam. Glasnik: ponosen na dosežke Pepelnatega viteza in užaljen ob vprašanjih. Gospod Edric Varn: v javnosti prijazen, se izogiba oskrbniku in nikoli ne gleda dvobojev Pepelnatega viteza od blizu.",
+      "development": "Dajte skupini večer in jutro na sejmu: vprašanja o sedmih smrtih, pogled v prazen šotor Pepelnatega viteza (hladen pepel, nobenih ležišč za oprode), prvi krogi. Ko pokličejo zadnji dvoboj, pojdite naprej na Pepelnatega viteza."
+    }
+  },
   "chapters": [
     {
       "title": "Zadnji krog",

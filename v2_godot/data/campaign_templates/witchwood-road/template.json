@@ -26,6 +26,23 @@
     {"id": "h-pell-map", "title": "Pell's Map", "text": "A drawing on birch bark: the brook, a ring of mushrooms, and a dotted line to a pool beside a standing stone. Under the stone, in tiny careful letters: SAY A NAME — BUT NEVER YOUR OWN."},
     {"id": "h-recipe", "title": "A Page from Mother Hollin's Book", "text": "Long Sleep Tea. Three leaves of mourning-mint, a spoon of heather honey, one name freely given. Steep until the guest yawns. Keep the name in a jar with a good cork: names go stale in the damp."}
   ],
+  "prelude": {
+    "title": "Hollowell",
+    "read_aloud": [
+      {
+        "title": "The bounty",
+        "text": "Hollowell's market square is half empty. Carts stand unloaded with their shafts on the cobbles, and on the board outside the carters' guild hall a new notice is nailed over all the old ones: BOUNTY, THE WITCHWOOD ROAD MADE SAFE. Beneath it someone has scratched a wolf's head into the wood."
+      },
+      {
+        "title": "The girl with the button",
+        "text": "A thin girl in a coat too big for her tugs at your sleeve and asks if you are going up the road. \"My mother came back from Brackenridge last month and doesn't know her own name any more; she calls me 'dear', like a stranger.\" She holds out a small wooden button that was her mother's: \"Please find her name for her.\""
+      }
+    ],
+    "notes": {
+      "npcs": "Wenna, the girl: nine, brave, lives with her forgetful mother Ada behind the tannery. Warden Gorse of the carters' guild: pays the bounty when the road is safe, and hands the party Edda Quill's letter from the Lantern Lodge asking for guards against the wolves. Carters in the square tell of the robbers at the old oak and of the courier Tam Fennick, who never arrived.",
+      "development": "Let the party take the bounty, talk to Wenna and Ada (who is kind, vague and remembers a cup of honeyed tea) and set out. The Lantern Lodge is a day up the road; when they reach it at dusk, go on to Wolves at the Lantern Lodge."
+    }
+  },
   "chapters": [
     {
       "title": "The Ridge Road",

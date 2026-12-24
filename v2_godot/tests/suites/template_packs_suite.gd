@@ -44,7 +44,7 @@ func _frames(n: int) -> void:
 
 func _pack() -> Dictionary:
 	var r: Dictionary = t.installs.get(Fx.PACK, {})
-	return CampaignScanner.encounters(CampaignScanner.scan(str(r["dir"])))[0] if not r.is_empty() and r["ok"] else {}
+	return CampaignScanner.map_encounters(CampaignScanner.scan(str(r["dir"])))[0] if not r.is_empty() and r["ok"] else {}
 
 
 func _test_table() -> void:

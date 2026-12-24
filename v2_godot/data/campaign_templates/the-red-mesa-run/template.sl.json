@@ -26,6 +26,23 @@
       "text": "Ključ iz rdečega brona, dolg kot podlaket, z glavo v obliki vzhajajočega sonca. Vzdolž stebla teče vrsta drobnih znakov: VRATA SE ODPRO HITREMU IN ZAPRO POHLEPNEMU."
     }
   ],
+  "prelude": {
+    "title": "Dirkalno jutro v Keshu",
+    "read_aloud": [
+      {
+        "title": "Dan dirke",
+        "text": "Na dan dirke se Kesh zbudi pred zoro. Ulice puščavskega mesta dišijo po začimbah in gnoju sekirokljunov, tribune okoli proge pri Rdeči planoti se že polnijo, dirkači pa mimo množice razkazujejo svoje visoke, sikajoče ptice. Na drogu nad ciljem visi nagrada: ključ iz rdečega brona, dolg kot podlaket, ki se blešči v prvem soncu."
+      },
+      {
+        "title": "Vodja dirke",
+        "text": "Vodja dirke, suh škrat z glasom kot gong, vas pomaha k hlevom. „Spremljevalci,“ reče in vsakemu izroči rdeč pas. „Jezdite ob dirkačih, pazite, da ostanejo cel, in mi ne spuščajte sodrge na stezo.“ Zniža glas. „Sinoči so na zahodu videli dim gnolov.“"
+      }
+    ],
+    "notes": {
+      "npcs": "Vodja dirke Durgo Flint: glasen, ponosen na svojo dirko, plača 50 zl na jezdeca in posodi sekirokljune tistim, ki jih nimajo. Ysolde Kett, učenjakinja starih kraljev, hoče spremstvo v Sončna vrata takoj, ko se odprejo, in plača 100 zl; ve, da je vrstica na ključevem steblu svarilo. Favoritinja, mlada jezdka Sabi, je vse stavila na zmago.",
+      "development": "Naj skupina izbere ptice, spozna dirkače in Ysolde ter zasede svoja mesta. Ko se dirka začne in krdelo pride do zadnjega ovinka, pojdite naprej na Roparje v zadnjem ovinku."
+    }
+  },
   "chapters": [
     {
       "title": "Dan dirke",

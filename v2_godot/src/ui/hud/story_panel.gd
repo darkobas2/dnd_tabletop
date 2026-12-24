@@ -16,6 +16,9 @@ var show_dialog: Callable
 var award_xp: Callable
 ## (text, index) -> bool: reads a read-aloud text out at the table (the AI DM's voice); unset = no 🔊 button.
 var speak: Callable
+## (language) after the DM picked the table's language (the AI DM speaks it too).
+var language_changed: Callable
+var language_pick: OptionButton
 ## {dir, title, enc_dir, enc_id, enc_title, from ("map" | "session" | "last")}; dir "" = no campaign.
 var context: Dictionary = {}
 
@@ -57,6 +60,12 @@ func _init() -> void:
 	title_label.clip_text = true
 	title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(title_label)
+	language_pick = OptionButton.new()
+	language_pick.tooltip_text = "The language the campaign's texts are read in (the AI DM speaks it too). Texts you rewrote stay yours."
+	language_pick.visible = false
+	language_pick.focus_mode = Control.FOCUS_NONE   # Space at the table never re-opens it
+	language_pick.item_selected.connect(_on_language_picked)
+	head.add_child(language_pick)
 	ProgressPage.button(head, "✕", "Close the story panel", func() -> void:
 		hide()
 		closed.emit(), &"FlatButton")
@@ -219,6 +228,7 @@ func refresh() -> void:
 	if not enc_notes.has_focus():
 		enc_notes.text = Coerce.to_str(data.get("notes"), "")
 	_filling = false
+	_fill_language()
 	_fill_read_aloud(data)
 	_fill_handouts(p)
 
@@ -239,7 +249,7 @@ func advance(minutes: int) -> Error:
 ## The read-aloud text [param index] of the open encounter, shown to [param seats] (empty = everyone).
 func show_read_aloud(index: int, seats: PackedStringArray = PackedStringArray()) -> bool:
 	var e := CampaignStore.load_encounter(str(context.get("enc_dir", "")))
-	var texts: Array = (e["data"] as Dictionary).get("read_aloud", []) if e["ok"] else []
+	var texts: Array = texts_of(e["data"]) if e["ok"] else []
 	if index < 0 or index >= texts.size() or typeof(texts[index]) != TYPE_DICTIONARY:
 		return false
 	var h := HandoutShow.read_aloud(str(context["enc_id"]), index, texts[index])
@@ -373,9 +383,42 @@ func _on_session_button() -> void:
 	open_session_dialog()
 
 
+## The language picker: shown for a campaign from a template in more than one language.
+func _fill_language() -> void:
+	var dir := str(context.get("dir", ""))
+	var langs := CampaignLanguage.languages(dir) if dir != "" else PackedStringArray()
+	language_pick.visible = not langs.is_empty()
+	language_pick.clear()
+	var cur := CampaignLanguage.current(dir) if not langs.is_empty() else ""
+	for i in langs.size():
+		language_pick.add_item(CampaignTemplate.language_name(langs[i]))
+		language_pick.set_item_metadata(i, langs[i])
+		if langs[i] == cur:
+			language_pick.select(i)
+
+
+func _on_language_picked(i: int) -> void:
+	var dir := str(context.get("dir", ""))
+	var lang := str(language_pick.get_item_metadata(i))
+	if dir == "" or lang == CampaignLanguage.current(dir):
+		return
+	if CampaignLanguage.set_language(dir, lang) != OK:
+		message.emit("Language not saved: " + CampaignStore.last_error, &"error")
+		return
+	if language_changed.is_valid():
+		language_changed.call(lang)
+	message.emit("The campaign is read in %s" % CampaignTemplate.language_name(lang), &"success")
+	refresh()
+
+
+## The read-aloud texts of the open encounter in the table's language.
+func texts_of(data: Dictionary) -> Array:
+	return CampaignLanguage.read_aloud(str(context.get("dir", "")), data)
+
+
 func _fill_read_aloud(data: Dictionary) -> void:
 	SheetUI.clear(read_box)
-	var texts: Array = data["read_aloud"] if typeof(data.get("read_aloud")) == TYPE_ARRAY else []
+	var texts: Array = texts_of(data)
 	if str(context.get("enc_dir", "")) == "":
 		ProgressPage.faint(read_box, "This map is no campaign encounter: read-aloud texts belong to a campaign's encounters.")
 		return

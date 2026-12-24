@@ -22,6 +22,23 @@
   "handouts": [
     {"id": "h-key", "title": "The Winner's Key", "text": "A key of red bronze as long as a forearm, its bow shaped like a rising sun. Along its shaft runs a line of tiny glyphs: THE GATE OPENS FOR THE SWIFT, AND CLOSES ON THE GREEDY."}
   ],
+  "prelude": {
+    "title": "Race Morning in Kesh",
+    "read_aloud": [
+      {
+        "title": "Race day",
+        "text": "Kesh wakes before dawn on race day. The streets of the desert town smell of spice and axe-beak dung, the stands around the Red Mesa track are already filling, and the racers parade their tall, hissing birds past the crowd. On a pole above the finish line hangs the prize: a key of red bronze as long as your forearm, glinting in the first sun."
+      },
+      {
+        "title": "The race master",
+        "text": "The race master, a lean dwarf with a voice like a gong, waves you over to the stables. \"Outriders,\" he says, and hands each of you a red sash. \"Ride alongside the racers, keep them in one piece, and keep the riff-raff off my track.\" He lowers his voice. \"Gnoll smoke was seen in the west last night.\""
+      }
+    ],
+    "notes": {
+      "npcs": "Race master Durgo Flint: loud, proud of his race, pays 50 gp a rider and lends axe-beaks to riders who have none. Ysolde Kett, a scholar of the old kings, wants to be escorted into the Sun Gate the moment it opens and pays 100 gp; she knows the line on the key's shaft is a warning. The favourite, a young rider called Sabi, has bet everything on winning.",
+      "development": "Let the party pick their birds, meet the racers and Ysolde, and take their places. When the race starts and the pack reaches the far turn, go on to Raiders at the Far Turn."
+    }
+  },
   "chapters": [
     {
       "title": "Race Day",

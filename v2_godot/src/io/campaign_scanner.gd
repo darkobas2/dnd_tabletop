@@ -126,6 +126,15 @@ static func encounters(scan_result: Dictionary) -> Array[Dictionary]:
 	return out
 
 
+## The encounters on battle maps, in play order (scenes left out).
+static func map_encounters(scan_result: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e in encounters(scan_result):
+		if not CampaignStore.is_scene(e["data"]):
+			out.append(e)
+	return out
+
+
 ## The campaign folder that holds [param path] ("" outside campaigns/).
 static func campaign_dir_of(path: String) -> String:
 	if not CampaignStore.is_campaign_path(path):

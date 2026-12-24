@@ -20,6 +20,23 @@
       "text": "Carinska knjiga, jesen: dvanajst ladij vpisanih kot „prazne, z balastom“. Vsaka je luškemu kapitanu plačala zasebno pristojbino 40 zl. Na robu, z Nellino skrbno pisavo: NISO BILE PRAZNE. BILE SO POLNE LJUDI."
     }
   ],
+  "prelude": {
+    "title": "Po polnoči",
+    "read_aloud": [
+      {
+        "title": "Sporočilo",
+        "text": "Popoldne vam je nekdo pod vrata porinil prepognjen listek, popisan z drobno, skrbno pisavo: „Modra svetilka, po polnoči. Imam nekaj, zaradi česar bo luški kapitan bingljal na vislicah. — N.“ Zdaj dež bobni po tlakovcih pristaniške četrti, uličica, ki ste jo morali najti, pa diši po ribah in mokrih vrveh. Na njenem koncu čakajo ozka vrata brez napisa pod eno samo majhno modro svetilko."
+      },
+      {
+        "title": "Vrata",
+        "text": "V vratih se odpre lina in par utrujenih oči vas premeri od glave do pet. „Zaprto imamo,“ reče hripav glas, čeprav za njim slišite počasno melodijo in žvenketanje kozarcev. Na začetku uličice za vami se koraki ustavijo, za trenutek počakajo in gredo naprej."
+      }
+    ],
+    "notes": {
+      "npcs": "Pip, vratar: zdolgočasen in podkupljiv; odpre za „Marigold me pošilja“, za srebrnik ali za dobro zgodbo. Sporočilo je napisala Nella Marsh: že je notri, v zadnjem separeju, in na smrt prestrašena. Koraki so najetega morilca, ki je Nello izsledil do sem in zdaj čaka, da se zmuza med pristaniške delavce.",
+      "development": "Naj se skupina pogovori do vstopa in se za trenutek razgleda. Brž ko sedejo ali najdejo Nello, kartanje pristaniških delavcev prekipi: pojdite naprej na Pretep."
+    }
+  },
   "chapters": [
     {
       "title": "Zadnja runda",

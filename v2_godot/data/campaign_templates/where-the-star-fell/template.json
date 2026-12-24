@@ -21,6 +21,23 @@
   "handouts": [
     {"id": "h-notes", "title": "Varrow's Field Notes", "text": "The fragments float because the star still remembers the sky. Its heart is a crystal of green fire; touching it with bare skin is unwise. Something on the mountain is eating the smaller shards — I found gnawed crystal and tracks like a three-legged stool."}
   ],
+  "prelude": {
+    "title": "The Grey Fang Observatory",
+    "read_aloud": [
+      {
+        "title": "The singing mountain",
+        "text": "The observatory crowns a spur of rock above the valley, its copper dome turned toward Grey Fang. Above the mountain the sky is wrong: a slow red glow hangs over the peak, and in it the broken towers of the old stronghold turn like leaves on water. Even from here you can hear it, a low humming note, like a finger run round the rim of a glass."
+      },
+      {
+        "title": "Pell Varrow's offer",
+        "text": "Astronomer Pell Varrow, ink on his fingers and his spectacles pushed up into his hair, unrolls a chart across the table. \"The star's heart is still up there,\" he says, \"a crystal of green fire.\" He taps the crater on the chart. \"Bring me one unbroken shard and I will pay you five hundred gold. But go soon: the goatherds say the rocks have started walking.\""
+      }
+    ],
+    "notes": {
+      "npcs": "Pell Varrow: brilliant, impatient, and more afraid of a rival observatory getting the shard than of the mountain; he gives the party his field notes. Old Marta, a goatherd, saw a boulder unfold wings and fly into the red light, and lost three goats to the walking rocks; she can guide the party to the trail.",
+      "development": "Let the party question Varrow and Marta and set out. The climb takes most of a day; when they reach the rim of the glowing crater, go on to The Burning Crater."
+    }
+  },
   "chapters": [
     {
       "title": "The Crater",

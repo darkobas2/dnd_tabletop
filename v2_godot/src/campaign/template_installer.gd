@@ -22,9 +22,9 @@ const LIBRARY_LABEL := "Library map"
 ## [param options]: ruleset, title, party (character ids), party_size (else the party's, else the written one),
 ## characters (true: the template's ready-made characters fill the party up to its size), library, language (its
 ## texts from that translation, CampaignTemplate.languages()). {ok, error, dir,
-## encounters, warnings, linked, own_maps, generic_tokens, party_size, characters (the ready-made ones created)}.
+## encounters (the maps, in play order), prelude (the opening scene's folder, "" = none), warnings, linked, own_maps, generic_tokens, party_size, characters (the ready-made ones created)}.
 static func install(template: Variant, options: Dictionary = {}) -> Dictionary:
-	var out := {"ok": false, "error": "", "dir": "", "encounters": [], "warnings": PackedStringArray(), "linked": 0,
+	var out := {"ok": false, "error": "", "dir": "", "encounters": [], "prelude": "", "warnings": PackedStringArray(), "linked": 0,
 		"own_maps": 0, "generic_tokens": 0, "party_size": 0, "characters": PackedStringArray()}
 	var t: Dictionary = {}
 	if typeof(template) == TYPE_DICTIONARY:
@@ -55,6 +55,7 @@ static func install(template: Variant, options: Dictionary = {}) -> Dictionary:
 		"party": party, "party_size": size, "warnings": [], "generic_tokens": 0}
 	var block := campaign_block(t)
 	block["balanced_for"] = size
+	block[CampaignLanguage.KEY] = Coerce.to_str(t.get("language"), "en")
 	ctx["quest_ids"] = _new_ids(t, "quests", "q_")
 	var dir := CampaignStore.create_campaign({"title": str(options.get("title", t.get("title", "Campaign"))),
 		"code": str(t.get("code", "")), "ruleset": ruleset, "advancement": str(t.get("advancement", "milestone")),
@@ -90,7 +91,7 @@ static func install(template: Variant, options: Dictionary = {}) -> Dictionary:
 		if i + 1 < plan.size():
 			var q: Dictionary = plan[i + 1]
 			next_id = CampaignStore.encounter_id(str(q.get("chapter_folder", "")), str(q["folder"]))
-		p["first"] = i == 0
+		p["first"] = i == 0 and not t.get("prelude") is Dictionary
 		p["last_of_chapter"] = i + 1 == plan.size() or int(plan[i + 1]["chapter_index"]) != int(p["chapter_index"])
 		p["quest_ends"] = _quests_ending(plan, i)
 		var res := _install_encounter(ctx, p, next_id)
@@ -106,8 +107,80 @@ static func install(template: Variant, options: Dictionary = {}) -> Dictionary:
 	if err != "":
 		out["error"] = err
 		return _finish(out, ctx)
+	if not plan.is_empty() and t.get("prelude") is Dictionary:
+		var pre := _install_prelude(dir, t, str(plan[0]["chapter_folder"]), str(out["encounters"][0]).get_file())
+		if str(pre["error"]) != "":
+			(ctx["warnings"] as Array).append("The prelude scene: " + str(pre["error"]))
+		else:
+			out["prelude"] = pre["path"]
 	out["ok"] = true
 	return _finish(out, ctx)
+
+
+## The template's opening scene ("prelude": {title, read_aloud, notes}) before [param first_folder], the first
+## encounter in [param chapter_folder]: its texts, the campaign's pitch and hooks and its own notes for the DM, and the
+## template block {id, prelude: true}. {path, error}.
+static func _install_prelude(dir: String, t: Dictionary, chapter_folder: String, first_folder: String) -> Dictionary:
+	var pre: Dictionary = t["prelude"]
+	var title := Coerce.to_str(pre.get("title"), "Prelude")
+	var enc_dir := CampaignStore.add_scene(dir, chapter_folder, title, first_folder)
+	if enc_dir == "":
+		return {"path": "", "error": CampaignStore.last_error}
+	var fields := {"read_aloud": (pre.get("read_aloud", []) as Array).duplicate(true) if pre.get("read_aloud") is Array else [],
+		"notes": notes_text(t, {}, pre, true), KEY: {"id": str(t.get("id", "")), "version": CampaignTemplate.VERSION,
+			"prelude": true}}
+	if CampaignStore.update_encounter(enc_dir, fields) != OK:
+		return {"path": enc_dir, "error": CampaignStore.last_error}
+	var enc := CampaignScanner.scan_encounter(dir, chapter_folder, enc_dir.get_file(), CampaignStore.new_progress())
+	if CampaignRun.prepare(enc)["ok"]:
+		CampaignStore.update_encounter_progress(dir, str(enc["id"]), {"status": "ready"})
+	return {"path": enc_dir, "error": ""}
+
+
+## Adds the template's prelude scene to campaign [param dir] installed before templates had one, in the language its
+## texts were installed in; the rest of the campaign stays as it is (its first encounter keeps the pitch in its notes).
+## {ok, error, added (false: no template, no prelude, or it has one already), path}.
+static func add_prelude(dir: String) -> Dictionary:
+	var out := {"ok": false, "error": "", "added": false, "path": ""}
+	var id := CampaignLanguage.template_id(dir)
+	if id == "":
+		out["ok"] = true
+		return out
+	var scan := CampaignScanner.scan(dir)
+	var first := {}
+	for ch: Dictionary in scan["chapters"]:
+		for e: Dictionary in ch["encounters"]:
+			var b: Variant = (e["data"] as Dictionary).get(KEY)
+			if b is Dictionary and bool((b as Dictionary).get("prelude", false)):
+				out["ok"] = true
+				return out
+			if first.is_empty():
+				first = e
+	var lang := CampaignLanguage.installed(dir)
+	var r := CampaignTemplate.load_template(id, "" if lang == "en" else lang)
+	if not r["ok"]:
+		out["error"] = r["error"]
+		return out
+	if not (r["data"] as Dictionary).get("prelude") is Dictionary or first.is_empty():
+		out["ok"] = true
+		return out
+	var pre := _install_prelude(dir, r["data"], str(first["chapter"]), str(first["folder"]))
+	out["path"] = pre["path"]
+	out["error"] = pre["error"]
+	out["ok"] = str(pre["error"]) == ""
+	out["added"] = out["ok"]
+	if out["ok"]:
+		var c := CampaignStore.load_campaign(dir)
+		var block: Dictionary = ((c["data"] as Dictionary).get(KEY, {}) as Dictionary).duplicate() if c["ok"] else {}
+		if not block.has(CampaignLanguage.KEY):
+			block[CampaignLanguage.KEY] = lang
+			CampaignStore.update_campaign(dir, {KEY: block})
+	return out
+
+
+## The template's encounters in play order: [{chapter, chapter_index, number, enc}].
+static func plan_of(t: Dictionary) -> Array:
+	return _plan(t)
 
 
 ## Fresh ids ([param prefix] + random) for the template's quests or handouts ([param key]): template id -> id.

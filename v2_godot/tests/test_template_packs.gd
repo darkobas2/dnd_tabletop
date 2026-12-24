@@ -256,7 +256,7 @@ func _test_install() -> void:
 		"installed with its own map (%s)" % (str(r["error"]) if not r["ok"] else "; ".join(r["warnings"])))
 	if not r["ok"]:
 		return
-	var e: Dictionary = CampaignScanner.encounters(CampaignScanner.scan(str(r["dir"])))[0]
+	var e: Dictionary = CampaignScanner.map_encounters(CampaignScanner.scan(str(r["dir"])))[0]
 	var data: Dictionary = e["data"]
 	var main := str(e["map_path"])
 	var variant := str(e["path"]).path_join(str((data["variants"] as Array)[0]["file"])) if not (data.get("variants", []) as Array).is_empty() else ""
@@ -288,13 +288,13 @@ func _test_install() -> void:
 		"the ankhegs wear the template's token: a hidden link to tokens/ in the encounter folder (%s)" % tok)
 	var lodge := TemplateInstaller.install(Fx.LODGE, {"ruleset": "srd-5.1"})
 	installs[Fx.LODGE] = lodge
-	var le: Dictionary = CampaignScanner.encounters(CampaignScanner.scan(str(lodge["dir"])))[0] if lodge["ok"] else {}
+	var le: Dictionary = CampaignScanner.map_encounters(CampaignScanner.scan(str(lodge["dir"])))[0] if lodge["ok"] else {}
 	check(lodge["ok"] and (lodge["warnings"] as PackedStringArray).is_empty() and not le.is_empty() and (le["data"]["variants"] as Array).is_empty()
 		and SafeFiles.is_link(str(le["map_path"])) and le["status"] == "ready",
 		"an encounter whose library map is missing installs on its own map alone, without a warning")
 	var plain := TemplateInstaller.install(Fx.PLAIN, {"ruleset": "srd-5.2.1"})
 	installs[Fx.PLAIN] = plain
-	var pe: Dictionary = CampaignScanner.encounters(CampaignScanner.scan(str(plain["dir"])))[0] if plain["ok"] else {}
+	var pe: Dictionary = CampaignScanner.map_encounters(CampaignScanner.scan(str(plain["dir"])))[0] if plain["ok"] else {}
 	check(plain["ok"] and not pe.is_empty() and pe["data"]["map_source"]["kind"] == "library" and int(plain["own_maps"]) == 0
 		and (plain["characters"] as PackedStringArray).is_empty(), "a template without own maps or characters installs as before")
 	check(TemplateInstaller.installed().keys().size() == 3 and (TemplateInstaller.installed()[Fx.PACK] as Array).has(r["dir"]),
@@ -319,7 +319,7 @@ func _test_characters_installed() -> void:
 		return (x["ruleset"] == "srd-5.2.1" and x["template"]["id"] == Fx.PACK and str(x["sprite"]) in Fx.SPRITES
 			and int(x["rev"]) == 1 and x["advancement"]["mode"] == "milestone"))
 	check(ordinary, "each is an ordinary character file: the campaign's rules, its library sprite, where it came from")
-	var e: Dictionary = CampaignScanner.encounters(scan)[0]
+	var e: Dictionary = CampaignScanner.map_encounters(scan)[0]
 	var starts: Dictionary = e["data"]["party_start"]
 	var cells: Array = _only_enc(_template(Fx.PACK))["party_cells"]
 	check(starts.get(ids[0]) == cells[0] and starts.get(ids[3]) == cells[3], "each has its start cell on the map")
@@ -340,7 +340,7 @@ func _test_characters_installed() -> void:
 		and copies.all(func(x: Dictionary) -> bool: return FileAccess.file_exists(PortraitFiles.sprites_dir().path_join(str(x["sprite"])))),
 		"installed again: every character still has a sprite of its own (four pc_ copies, the fifth sprite was free)")
 	var scan2 := CampaignScanner.scan(str(again["dir"]))
-	var rows2 := CampaignRun.party_rows(scan2["party"], records, CampaignScanner.encounters(scan2)[0]["data"]["party_start"])
+	var rows2 := CampaignRun.party_rows(scan2["party"], records, CampaignScanner.map_encounters(scan2)[0]["data"]["party_start"])
 	var linked := CharacterSync.party_rows(rows2["rows"], [] as Array[CreatureState], records)
 	check(linked.size() == 5 and linked.all(func(row: Dictionary) -> bool: return ids2.has(str(row.get("character_id", "")))),
 		"its party's tokens find its own characters, never the first campaign's")

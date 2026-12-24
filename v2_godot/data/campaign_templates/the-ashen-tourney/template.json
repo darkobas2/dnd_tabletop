@@ -21,6 +21,23 @@
   "handouts": [
     {"id": "h-roll", "title": "The Tourney Roll", "text": "Seven years, seven champions: the Ashen Knight. Seven years, seven deaths in Castle Varn: a groom, a cook, a squire, a chaplain, two guards and the old lord's taster. Beside each name someone has written in grey chalk: PAID."}
   ],
+  "prelude": {
+    "title": "Midsummer at Castle Varn",
+    "read_aloud": [
+      {
+        "title": "The tourney fair",
+        "text": "Castle Varn is dressed for Midsummer: pennants snap on every tower, the lists are strewn with fresh sand, and the meadow below the walls is a sea of tents, cookfires and shouting. Heralds cry the names of the knights who will ride tomorrow, and the crowd cheers each one. Then the herald calls the Ashen Knight, and the cheering simply stops."
+      },
+      {
+        "title": "The steward",
+        "text": "An old man in a steward's chain catches your sleeve and draws you into the shadow of a tent. \"Seven years he has won,\" Aldo Mire whispers, \"and after every victory someone in this castle is buried.\" His hand is shaking. \"Tomorrow one of you rides against him in the final: find out who is inside that armour, I beg you.\""
+      }
+    ],
+    "notes": {
+      "npcs": "Steward Aldo Mire: old, frightened, the only one who kept count; he gives the party the tourney roll. The herald: proud of the Ashen Knight's record and offended by questions. Lord Edric Varn: gracious in public, avoids the steward, and never watches the Ashen Knight's tilts up close.",
+      "development": "Give the party an evening and a morning at the fair: asking about the seven deaths, a look at the Ashen Knight's empty pavilion (cold ashes, no squires' bedrolls), the early rounds. When the final tilt is called, go on to The Ashen Knight."
+    }
+  },
   "chapters": [
     {
       "title": "The Final Round",

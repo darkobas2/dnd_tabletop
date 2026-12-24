@@ -59,7 +59,7 @@ func _test_every_template() -> void:
 	for ruleset in ["srd-5.2.1", "srd-5.1"]:
 		for id in CampaignTemplate.ids():
 			var r := TemplateInstaller.install(id, {"ruleset": ruleset, "title": "%s (%s)" % [id, ruleset]})
-			var encs := CampaignScanner.encounters(CampaignScanner.scan(str(r["dir"]))) if r["ok"] else []
+			var encs := CampaignScanner.map_encounters(CampaignScanner.scan(str(r["dir"]))) if r["ok"] else []
 			var t: Dictionary = CampaignTemplate.load_template(id)["data"]
 			check(r["ok"] and (r["warnings"] as PackedStringArray).is_empty() and encs.size() == CampaignTemplate.encounters(t).size()
 				and encs.all(func(e: Dictionary) -> bool: return e["status"] == "ready" and SafeFiles.is_link(str(e["map_path"])))

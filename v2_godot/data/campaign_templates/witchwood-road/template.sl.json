@@ -43,6 +43,23 @@
       "text": "Čaj za dolgi spanec. Trije listi žalne mete, žlica vresovega medu, eno prostovoljno dano ime. Namakaj, dokler gost ne zazeha. Ime hrani v kozarcu z dobrim zamaškom: v vlagi se imena postarajo."
     }
   ],
+  "prelude": {
+    "title": "Hollowell",
+    "read_aloud": [
+      {
+        "title": "Nagrada",
+        "text": "Tržnica v Hollowellu je napol prazna. Neraztovorjeni vozovi stojijo z ojesi na tlakovcih, na deski pred hišo ceha voznikov pa je čez vse stare pribito novo obvestilo: NAGRADA, ZA VARNO POT SKOZI ČAROVNIŠKI GOZD. Pod njim je nekdo v les vrezal volčjo glavo."
+      },
+      {
+        "title": "Deklica z gumbom",
+        "text": "Suha deklica v prevelikem plašču vas pocuka za rokav in vpraša, ali greste gor po poti. „Mama se je prejšnji mesec vrnila iz Brackenridgea in ne ve več svojega imena; reče mi ‚srček‘, kot da bi bila tujka.“ Iztegne roko z majhnim lesenim gumbom, ki je bil mamin: „Prosim, najdite ji njeno ime.“"
+      }
+    ],
+    "notes": {
+      "npcs": "Wenna, deklica: stara devet let, pogumna, živi s pozabljivo mamo Ado za strojarno. Upravitelj Gorse iz ceha voznikov: izplača nagrado, ko bo cesta varna, in skupini izroči pismo Edde Quill iz gostišča Pri laterni, ki prosi za stražo pred volkovi. Vozniki na trgu pripovedujejo o roparjih pri starem hrastu in o selu Tamu Fennicku, ki ni nikoli prispel.",
+      "development": "Naj skupina sprejme nagrado, se pogovori z Wenno in Ado (prijazno, zmedeno, spominja se skodelice čaja z medom) in se odpravi na pot. Gostišče Pri laterni je dan hoda po poti; ko jo dosežejo v mraku, pojdite naprej na Volkove pri gostišču Pri laterni."
+    }
+  },
   "chapters": [
     {
       "title": "Pot po slemenu",

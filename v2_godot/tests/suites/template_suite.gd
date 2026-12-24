@@ -25,7 +25,7 @@ func _test_open_all() -> void:
 	var problems := PackedStringArray()
 	for c in CampaignScanner.campaigns():
 		var scan := CampaignScanner.scan(str(c["dir"]))
-		for e in CampaignScanner.encounters(scan):
+		for e in CampaignScanner.map_encounters(scan):
 			var p := _open(e)
 			if p != "":
 				problems.append("%s: %s" % [e["title"], p])
@@ -85,7 +85,7 @@ func _test_2d() -> void:
 	if c.is_empty():
 		t.check(false, "Bones of Xibalba was installed")
 		return
-	var e: Dictionary = CampaignScanner.encounters(CampaignScanner.scan(str(c[0]["dir"])))[2]
+	var e: Dictionary = CampaignScanner.map_encounters(CampaignScanner.scan(str(c[0]["dir"])))[2]
 	S.start_encounter(str(e["map_path"]), Vector2i.ZERO, [], [], true)
 	S.goto_tabletop_2d()
 	var scene: Node = null
@@ -145,6 +145,10 @@ func _test_picker() -> void:
 	t.check(CampaignScanner.campaigns().size() == before + 1 and str(tab.campaign.get("title")) == "The Moonsteel Commission"
 		and m.get("ruleset") == "srd-5.1" and not tab.encounter.is_empty() and tab.encounter["status"] == "ready",
 		"Install makes the campaign with the chosen rules and selects its first encounter, ready to run")
+	t.check(CampaignStore.is_scene(tab.encounter["data"]) and tab.encounter["title"] == "The Temple of the Lamp",
+		"…its first encounter is the prelude scene (%s)" % tab.encounter.get("title", ""))
+	tab.select_encounter(str(CampaignScanner.map_encounters(CampaignScanner.scan(str(tab.campaign["dir"])))[0]["id"]))
+	await t.process_frame
 	var items: Array = tab.detail.readiness.get("items", [])
 	var balance := items.filter(func(i: Dictionary) -> bool: return i["key"] == "balance")
 	t.check(int(m.get("template", {}).get("balanced_for", 0)) == 3 and int(tab.encounter["data"]["template"]["balanced_for"]) == 3
@@ -165,7 +169,7 @@ func _test_skipped(tab: CampaignTab) -> void:
 	var dir := str(c[0]["dir"])
 	tab.select_campaign(dir)
 	await t.process_frame
-	var garden: Dictionary = CampaignScanner.encounters(CampaignScanner.scan(dir))[5]
+	var garden: Dictionary = CampaignScanner.map_encounters(CampaignScanner.scan(dir))[5]
 	t.check(tab.select_encounter(str(garden["id"])), "%s selected" % garden["title"])
 	var loot_row: Label = null
 	for row in tab.detail.checklist.get_children():

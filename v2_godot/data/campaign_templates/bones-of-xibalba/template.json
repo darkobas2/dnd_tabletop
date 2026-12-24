@@ -26,6 +26,23 @@
     {"id": "h-calendar", "title": "The Calendar Stone", "text": "Nine rings of glyphs turn around a single carved eye. Eight rings are dark; the ninth glows faintly green, and one glyph on it fades as you watch. Below the eye a line of carving reads, in a language older than any you know but strangely clear to the dead-touched: WHEN THE NINTH NIGHT ENDS, THE REGENT RISES."},
     {"id": "h-mural", "title": "The Regent's Mural", "text": "A painted wall shows a tall figure crowned with skulls on a throne above a pool. Nine servants kneel before it, and a river of tiny figures walks down a stair into its open mouth. The paint around the figure's heart has been scraped away, as if someone tried to erase it."}
   ],
+  "prelude": {
+    "title": "Greenstep",
+    "read_aloud": [
+      {
+        "title": "The river town",
+        "text": "Greenstep clings to the riverbank on stilts, its plank walks slick with rain and its lamps lit long before dark. A bundle of white feathers is nailed above every door you pass, and the townsfolk hurry home with their eyes on the treeline. At the end of the jetty a single tavern still has its shutters open."
+      },
+      {
+        "title": "Marisol's offer",
+        "text": "Inside, a young woman with a bandaged arm pushes a cup of something bitter across the table. \"I am Marisol Vey,\" she says, \"and two months ago twelve of us went up the river to the green stair; I am the only one who came back.\" She turns her arm so you can see the bite marks. \"My brother Teo is still down there: bring him back to me, alive or dead, and my share of the jade is yours.\""
+      }
+    ],
+    "notes": {
+      "npcs": "Marisol Vey: stubborn and ashamed, she ran when Teo stayed behind to hold the stair; she knows the way upriver and draws the party a map of the ruins' approach. Brother Anselm, the scholar of Greenstep's small temple: mild, curious, pays 50 gp for rubbings of the calendar stone and warns that it 'counts down to the Regent's waking'. The townsfolk nail up white feathers to keep the walking dead away; after three dark-moon nights of corpses climbing out of the canopy they will pay any guard who stays.",
+      "development": "Let the party ask questions, bargain and meet Anselm. Then it is two days upriver by canoe to the ruined city; when they reach the jungle-swallowed temple face, go on to The Jaguar Stair."
+    }
+  },
   "chapters": [
     {
       "title": "The Jaguar Stair",

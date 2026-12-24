@@ -43,6 +43,23 @@
       "text": "Sol v pljučih in vihar v očeh, kopno je bilo posojeno in kopno bo umrlo. Odprite vrata, naj se globina vrne domov, vsaka ulica čer in vsaka streha kamen."
     }
   ],
+  "prelude": {
+    "title": "Pomol v Gullhavnu",
+    "read_aloud": [
+      {
+        "title": "Še ena brodolomka",
+        "text": "Gullhaven diši po katranu, dimu in mokrih vrveh. Spodaj na pomolu meščani vlečejo iz valov še en razbit čoln, ob njem pa na kamnih leži vrsta oblik pod jadrovino. Za vhodom v pristanišče se valovi lomijo ob črnih čereh, ki jim domačini pravijo Zobje, na pečini nad njimi pa ne gori nobena luč."
+      },
+      {
+        "title": "Kapitanka pristanišča",
+        "text": "Sivolasa ženska v s soljo pomazanem plašču stopi čez mokre vrvi proti vam. „Tretja ladja to sezono,“ reče, „in vsak krmar je prisegel, da je plul proti naši pristaniški luči, a naša luč je bila ugasnjena.“ Pokima proti pečinam. „Nekdo tam zgoraj prižiga lažno: najdite ga, preden izpluje jesensko ladjevje, in Gullhaven vam bo dobro plačal.“"
+      }
+    ],
+    "notes": {
+      "npcs": "Kapitanka pristanišča Iona Penrose: odkrita, utrujena, vsakega utopljenega mornarja šteje za svoj neuspeh. Na pomolu se mota zastopnik hiše Vantreel, ki tiho sprašuje po ladji Merrow's Luck in bronastem ključu z vtisnjenim valom; plača, da ga najdejo in pretopijo, a noče povedati, zakaj. Ribiči šepetajo, da je eden od utopljencev ob zori prišel iz valov, pokazal na Galebjo skalo in razpadel v morske alge.",
+      "development": "Naj skupina sliši vse tri, si ogleda trupla (v pljučih nimajo vode) in poizveduje. Obrežni roparji ponoči delajo na plaži pod Zobmi: ko se skupina spusti tja, pojdite naprej na Obalo roparjev."
+    }
+  },
   "chapters": [
     {
       "title": "Obrežni roparji",
