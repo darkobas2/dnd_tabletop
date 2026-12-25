@@ -45,6 +45,7 @@ func _run() -> void:
 	if check(b.start(), "the browser probe starts"):
 		await _test_pair_and_map()
 		await _test_sheet_and_check_roll()
+		await _test_buffs()
 		await _test_dice_tab()
 		await _test_drag()
 		await _test_refused_move()
@@ -186,6 +187,21 @@ func _test_sheet_and_check_roll() -> void:
 	var total: Variant = await b.eval("__app.lastRoll.total")
 	check(S.encounter.log.size() == n_log + 1 and str(entry["text"]).begins_with("Mira: Perception 1d20") and str(entry["text"]).ends_with("= %d" % int(total)),
 		"the DM's log has it: %s" % entry["text"])
+
+
+func _test_buffs() -> void:
+	section("buffs on the sheet")
+	Buffs.add(S.encounter, pc_a, "shield-of-faith", {"by": pc_a.id, "concentration": true})
+	Buffs.add(S.encounter, pc_a, "bless", {"by": pc_a.id, "rounds_left": 10})
+	check(await b.wait("document.querySelectorAll('#sheet .cond.buff').length === 2", 5.0), "both chips arrive without a reload")
+	check(await _text("#sheet .cond.buff") == "✨ Shield of Faith · while the caster concentrates", "name and time left")
+	check(await _text("#sheet .stat.buffed .v") == str(pc_a.ac + 2), "the AC tile counts Shield of Faith")
+	await _shot("phone_buffs_390x844")
+	await _click("#sheet .cond.buff")
+	check(await b.wait("document.body.textContent.indexOf('Shield of Faith: ') >= 0", 3.0), "tapping a chip says what it does")
+	await _shot("phone_buff_text_390x844")
+	Buffs.remove_where(S.encounter, pc_a, func(_b: Dictionary) -> bool: return true)
+	check(await b.wait("document.querySelectorAll('#sheet .cond.buff, #sheet .stat.buffed').length === 0", 5.0), "taken off: the chips and the AC go back")
 
 
 func _test_dice_tab() -> void:

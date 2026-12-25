@@ -117,6 +117,8 @@ static func creature_entry(c: CreatureState, art_version: String = "", fill: flo
 	d["size_category"] = c.size_category
 	d["footprint"] = c.get_footprint()
 	d["conditions"] = Array(c.conditions)
+	if c.is_player and not Buffs.list(c).is_empty():  # a monster's are the DM's to tell
+		d["buffs"] = Buffs.list(c).map(func(b: Dictionary) -> String: return str(b.get("name", "")))
 	var url := ""
 	if c.token_path != "":
 		url = "/token/" + c.id + ("?v=" + art_version if art_version != "" else "")

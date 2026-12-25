@@ -546,7 +546,8 @@
       }
       var hp = c.is_player && typeof c.hp === "number" ? " — " + c.hp + "/" + c.hp_max + " HP" : "";
       var conds = (c.conditions || []).length ? " · " + c.conditions.join(", ") : "";
-      toast(String(c.name || "") + hp + conds, "", 2200);
+      var buffs = (c.buffs || []).length ? " · ✨ " + c.buffs.join(", ") : "";
+      toast(String(c.name || "") + hp + conds + buffs, "", 2200);
     }
   });
   window.__board = board;

@@ -145,6 +145,11 @@
       chip.style.borderColor = info.color;
       chip.title = info.description || "";
     });
+    (c.buffs || []).forEach(function (b) {
+      var chip = add(cl, el("span", "cond buff", "✨ " + b.name + (b.left ? " · " + b.left : "")));
+      chip.title = b.text || "";
+      chip.addEventListener("click", function () { A.toast("✨ " + b.name + ": " + (b.text || "") + (b.left ? " (" + b.left + ")" : ""), "", 4000); });
+    });
     if (onMap() && allowed("conditions")) add(cl, button("cond edit", conds.length ? "✎ Conditions" : "＋ Condition", openConditions));
     if (c.hp <= 0 && c.death_saves) {
       var ds = add(hp, el("div", "row"));
@@ -160,7 +165,9 @@
 
   function stats(root, c, sh) {
     var grid = add(card(root), el("div", "stats"));
-    statTile(grid, c.ac, "AC");
+    var buffedAc = typeof c.ac_buffed === "number" && c.ac_buffed !== c.ac;
+    var acTile = statTile(grid, buffedAc ? c.ac_buffed : c.ac, buffedAc ? "AC ✨ (" + c.ac + " + buffs)" : "AC");
+    if (buffedAc) acTile.classList.add("buffed");
     statTile(grid, c.speed + " ft", "Speed");
     var pending = c.initiative && c.initiative.pending;
     var mod = c.initiative ? c.initiative.mod : sh.initiative;

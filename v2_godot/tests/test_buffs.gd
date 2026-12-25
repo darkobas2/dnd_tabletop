@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_dialog()
 	_test_ending()
 	_test_custom()
+	_test_phone()
 	finish()
 
 
@@ -188,3 +189,27 @@ func _test_custom() -> void:
 	check(d.add() and Buffs.names(gob) == "Potion" and Buffs.ac(gob) == 15 and int(Buffs.list(gob)[0]["rounds_left"]) == 3,
 		"added: Potion, +1 AC, for 3 rounds (out of a fight)")
 	d.queue_free()
+
+
+## The phones see them: the own character's buffs with what they do and how long, its AC with them, and buff names on
+## the characters' tokens (never a monster's) in the public snapshot.
+func _test_phone() -> void:
+	section("the phones show buffs")
+	var enc := EncounterState.new()
+	var mira := _c("Mira", Vector2i(1, 1))
+	var gob := _c("Goblin", Vector2i(2, 1), false)
+	enc.add_creature(mira, false)
+	enc.add_creature(gob, false)
+	var me := PlayerProjection.me(enc, mira, {"ruleset": "srd-5.2.1"}, {}, PackedStringArray())
+	check((me["character"]["buffs"] as Array).is_empty() and int(me["character"]["ac_buffed"]) == 14, "no buffs: AC 14")
+	check(not PlayerViewState.creature_entry(mira).has("buffs"), "no buffs: no key on the token")
+	Buffs.add(enc, mira, "shield-of-faith", {"by": mira.id, "concentration": true})
+	Buffs.add(enc, mira, Buffs.CUSTOM, {"name": "Potion", "rule": Buffs.custom_rule(0, "1", "", ""), "rounds_left": 3})
+	me = PlayerProjection.me(enc, mira, {"ruleset": "srd-5.2.1"}, {}, PackedStringArray())
+	var b: Array = me["character"]["buffs"]
+	check(b.size() == 2 and b[0]["name"] == "Shield of Faith" and str(b[0]["text"]).contains("+2 AC") and b[0]["left"] == "while the caster concentrates",
+		"Shield of Faith with its text and duration: %s" % [b])
+	check(b[1]["left"] == "3 rounds" and int(me["character"]["ac_buffed"]) == 16 and int(me["character"]["ac"]) == 14, "Potion 3 rounds; AC 16 with buffs, 14 own")
+	Buffs.add(enc, gob, "bane", {"by": mira.id})
+	check(PlayerViewState.creature_entry(mira)["buffs"] == ["Shield of Faith", "Potion"], "a character's buff names in the snapshot")
+	check(not PlayerViewState.creature_entry(gob).has("buffs"), "a monster's buffs stay with the DM")

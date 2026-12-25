@@ -1518,6 +1518,9 @@ side is the characters and the allies): its save
   on a rest (`pass_time`). Shown: ✨ on the initiative row and "Buffs: …" in its tooltip, the stat block, the attack
   dialog's reasons and the target list's AC, the AI DM's snapshot (`buffs`, the AC with them); the token menu's
   ✨ Buffs (`HudMenus.buff_menu(c, hud)`) takes them off or puts one on by hand.
+  Phones: the own sheet's ✨ chips (`phone_entries(c, enc)` → `[{name, text, left}]`, `me.character.buffs`) and the AC with
+  them (`ac_buffed`); the public snapshot names the buffs of player characters only (`buffs` on the creature entry, left out
+  when empty), never a monster's.
   Temporary bonuses (`Buffs.CUSTOM`): ✨ Buffs → ＋ Temporary bonus… (`CustomBuffDialog`: name, AC +/-, attack rolls and saves
   "+1" / "1d4" / "-2", damage on its own hits with a type, rounds or 0 = until taken off) adds an entry with its own
   `rule` (`custom_rule(ac, attack, save, damage, type)`, `of(b)` reads an entry's rule; `own_damage` is added to the

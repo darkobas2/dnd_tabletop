@@ -261,6 +261,24 @@ static func text(c: CreatureState) -> String:
 	return ", ".join(parts)
 
 
+## What a phone shows of [param c]'s buffs: [{name, text, left}] — left is "2 rounds", "until the end of round 4",
+## "while the caster concentrates" or "" (until taken off).
+static func phone_entries(c: CreatureState, enc: EncounterState = null) -> Array:
+	var out: Array = []
+	for b: Dictionary in list(c):
+		var left := ""
+		if b.has("ends_round"):
+			var n := int(b["ends_round"]) - (enc.initiative.round_number if enc != null and enc.initiative.in_combat else 0)
+			left = ("%d round%s" % [n, "s" if n != 1 else ""]) if enc != null and enc.initiative.in_combat and n > 0 \
+				else "until round %d" % int(b["ends_round"])
+		elif b.has("rounds_left"):
+			left = "%d round%s" % [int(b["rounds_left"]), "s" if int(b["rounds_left"]) != 1 else ""]
+		elif bool(b.get("concentration", false)):
+			left = "while the caster concentrates"
+		out.append({"name": str(b.get("name", "")), "text": str(of(b).get("text", "")), "left": left})
+	return out
+
+
 ## "Bless, Shield of Faith" — "" without buffs.
 static func names(c: CreatureState) -> String:
 	return ", ".join(list(c).map(func(b: Dictionary) -> String: return str(b["name"])))

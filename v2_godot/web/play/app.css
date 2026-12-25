@@ -263,6 +263,8 @@ body.tv #handout .htext { font-size: 28px; max-width: 1100px; }
   background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.4); font-size: 14px; }
 .waitchip .x { min-width: 40px; min-height: 36px; border: 0; background: none; color: var(--dim); font-size: 16px; }
 .conds { margin-top: 8px; }
+.cond.buff { border-color: #fcd34d; color: #fde68a; cursor: pointer; }
+.stat.buffed .v { color: #fcd34d; }
 .cond.edit { background: var(--panel2); min-height: 32px; color: var(--gold); }
 .condgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 55vh; overflow-y: auto; }
 .condbtn { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); text-align: left;

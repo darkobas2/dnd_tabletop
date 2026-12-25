@@ -37,7 +37,8 @@ static func me(enc: EncounterState, c: CreatureState, rec: Dictionary, sheet_dat
 		ch = {"name": c.name, "hp": c.hp, "hp_max": c.hp_max, "hp_temp": c.hp_temp, "ac": c.ac, "speed": c.speed,
 			"conditions": Array(c.conditions.duplicate()),
 			"death_saves": {"successes": Coerce.to_int(c.death_saves.get("successes"), 0), "failures": Coerce.to_int(c.death_saves.get("failures"), 0)},
-			"initiative": {"value": c.get_initiative(), "mod": c.initiative_modifier, "pending": in_order and not c.initiative_rolled}}
+			"initiative": {"value": c.get_initiative(), "mod": c.initiative_modifier, "pending": in_order and not c.initiative_rolled},
+			"buffs": Buffs.phone_entries(c, enc), "ac_buffed": Buffs.ac(c, Coerce.to_str(rec.get("ruleset"), RulesDB.DEFAULT_RULESET))}
 	else:
 		var st := _dict(rec.get("state"))
 		var ds := _dict(st.get("death_saves"))
