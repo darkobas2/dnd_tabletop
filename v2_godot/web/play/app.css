@@ -182,8 +182,11 @@ button.ghost { min-height: 46px; border-radius: 10px; border: 1px solid var(--li
 /* roll sheet */
 #rollsheet { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; }
 #rollsheet .panel { width: 100%; max-width: 560px; margin: 0 auto; background: var(--panel); border-radius: 16px 16px 0 0;
-  border: 1px solid var(--line); padding: 14px 14px calc(16px + var(--safe-bottom)); }
-#rollsheet h2 { margin: 0 0 10px; font-size: 18px; display: flex; justify-content: space-between; gap: 8px; }
+  border: 1px solid var(--line); padding: 14px 14px calc(16px + var(--safe-bottom));
+  max-height: calc(100% - 20px - var(--safe-top)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+/* the title and its ✕ stay while a long sheet scrolls */
+#rollsheet h2 { margin: -14px 0 6px; padding: 14px 0 4px; font-size: 18px; display: flex; justify-content: space-between; gap: 8px;
+  position: sticky; top: -14px; z-index: 1; background: var(--panel); }
 #rollsheet .close { border: 0; background: none; font-size: 22px; color: var(--dim); min-width: 44px; min-height: 36px; }
 
 /* handouts */
@@ -227,9 +230,9 @@ body.photo-on #toasts { top: auto; bottom: calc(16px + var(--safe-bottom)); }
 .toast.bad { border-color: rgba(248,113,113,0.6); }
 .toast.good { border-color: rgba(74,222,128,0.6); }
 .toast.warn { border-color: rgba(251,191,36,0.7); }
-#overlay { position: fixed; inset: 0; z-index: 60; background: rgba(10,10,18,0.86); display: flex; align-items: center;
-  justify-content: center; padding: 24px; }
-#overlay .box { max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px;
+#overlay { position: fixed; inset: 0; z-index: 60; background: rgba(10,10,18,0.86); display: flex; padding: 24px;
+  overflow-y: auto; }
+#overlay .box { margin: auto; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px;
   text-align: center; }
 #overlay h2 { margin: 0 0 8px; font-size: 20px; }
 #overlay p { margin: 0 0 16px; color: var(--dim); }
@@ -266,7 +269,7 @@ body.tv #handout .htext { font-size: 28px; max-width: 1100px; }
 .cond.buff { border-color: #fcd34d; color: #fde68a; cursor: pointer; }
 .stat.buffed .v { color: #fcd34d; }
 .cond.edit { background: var(--panel2); min-height: 32px; color: var(--gold); }
-.condgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 55vh; overflow-y: auto; }
+.condgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .condbtn { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); text-align: left;
   padding: 6px 10px; }
 .condbtn.on { background: rgba(251,191,36,0.16); font-weight: 700; }
@@ -294,9 +297,9 @@ p.big { font-size: 17px; }
 .msg .from { font-size: 11px; color: var(--dim); }
 
 /* the lobby: a phone without a link */
-#lobby { position: fixed; inset: 0; z-index: 55; background: var(--bg); display: flex; align-items: center; justify-content: center;
-  padding: 24px; }
-#lobby .box { width: 100%; max-width: 420px; }
+#lobby { position: fixed; inset: 0; z-index: 55; background: var(--bg); display: flex; padding: 24px; overflow-y: auto;
+  -webkit-overflow-scrolling: touch; }
+#lobby .box { width: 100%; max-width: 420px; margin: auto; }
 #lobby h2 { margin: 0 0 8px; }
 #lobby button.pick { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 60px; margin-top: 8px; width: 100%; }
 #lobby button.pick img { width: 44px; height: 44px; object-fit: contain; flex: none; }

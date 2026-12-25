@@ -212,8 +212,8 @@ func roll(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	return {"ok": true}
 
 
-## An attack from the phone: rolled and logged at once (everyone sees hit or miss), its damage applied or waiting for the
-## DM by the seat's "attacks" policy. The ack carries {hit, text}.
+## An attack from the phone, rolled at once. By the seat's "attacks" policy it waits for the DM, hit or miss, and nobody
+## hears the result before the DM confirms it; or it counts at once and the ack carries {hit, text}.
 func attack(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	if bool(seat.get("locked", false)):
 		return PlayerActions.refuse("locked")
@@ -227,26 +227,27 @@ func attack(seat: Dictionary, msg: Dictionary) -> Dictionary:
 	var a := PlayerAttacks.check(ctx, msg)
 	if not a["ok"]:
 		return a
+	if mode == PlayerPolicy.APPROVE:
+		var p := _propose(seat, ctx, a, msg)
+		return p if not p["ok"] else {"ok": true, "pid": p["pid"], "waiting": true, "text": a["ask"]}
+	_announce_attack(seat, ctx, a)
+	var out := {"ok": true, "hit": a["hit"], "crit": a["crit"], "text": a["public"]}
+	if not a["hit"] or int(a["damage"]) <= 0:
+		return out
+	var r := _apply(seat, ctx, a, false)
+	return out if r["ok"] else r
+
+
+## The attack counts now: the log with the AC, everyone's phone without it, the weapon in hand.
+func _announce_attack(seat: Dictionary, ctx: Dictionary, a: Dictionary) -> void:
 	var c: CreatureState = ctx["creature"]
 	var src := "player:%s" % seat["id"]
 	enc.log_event("attack", "%s: %s%s" % [ctx["name"], a["text"], " (%s)" % ", ".join(a["warnings"]) if not (a["warnings"] as PackedStringArray).is_empty() else ""],
-		{"id": c.id, "target": a["target"], "attack": a["name"], "damage": a["damage"], "source": src, "manual": a["manual"],
+		{"id": c.id if c != null else "", "target": a["target"], "attack": a["name"], "damage": a["damage"], "source": src, "manual": a["manual"],
 			"missile": a["missile"], "bonus_action": a["bonus_action"]})
 	event_out.emit("attack", {"by": {"seat": seat["id"], "name": ctx["name"]}, "text": "%s — %s" % [ctx["name"], a["public"]],
 		"hit": a["hit"], "crit": a["crit"], "target": a["target"], "damage": a["damage"]}, "", true)
 	PlayerAttacks.draw(ctx, str(a["key"]))
-	var out := {"ok": true, "hit": a["hit"], "crit": a["crit"], "text": a["public"]}
-	if not a["hit"] or int(a["damage"]) <= 0:
-		return out
-	if mode == PlayerPolicy.APPROVE:
-		var p := _propose(seat, ctx, a, msg)
-		if not p["ok"]:
-			return p
-		out["pid"] = p["pid"]
-		out["waiting"] = true
-		return out
-	var r := _apply(seat, ctx, a, false)
-	return out if r["ok"] else r
 
 
 ## A cell on the map for everyone to see.
@@ -303,11 +304,15 @@ func waiting() -> Array[Dictionary]:
 		var w := {"id": e["pid"], "kind": "proposal", "action": str(e["msg"].get("t", "")), "seat": e["seat"], "name": e["name"],
 			"text": "%s: %s" % [e["name"], e["what"]], "what": e["what"], "at": e["at"]}
 		w.merge(spells.waiting_extra(e))
+		if w["action"] == "attack":
+			w["text"] = "%s: %s" % [e["name"], e["a"]["text"]]
+			w["warnings"] = Array(e["a"]["warnings"])
 		out.append(w)
 	return out
 
 
-func approve(pid: String) -> Dictionary:
+## [param changed_to]: an attack as the DM changed it (AttackDialog.outcome()).
+func approve(pid: String, changed_to: Dictionary = {}) -> Dictionary:
 	var e := _take(pid)
 	if e.is_empty():
 		return {"ok": false, "msg": "That request is no longer waiting."}
@@ -315,6 +320,7 @@ func approve(pid: String) -> Dictionary:
 	if seat.is_empty():
 		_decided(e, "failed", "")
 		return {"ok": false, "msg": "%s has no seat any more." % e["name"]}
+	(e["a"] as Dictionary).merge(changed_to, true)
 	var ctx := _ctx(seat)
 	ctx["dm"] = true
 	ctx["rolled"] = e["a"]
@@ -323,13 +329,18 @@ func approve(pid: String) -> Dictionary:
 	var a := PlayerAttacks.recheck(ctx, e["a"]) if str((e["a"] as Dictionary).get("t", "")) == "attack" \
 		else PlayerEdits.check(ctx, e["msg"])
 	var fresh := fresh_warnings(e, a)
-	if a["ok"] and not bool(a.get("noop", false)):
+	if a["ok"] and a.get("t") == "attack":
+		_announce_attack(seat, ctx, a)
+		if int(a["damage"]) > 0:
+			var r := _apply(seat, ctx, a, true)
+			a = a if r["ok"] else r
+	elif a["ok"] and not bool(a.get("noop", false)):
 		a = _apply(seat, ctx, a, true)
 	if not a["ok"]:
 		_decided(e, "failed", str(a.get("msg", "")))
 		return {"ok": false, "msg": "%s: %s" % [e["name"], a.get("msg", "")]}
 	_decided(e, "approved", "")
-	var text := "%s: %s" % [e["name"], e["what"]]
+	var text := "%s: %s" % [e["name"], a["text"] if a.get("t") == "attack" else e["what"]]
 	if not fresh.is_empty():
 		text += " — ⚠ %s" % "; ".join(fresh)
 	return {"ok": true, "msg": text, "warnings": Array(fresh)}
@@ -547,7 +558,7 @@ func _propose(seat: Dictionary, ctx: Dictionary, a: Dictionary, msg: Dictionary)
 	for k in KEPT_KEYS:
 		if msg.has(k):
 			keep[k] = msg[k]
-	var what := PlayerEdits.describe(a)
+	var what := str(a.get("ask", PlayerEdits.describe(a))) # an attack's result is not told before the DM confirms it
 	# A level-up is the character's, not the map's: it outlives a map change.
 	var on_map: bool = ctx["creature"] != null and a.get("t") != "levelup"
 	_waiting.append({"pid": pid, "seat": seat["id"], "name": ctx["who"], "creature": (ctx["creature"] as CreatureState).id
@@ -601,8 +612,8 @@ func _apply(seat: Dictionary, ctx: Dictionary, a: Dictionary, approved: bool, pl
 	if _history != null:
 		if placed != null:
 			_history.join_last()
-		else:
-			_history.settle()
+		elif _history.settle() > 0 and a.get("t") == "attack":
+			_history.join_last() # its roll and its damage are one step
 	if enc != null:
 		enc.log_source = "player:%s" % seat["id"]
 	var r := PlayerEdits.apply(ctx, a) if placed == null else PlayerSpells.apply_cast(ctx, a, placed)
@@ -728,6 +739,8 @@ func _on_creature_changed(c: CreatureState, what: StringName) -> void:
 func _decided(e: Dictionary, status: String, why: String) -> void:
 	var text: String = {"approved": "The DM approved: %s.", "denied": "The DM declined: %s.", "cancelled": "Cancelled: %s.",
 		"expired": "Not applied: %s.", "failed": "Not applied: %s."}[status] % e["what"]
+	if status == "approved" and e["a"].get("t") == "attack":
+		text = "⚔ " + str(e["a"]["public"])
 	if why != "":
 		text += " " + why
 	event_out.emit("proposal", {"pid": e["pid"], "status": status, "what": e["what"], "text": text}, str(e["seat"]), true)

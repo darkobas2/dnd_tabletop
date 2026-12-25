@@ -26,6 +26,8 @@ func run(p_t) -> void:
 	await _test_attack()
 	await _test_breath()
 	await _test_real_dice()
+	await _test_steps()
+	await _test_review()
 	_test_ring_colors()
 	hud.queue_free()
 	S.end_encounter()
@@ -164,14 +166,15 @@ func _test_real_dice() -> void:
 	d.roll()
 	t.check(d.results.size() == 1 and int(d.results[0]["roll"]["d20"]) == 9 and int(d.results[0]["roll"]["total"]) == 14
 		and bool(d.results[0]["roll"]["hit"]), "their d20 9 + 5 = 14 hits AC 14")
-	d.raw_spin.value = 7
-	t.check(int(d.total_spin.value) == 14 and d.defense_label.text.contains("their 7 → 14") and d.defense_label.text.contains("vulnerable"),
-		"their 7 bludgeoning doubled on a Skeleton: %s" % d.defense_label.text)
+	d.raw_edit.text = "4"
+	d.raw_edit.text_changed.emit("4")
+	t.check(int(d.total_spin.value) == 14 and d.defense_label.text.contains("[4+3]") and d.defense_label.text.contains("vulnerable"),
+		"the die shows 4, + 3, doubled on a Skeleton: %s" % d.defense_label.text)
 	var hp := skel.hp
 	d.apply()
 	t.check(skel.hp == maxi(0, hp - 14), "applied 14")
 	d.d20_edit.text = "20"
-	d.raw_spin.set_value_no_signal(0)
+	d.raw_edit.text = ""
 	d.roll()
 	t.check(bool(d.results[0]["roll"]["crit"]), "a 20 on their die is a critical hit")
 	d.d20_edit.text = "1"
@@ -194,6 +197,94 @@ func _test_real_dice() -> void:
 	d.roll()
 	t.check(bool(d.save_results[hero.id]["save"]["saved"]) and int(d.save_results[hero.id]["save"]["total"]) == 18, "their 18 saves")
 	d.hide()
+	await t.process_frame
+
+
+## To hit first; the damage step and its numbers come with a hit, and the button says what it does.
+func _test_steps() -> void:
+	t.section("two steps")
+	var enc: EncounterState = S.encounter
+	for c in enc.creatures.duplicate():
+		enc.remove_creature(c.id)
+	var db := RulesDB.load_ruleset("srd-5.2.1", "-")
+	var ogre := _add(db, "ogre", Vector2i(5, 5))
+	var hero := CreatureState.create("Hero", 60)
+	hero.is_player = true
+	hero.ac = 14
+	hero.position = Vector2i(7, 5)
+	enc.add_creature(hero)
+	var d := hud.open_attack(ogre.id, hero.id)
+	await t.process_frame
+	var ok := d.get_ok_button()
+	t.check(not d.damage_step.visible and ok.disabled and ok.text == "Roll first", "at first only the to-hit step: %s" % ok.text)
+	t.check(d.hit_rule.text.begins_with("d20 +") and d.hit_rule.text.contains("against AC 14"), "it says what is rolled: %s" % d.hit_rule.text)
+	var hp := hero.hp
+	d.confirmed.emit()
+	t.check_eq(hero.hp, hp, "nothing is applied before the rolls")
+	d.d20_edit.text = "2"
+	d.d20_edit.text_changed.emit("2")
+	t.check(not d.damage_step.visible and not ok.disabled and ok.text == "Missed: done", "a miss: no damage step, %s" % ok.text)
+	d.d20_edit.text = "15"
+	d.d20_edit.text_changed.emit("15")
+	t.check(d.damage_step.visible and not d.deal_box.visible and ok.disabled and ok.text == "Roll the damage",
+		"a hit: the damage step, still without a number")
+	t.check(d.damage_rule.text.contains("2d8+4 bludgeoning"), "it says which dice: %s" % d.damage_rule.text)
+	d.damage_button.pressed.emit()
+	var total := int(d.total_spin.value)
+	t.check(total >= 6 and d.deal_box.visible and ok.text == "Deal %d to Hero" % total and not ok.disabled, "rolled: %s" % ok.text)
+	d.total_spin.value = 5
+	t.check_eq(ok.text, "Deal 5 to Hero", "the DM changes it")
+	d.confirmed.emit()
+	t.check_eq(hero.hp, hp - 5, "and that is dealt")
+	d.hide()
+	await t.process_frame
+	t.check_eq(AttackMath.typed_damage({"damage": [{"dice": "1d8+3", "type": "fire"}, {"dice": "2d6", "type": "cold"}]}, false, 10)["total"], 13,
+		"two damage types: all dice and the bonus once")
+
+
+## A phone's attack: everything filled in; the target or the numbers may change, then it is confirmed or declined.
+func _test_review() -> void:
+	t.section("a phone's attack to confirm")
+	var enc: EncounterState = S.encounter
+	for c in enc.creatures.duplicate():
+		enc.remove_creature(c.id)
+	var db := RulesDB.load_ruleset("srd-5.2.1", "-")
+	var ogre := _add(db, "ogre", Vector2i(5, 5))
+	var near := CreatureState.create("Near", 30)
+	near.ac = 12
+	near.position = Vector2i(7, 5)
+	enc.add_creature(near)
+	var steel := CreatureState.create("Steel", 30)
+	steel.ac = 21
+	steel.position = Vector2i(7, 6)
+	enc.add_creature(steel)
+	var o := AttackMath.monster_attacks(db.monster("ogre"))[0]
+	var x := AttackMath.roll_attack(o, 12, "", null, 0, 0, 12)
+	var dmg := AttackMath.roll_damage(o, false)
+	var a := {"t": "attack", "target": near.id, "key": o["key"], "name": o["name"], "kind": o["kind"], "ruleset": db.id, "mode": "",
+		"d20": 12, "total": x["total"], "hit": true, "crit": false, "dmg": dmg, "shown": 0, "extra": 0, "manual": false}
+	var d := hud.open_attack_review({"creature": ogre.id, "attack": a})
+	await t.process_frame
+	var got := []
+	d.reviewed.connect(func(outcome: Dictionary) -> void: got.append(outcome))
+	var hp := near.hp
+	t.check(d.target() == near and d.d20_edit.text == "12" and int(d.total_spin.value) == int(dmg["total"])
+		and d.get_ok_button().text == "Deal %d to Near" % int(dmg["total"]), "target, roll and damage are there: %s" % d.get_ok_button().text)
+	d.select_target(steel.id)
+	t.check(d.get_ok_button().text == "Missed: done", "another target: the same d20 misses AC 21")
+	d.select_target(near.id)
+	t.check(int(d.total_spin.value) == int(dmg["total"]), "back: the same damage")
+	d.total_spin.value = 3
+	d.confirmed.emit()
+	t.check(got.size() == 1 and got[0]["target"] == near.id and got[0]["damage"] == 3 and got[0]["hit"] and near.hp == hp,
+		"confirmed: the outcome goes back, the window itself applies nothing")
+	t.check(str(got[0]["text"]).contains("vs AC 12") and not str(got[0]["public"]).contains("AC"), "the players' line has no AC: %s" % got[0]["public"])
+	d.hide()
+	await t.process_frame
+	d = hud.open_attack_review({"creature": ogre.id, "attack": a})
+	d.reviewed.connect(func(outcome: Dictionary) -> void: got.append(outcome))
+	d.custom_action.emit(&"decline")
+	t.check(got.size() == 2 and got[1].is_empty(), "declined")
 	await t.process_frame
 
 

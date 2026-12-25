@@ -32,6 +32,10 @@ var _seen_until := 0.0
 ## The requests that waited when it was folded.
 var _seen_waiting := {}
 var _timer: Timer
+## Attacks whose review opened by itself once (request id -> true).
+var _shown := {}
+var _review_id := ""
+var _review: AttackDialog = null
 
 
 func _init() -> void:
@@ -117,7 +121,7 @@ func refresh() -> void:
 			message.emit(text, &"success" if ok else &"warning")
 		queue_refresh()
 	var rows := 0
-	var actions := {"adjust": adjust, "review": review} if hud != null else {}
+	var actions := {"adjust": adjust, "review": review, "attack": review_attack} if hud != null else {}
 	for w: Dictionary in waiting:
 		if rows < MAX_ROWS:
 			list.add_child(RequestRows.waiting_row(w, done, true, Callable(), actions))
@@ -134,7 +138,8 @@ func refresh() -> void:
 	fold_button.text = "▴" if folded else "✕"
 	fold_button.tooltip_text = "Show what waits" if folded else "Fold to this line until something new comes"
 	visible = rows > 0 and (not folded or not waiting.is_empty())
-	if recent.is_empty():
+	var later := _auto_review(waiting)
+	if recent.is_empty() and not later:
 		_timer.stop()
 	elif _timer.is_stopped():
 		_timer.start()
@@ -178,6 +183,46 @@ func review(id: String) -> void:
 		return
 	d.connect("leveled", func(text: String) -> void: message.emit(text, &"success"))
 	hud.call("show_dialog", d)
+
+
+## The next attack that waits opens by itself, once, when the DM is not in the middle of something; a review whose
+## request is gone closes. True while one still has to open.
+func _auto_review(waiting: Array) -> bool:
+	if hud == null:
+		return false
+	var attacks: Array = waiting.filter(func(w: Dictionary) -> bool: return w.get("action") == "attack").map(
+		func(w: Dictionary) -> String: return str(w["id"]))
+	if is_instance_valid(_review) and _review.visible and not _review_id in attacks:
+		_review.hide()
+	for id: String in _shown.keys():
+		if not id in attacks:
+			_shown.erase(id)
+	if not bool(Session.get_setting(TabletopHUD.SETTING_REVIEW, true)):
+		return false
+	var fresh := attacks.filter(func(id: String) -> bool: return not _shown.has(id))
+	if fresh.is_empty():
+		return false
+	if hud.call("is_text_input_focused") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or hud.get("active_tool") != &"select":
+		return true
+	review_attack(fresh[0])
+	return fresh.size() > 1
+
+
+## A phone's attack in the attack window: the DM changes or confirms its target, roll and damage.
+func review_attack(id: String) -> void:
+	_shown[id] = true
+	var reqs: Object = _pv.get("requests")
+	var w: Dictionary = reqs.call("attack_of", id)
+	var d: AttackDialog = hud.call("open_attack_review", w) if not w.is_empty() else null
+	if d == null:
+		message.emit("That attack cannot be opened now.", &"warning")
+		return
+	_review = d
+	_review_id = id
+	d.reviewed.connect(func(outcome: Dictionary) -> void:
+		var r: Dictionary = reqs.call("approve", id, outcome) if not outcome.is_empty() else reqs.call("deny", id)
+		message.emit(str(r.get("msg", "")), &"success" if r["ok"] else &"warning"))
+	d.visibility_changed.connect(queue_refresh) # the next one
 
 
 func resolve(effect_id: String) -> void:

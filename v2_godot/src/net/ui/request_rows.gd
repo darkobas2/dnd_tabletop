@@ -30,6 +30,17 @@ static func waiting_row(item: Dictionary, done: Callable, compact: bool = false,
 		row.add_child(_button("✗ Reject", "Decline: the phone is told, nothing is spent", func() -> void:
 			_answer(PlayerView.requests.deny(id), done)))
 		return row
+	if str(item.get("kind", "")) == "proposal" and str(item.get("action", "")) == "attack":
+		var check: Callable = actions.get("attack", Callable())
+		if check.is_valid():
+			row.add_child(_button("Review…", "Target, roll and damage: change anything, then confirm", func() -> void: check.call(id)))
+		var ok := _button("✓", "Confirm it as rolled: the result is told and the damage dealt", func() -> void:
+			_answer(PlayerView.requests.approve(id), done))
+		ok.theme_type_variation = &"LiveButton"
+		row.add_child(ok)
+		row.add_child(_button("✗", "Decline: the attack did not happen; the phone is told", func() -> void:
+			_answer(PlayerView.requests.deny(id), done)))
+		return row
 	if str(item.get("kind", "")) == "proposal" and str(item.get("action", "")) == "levelup":
 		var review: Callable = actions.get("review", Callable())
 		if review.is_valid():

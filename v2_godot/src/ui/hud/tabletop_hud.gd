@@ -44,6 +44,8 @@ const TOAST_COLORS := {
 	&"warning": Color("#713f12"), &"error": Color("#7f1d1d"),
 }
 const ZOOM_STEP := 1.25
+## Attacks from the phones open their review by themselves.
+const SETTING_REVIEW := "review_phone_attacks"
 
 # token menu ids
 enum {
@@ -393,6 +395,20 @@ func open_attack(attacker_id: String, target_id: String = "") -> AttackDialog:
 	d.resolved.connect(func(summary: String) -> void: show_toast(summary, &"success"))
 	d.attacked.connect(func(c: CreatureState, o: Dictionary) -> void:
 		AttackMath.draw_weapon(Session.characters, Session.characters.character_of(c.id), o))
+	_show_dialog(d)
+	return d
+
+
+## The attack window with a phone's attack ({creature, attack}, PlayerRequests.attack_of) to check and confirm.
+func open_attack_review(request: Dictionary) -> AttackDialog:
+	var enc := Session.encounter
+	var who := enc.get_creature(str(request["creature"])) if enc != null else null
+	var d := AttackDialog.new()
+	if who == null or enc.get_creature(str(request["attack"]["target"])) == null \
+			or not d.open_review(enc, who, request["attack"], creature_record):
+		d.queue_free()
+		return null
+	d.message.connect(show_toast)
 	_show_dialog(d)
 	return d
 
@@ -906,6 +922,9 @@ func _build_top_bar() -> void:
 	top_bar.add_more_item("🛏 Long rest…", open_rest_dialog.bind(RestDialog.LONG))
 	top_bar.add_more_item("🏆 Award XP / milestone…", func() -> void: open_xp_award())
 	top_bar.add_more_item("🎲 Ask players to roll…", func() -> void: open_roll_request())
+	top_bar.add_more_item("📱 Open the players' attacks to confirm them", func() -> void:
+		Session.set_setting(SETTING_REVIEW, not bool(Session.get_setting(SETTING_REVIEW, true))), true,
+		func() -> bool: return bool(Session.get_setting(SETTING_REVIEW, true)))
 	top_bar.add_more_item("Clear all effects…", confirm_clear_effects)
 	top_bar.add_more_item("Clear walls…", confirm_clear_walls)
 	top_bar.add_more_submenu("🖼 Token outline", TokenDisplay.outline_menu)

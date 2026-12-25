@@ -872,20 +872,71 @@ static func roll_attack(o: Dictionary, ac: int, mode: String, rng: RandomNumberG
 static func roll_damage(o: Dictionary, crit: bool, rng: RandomNumberGenerator = null, with_cond: Variant = "") -> Dictionary:
 	var parts: Array = []
 	var total := 0
+	for p in damage_dice(o, crit, with_cond):
+		var r := DiceRoller.roll(str(p["dice"]), rng)
+		if not r.ok():
+			continue
+		var v := maxi(0, r.total)
+		parts.append({"dice": p["dice"], "type": p["type"], "total": v, "breakdown": r.breakdown})
+		total += v
+	return {"parts": parts, "total": total}
+
+
+## What roll_damage() rolls: [{dice, type}].
+static func damage_dice(o: Dictionary, crit: bool, with_cond: Variant = "") -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for p: Dictionary in o.get("damage", []):
 		var cond := str(p.get("cond", ""))
 		var wanted: bool = (typeof(with_cond) == TYPE_BOOL and with_cond) or (typeof(with_cond) == TYPE_STRING \
 			and str(with_cond) != "" and cond.to_lower().contains(str(with_cond)))
-		if cond != "" and not wanted:
-			continue
-		var dice := crit_dice(str(p["dice"])) if crit else str(p["dice"])
-		var r := DiceRoller.roll(dice, rng)
-		if not r.ok():
-			continue
-		var v := maxi(0, r.total)
-		parts.append({"dice": dice, "type": str(p.get("type", "")), "total": v, "breakdown": r.breakdown})
+		if cond == "" or wanted:
+			out.append({"dice": crit_dice(str(p["dice"])) if crit else str(p["dice"]), "type": str(p.get("type", ""))})
+	return out
+
+
+## Like roll_damage() with real dice: [param shown] is the sum of what the dice show, the bonuses are added here. With
+## several damage types the sum is shared out by their dice.
+static func typed_damage(o: Dictionary, crit: bool, shown: int, with_cond: Variant = "") -> Dictionary:
+	var dice := damage_dice(o, crit, with_cond)
+	var shares := share(shown, dice.map(func(p: Dictionary) -> float: return float(split_dice(str(p["dice"]))["average"])))
+	var parts: Array = []
+	var total := 0
+	for i in dice.size():
+		var bonus := int(split_dice(str(dice[i]["dice"]))["bonus"])
+		var v := maxi(0, shares[i] + bonus)
+		parts.append({"dice": dice[i]["dice"], "type": dice[i]["type"], "total": v,
+			"breakdown": "%d%s" % [shares[i], "%+d" % bonus if bonus != 0 else ""]})
 		total += v
 	return {"parts": parts, "total": total}
+
+
+## "2d6+3" -> {average: 7.0 (of its dice), bonus: 3}.
+static func split_dice(expr: String) -> Dictionary:
+	var out := {"average": 0.0, "bonus": 0}
+	var p := DiceRoller.parse(expr)
+	if p["ok"]:
+		for t: Dictionary in p["terms"]:
+			if t["kind"] == "dice":
+				out["average"] += int(t["sign"]) * int(t["count"]) * (int(t["sides"]) + 1) / 2.0
+			else:
+				out["bonus"] += int(t["sign"]) * int(t["value"])
+	return out
+
+
+## [param total] split into whole numbers in proportion to [param weights]; the parts add up to it.
+static func share(total: int, weights: Array) -> Array[int]:
+	var out: Array[int] = []
+	var left := total
+	var rest := 0.0
+	for w: Variant in weights:
+		rest += maxf(0.0, float(w))
+	for w: Variant in weights:
+		var x := maxf(0.0, float(w))
+		var v := roundi(left * x / rest) if rest > 0.0 else 0
+		out.append(v)
+		left -= v
+		rest -= x
+	return out
 
 
 ## "2d6+3" -> "4d6+3" (a critical hit doubles the dice, not the modifier).

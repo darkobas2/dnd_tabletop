@@ -1993,21 +1993,26 @@ side.
 - **`AttackDialog`** (`src/ui/dialogs/attack_dialog.gd`): `TabletopHUD.open_attack(attacker_id, target_id := "")` from
   the token menu (⚔ Attack… on any creature; ⚔ <acting> attacks <this>… with `acting_creature()` = the active creature
   in a fight, else the selected one). Attack, target (nearest first, out of reach marked), mode preset from
-  `situation` with the reasons, cover, the Multiattack count, 🎲 Roll, the damage (editable), Apply = one `attack` log
-  line + `EncounterState.damage` (rolls first when nothing was rolled). A save action ticks the foes within its area
-  size and rolls each one's save. The sheet's Combat tab lists the attacks and edits the weapons (magic bonus).
-  Real dice: `ask_label` / `ask_text()` tells the DM what the table rolls — a player character's attack ("🎲 Ask Ana
-  (Mira) to roll d20+5 to hit with Advantage …; on a hit 1d8+3 slashing …", `who_rolls(c)` = "player (character)"), or
-  the ticked players' save against a save action; `d20_edit` takes the natural d20s rolled at the table, one per attack
-  (`parse_d20s`, 1..20; the bonus is added, 20 crits, 1 misses), `raw_spin` their damage dice total before defenses
-  (`_apply_raw`: shared over the hits' damage types, then `after_defenses`: "their 7 → 14 (vulnerable to
-  bludgeoning)"), and each save row a typed total (0 = rolled here).
+  `situation` with the reasons, cover, the Multiattack count, then two steps, each with its Roll button and a field for real
+  dice: **1 To hit** (`roll_hit(fresh)`, `d20_edit`: the natural d20s, one per attack, judged as they are typed) and, once
+  something was hit, **2 Damage** (`roll_damage(fresh)`, `raw_edit`: what the dice show; `AttackMath.typed_damage` adds the
+  bonuses), `total_spin` = the damage to deal. The OK button names what it does (`is_ready_to_apply()`: "Roll first", "Roll the
+  damage", "Missed: done", "Deal 14 to Odile") and nothing is applied before its number is on the screen: one `attack` log line +
+  `EncounterState.damage`. A save action ticks the foes within its area size; step 1 rolls each one's save (or takes a typed
+  total). `ask_label` tells the DM what the table rolls ("🎲 Ask Ana (Mira) to roll d20+5 …"). The sheet's Combat tab lists the
+  attacks and edits the weapons (magic bonus).
+  **A phone's attack** opens in the same window (`TabletopHUD.open_attack_review`, `open_review(enc, who, a, record_of)`) with its
+  target, d20 and damage filled in; the DM changes anything and confirms, declines or leaves it for later. `reviewed(outcome)` →
+  `PlayerDesk.approve(pid, outcome)`; the window itself applies nothing. PlayerRequestsPanel opens it by itself, one after the
+  other, once each, when no window, text field or tool is in use (setting `review_phone_attacks`, ⋯ menu).
 - **Advantage preselected on the phone** (`App.advHint(kind, key, {target, dist, long})`, `advNote`): the roll sheet and the attack sheet preselect ▲ / ▼ from the character's conditions (checks and initiative: Poisoned, Frightened; DEX saves: Restrained; attacks: Blinded, Frightened, Poisoned, Prone, Restrained, Invisible) and, for an attack, the target's (Blinded, Paralyzed, Petrified, Restrained, Stunned, Unconscious; Prone near or far; Invisible) and long range, with the reasons under it; the player may change it (an attack's choice is kept until another target or attack). The table still applies `situation` to attacks; checks and saves roll as picked.
 - **Phone** (`PlayerAttacks`, `web/play/attack.js`): `{t: "attack", key, target, adv?, d20?, damage?}` →
-  `PlayerDesk.attack`: checked (on the map, the target visible, the attack on the sheet, in reach), rolled at once and
-  logged (`attack`, vs AC) and told to everyone as an `attack` event without the AC; the ack carries `{hit, crit, text,
-  waiting, pid}`. Damage on a hit follows the seat's `attacks` policy (default approve: a proposal the DM approves —
-  `PlayerAttacks.recheck`, not a re-roll —, apply with Undo, or off). The sheet's `attacks` list feeds ⚔ Attack in the
+  `PlayerDesk.attack`: checked (on the map, the target visible, the attack on the sheet, in reach) and rolled at once
+  (`damage` = what the dice show). By the seat's `attacks` policy it waits for the DM (default; hit or miss: the ack carries
+  `{waiting, pid, text}` with the roll but no result, nothing is logged or told before the DM confirms), or counts at once
+  (`apply`: ack `{hit, crit, text}`), or is off. When it counts: the `attack` log line vs AC, an `attack` event to everyone
+  without the AC, the damage (one undo step with the roll). Approval uses
+  `PlayerAttacks.recheck`, not a re-roll. The sheet's `attacks` list feeds ⚔ Attack in the
   turn bar on the player's turn and the sheet's Attacks card (any time: opportunity attacks). Tests: `tests/test_attacks.gd`, `tests/ui/test_attack_dialog.gd`,
   `tests/net/test_phone_attacks.gd`.
 

@@ -20,6 +20,11 @@ Today only some things can be undone, each in its own place: phone changes, the 
 
 ## Phase 2: one roll window
 
+Built: the attack window in two steps, and a phone's attack opening in it for the DM to confirm (ARCHITECTURE §18.3). Still to do:
+several attacks with their own targets, spells and areas in the same window (also those from phones), badges, only what a creature has.
+Also asked: weapon swaps are free now; warn when the rules give no more (2024: one draw or stow per attack, plus one free object
+interaction; 2014: one interaction a turn; a shield takes an action).
+
 What is wrong now (`attack_dialog.gd`, `cast_spell_dialog.gd`, `resolve_spell_dialog.gd`):
 
 - Three windows with three different ways to do the same thing.

@@ -414,7 +414,7 @@
 
   // The open list follows the table, and a refused tap is undone.
   A.on("me", function () {
-    if (A.sheetKind() === "conds") openConditions();
+    if (A.sheetKind() === "conds") A.whenStill("conds", function () { if (A.sheetKind() === "conds") openConditions(); });
   });
   A.on("ack", function (a, m) {
     if (m.t === "condition" && !a.ok && A.sheetKind() === "conds") openConditions();

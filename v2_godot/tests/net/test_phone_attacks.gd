@@ -1,7 +1,7 @@
 extends "res://tests/lib/assertions.gd"
 
 ## Attacks from the phone over raw sockets: the sheet's attacks, /app/attack.js, an attack rolled at once (everyone hears
-## hit or miss, never the AC) whose damage waits for the DM, approve and undo, a miss, the "apply" policy, refusals
+## hit or miss, never the AC) once the DM confirms it, as rolled or changed, undo, a miss, the "apply" policy, refusals
 ## (out of reach, a hidden target, an unknown attack, the policy off) and a save cantrip (Sacred Flame). What is in
 ## hand: an attack with a weapon not in hand draws it, the phone swaps weapons and the shield (the AC follows).
 ## Run: godot --headless --path . -s res://tests/net/test_phone_attacks.gd
@@ -153,24 +153,45 @@ func _test_attack_waits() -> void:
 	var c: RefCounted = await _phone("brak")
 	var other: RefCounted = await _phone("tova")
 	var mark: int = other.got.size()
+	var mine: int = c.got.size()
 	var logs := _attack_logs().size()
 	var hp := goblin.hp
 	var ack := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id, "d20": 20})
-	check(ack.get("ok") == true and ack.get("hit") == true and ack.get("crit") == true and ack.get("waiting") == true,
-		"a natural 20: a critical hit, the damage waits (%s)" % str(ack))
-	check(not str(ack.get("text", "")).contains("AC"), "the phone hears no AC: %s" % ack.get("text", ""))
-	var ev: Dictionary = await other.wait_for(func(m: Dictionary) -> bool: return m.get("t") == "event" and m.get("kind") == "attack", mark, 3000)
-	check(str(ev.get("text", "")).begins_with("Brak — Longsword at %s" % goblin.name), "the others hear it: %s" % ev.get("text", ""))
-	check(_attack_logs().size() == logs + 1 and str(_attack_logs()[-1]["text"]).contains("vs AC"), "the DM's log has the roll vs AC")
-	check(goblin.hp == hp, "no damage yet")
+	check(ack.get("ok") == true and ack.get("waiting") == true and not ack.has("hit") and str(ack.get("text", "")).contains("rolled 25"),
+		"the phone hears its roll, not the result (%s)" % str(ack))
+	check(goblin.hp == hp and _attack_logs().size() == logs, "nothing happened yet, nothing is logged")
 	var waiting: Array = PV.requests.waiting()
-	check(waiting.size() == 1 and str(waiting[0]["text"]).contains("damage to %s" % goblin.name), "the DM's list: %s" % (waiting[0]["text"] if waiting.size() else ""))
+	check(waiting.size() == 1 and str(waiting[0]["text"]).contains("crits %s" % goblin.name) and str(waiting[0]["text"]).contains("vs AC"),
+		"the DM's list has the result: %s" % (waiting[0]["text"] if waiting.size() else ""))
+	var told: Array = (_me(c).get("pending", []) as Array).map(func(p: Dictionary) -> String: return str(p.get("what", "")))
+	check(not ", ".join(told).contains("damage"), "what waits on the phone says no result: %s" % ", ".join(told))
+	S.history.settle()
+	var steps: int = S.history.steps(100).size()
 	var r: Dictionary = PV.requests.approve(str(ack["pid"]))
 	var dmg := hp - goblin.hp
-	check(r.get("ok") == true and dmg >= 5, "approved: %d damage (1d8 twice + 3)" % dmg)
+	check(r.get("ok") == true and dmg >= 5, "confirmed: %d damage (1d8 twice + 3)" % dmg)
+	S.history.settle()
+	check(S.history.steps(100).size() == steps + 1, "one step for undo")
+	var ev: Dictionary = await other.wait_for(func(m: Dictionary) -> bool: return m.get("t") == "event" and m.get("kind") == "attack", mark, 3000)
+	check(str(ev.get("text", "")).begins_with("Brak — Longsword at %s" % goblin.name) and not str(ev.get("text", "")).contains("AC"),
+		"now the others hear it, without the AC: %s" % ev.get("text", ""))
+	ev = await c.wait_for(func(m: Dictionary) -> bool: return m.get("t") == "event" and m.get("kind") == "proposal", mine, 3000)
+	check(str(ev.get("text", "")).contains("CRITICAL HIT"), "and the attacker: %s" % ev.get("text", ""))
+	check(_attack_logs().size() == logs + 1 and str(_attack_logs()[-1]["text"]).contains("vs AC"), "the DM's log has the roll vs AC")
 	var ch: Array = PV.requests.changes(_seat("brak"))
 	var u: Dictionary = PV.requests.undo(str(ch[0]["uid"]))
 	check(u.get("ok") == true and goblin.hp == hp, "undo gives the HP back")
+
+	section("the DM changes it")
+	ack = await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id, "d20": 19, "damage": 4})
+	var req: Dictionary = PV.requests.attack_of(str(ack["pid"]))
+	check(req.get("creature") == _pc("brak").id and int(req["attack"]["damage"]) == 7, "their die shows 4: 4 + 3 = 7 damage")
+	var tova := _pc("tova")
+	var thp := tova.hp
+	r = PV.requests.approve(str(ack["pid"]), {"target": tova.id, "target_name": tova.name, "damage": 2, "hit": true, "text": "x", "public": "y"})
+	check(r["ok"] and goblin.hp == hp and tova.hp == thp - 2, "another target, another damage")
+	S.history.undo()
+	check(tova.hp == thp, "undone")
 	c.close()
 	other.close()
 
@@ -179,12 +200,12 @@ func _test_miss_and_apply() -> void:
 	section("a miss, and the apply policy")
 	var c: RefCounted = await _phone("brak")
 	var ack := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id, "d20": 1})
-	check(ack.get("ok") == true and ack.get("hit") == false and not ack.has("pid") and PV.requests.waiting().is_empty(),
-		"a natural 1 misses; nothing waits")
+	check(ack.get("waiting") == true and str(PV.requests.waiting()[0]["text"]).contains("misses"), "a natural 1: the DM sees the miss too")
+	check(PV.requests.approve(str(ack["pid"]))["ok"] and PV.requests.waiting().is_empty(), "...and confirms it")
 	PV.requests.set_seat_policy(_seat("brak"), "attacks", "apply")
 	var hp := goblin.hp
-	ack = await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id, "d20": 19, "damage": 7})
-	check(ack.get("ok") == true and ack.get("hit") == true and goblin.hp == hp - 7, "apply: 7 damage from the real dice lands at once")
+	ack = await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id, "d20": 19, "damage": 4})
+	check(ack.get("ok") == true and ack.get("hit") == true and goblin.hp == hp - 7, "apply: 4 on the die + 3 lands at once")
 	PV.requests.set_seat_policy(_seat("brak"), "attacks", "")
 	c.close()
 
@@ -197,7 +218,7 @@ func _test_refusals() -> void:
 	check(far.get("ok") == false and far.get("code") == "attack_range" and str(far.get("msg")).contains("ft away"),
 		"out of reach: %s" % far.get("msg", ""))
 	var bow := await _act(c, {"t": "attack", "key": _key(c, "Longbow"), "target": tova.id, "d20": 1})
-	check(bow.get("ok") == true, "the longbow reaches her (a miss, so no harm)")
+	check(bow.get("ok") == true and PV.requests.approve(str(bow["pid"]))["ok"], "the longbow reaches her (a miss, so no harm)")
 	S.encounter.set_visible(goblin.id, false)
 	var hid := await _act(c, {"t": "attack", "key": _key(c, "Longsword"), "target": goblin.id})
 	check(hid.get("code") == "no_target", "a hidden creature cannot be picked")
@@ -260,9 +281,8 @@ func _test_save_cantrip() -> void:
 	var key := _key(c, "Sacred Flame")
 	check(key != "", "Sacred Flame is among Tova's attacks")
 	var ack := await _act(c, {"t": "attack", "key": key, "target": goblin.id})
-	check(ack.get("ok") == true and (str(ack.get("text", "")).contains("saves") or str(ack.get("text", "")).contains("fails")),
-		"the goblin rolls its DEX save: %s" % ack.get("text", ""))
-	check(ack.get("hit") == false or ack.get("waiting") == true, "damage on a failed save waits for the DM")
+	var asked := str(PV.requests.waiting()[0]["text"])
+	check(ack.get("waiting") == true and (asked.contains("saves") or asked.contains("fails")), "the goblin rolls its DEX save, the DM confirms: %s" % asked)
 	for w: Dictionary in PV.requests.waiting():
 		PV.requests.deny(str(w["id"]))
 	c.close()

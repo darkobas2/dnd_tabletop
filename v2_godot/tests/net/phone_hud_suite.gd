@@ -33,6 +33,7 @@ func run(p_t) -> void:
 	t.root.add_child(hud)
 	await _frames(3)
 	await _test_panel()
+	await _test_attack_opens()
 	await _test_token_menu()
 	await _test_ping()
 	await _test_messages()
@@ -141,6 +142,55 @@ func _test_panel() -> void:
 	await _frames(2)
 	a.close()
 	lob.close()
+
+
+func _test_attack_opens() -> void:
+	t.section("a player's attack opens for the DM")
+	var panel: PlayerRequestsPanel = hud.requests_panel
+	hud._pv_popup.hide()
+	var enc: EncounterState = S.encounter
+	var pc: CreatureState = S.characters.creature_for(str(rows[0]["character_id"]))
+	var foe := CreatureState.create("Training Dummy", 50)
+	foe.ac = 5
+	foe.position = pc.position + Vector2i(1, 0)
+	enc.add_creature(foe)
+	var a = await _phone(0)
+	var acks := []
+	hud.open_hp_dialog([foe.id], &"damage")
+	for d20 in [15, 12]:
+		acks.append(await a.wait_ack(a.act({"t": "attack", "key": "unarmed", "target": foe.id, "d20": d20})))
+	if not acks[0].get("ok", false):
+		t.check(false, "the attack was refused: %s" % acks[0])
+		return
+	await _frames(3)
+	t.check(not hud.current_dialog() is AttackDialog, "not over a window the DM has open")
+	hud.current_dialog().hide()
+	await _frames(2)
+	panel.refresh()
+	await _frames(2)
+	var d := hud.current_dialog() as AttackDialog
+	t.check(d != null and d.is_review() and d.target() == foe and d.d20_edit.text == "15", "then the first attack opens: target and roll filled in")
+	var hp := foe.hp
+	var deal := int(d.total_spin.value)
+	d.get_ok_button().pressed.emit()
+	await _frames(4)
+	t.check(foe.hp == hp - deal and PV.requests.waiting().size() == 1, "confirmed: %d dealt" % deal)
+	d = hud.current_dialog() as AttackDialog
+	t.check(d != null and d.d20_edit.text == "12", "the next one opens")
+	d.hide()
+	await _frames(3)
+	panel.refresh()
+	await _frames(2)
+	t.check(hud.current_dialog() == null and _button(panel.list, "Review…") != null, "Later: it waits in the panel and does not open again by itself")
+	_button(panel.list, "Review…").pressed.emit()
+	await _frames(2)
+	d = hud.current_dialog() as AttackDialog
+	t.check(d != null, "Review… opens it")
+	PV.requests.deny(str(PV.requests.waiting()[0]["id"]))
+	await _frames(4)
+	t.check(hud.current_dialog() == null, "gone from the list: its window closes")
+	enc.remove_creature(foe.id)
+	panel.dismiss()
 
 
 func _test_token_menu() -> void:

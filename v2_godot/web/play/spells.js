@@ -579,8 +579,8 @@
   }
 
   A.on("me", function () {
-    render();
-    if (A.sheetKind() === "prepared" && SP.prep) openPrepared(SP.prep);
+    A.whenStill("spells", render);
+    A.whenStill("prepared", function () { if (A.sheetKind() === "prepared" && SP.prep) openPrepared(SP.prep); });
     // The player's own areas waiting for the DM, drawn dashed (D28: nobody else sees them).
     var ghosts = (S.me && S.me.pending || []).filter(function (p) { return p.kind === "cast" && p.area && p.aimed; }).map(function (p) {
       return { area: p.area, label: "⏳ " + p.what.replace(/^casts /, "") };

@@ -130,10 +130,46 @@
     } catch (e) { /* not on iOS */ }
   }
 
-  // The bottom sheet every dialog of the app uses (one at a time); returns its panel.
+  // Drawing a page again takes away what the finger holds, and the phone then drops the scroll: while a finger is down
+  // or its swipe still rolls, the table's updates wait.
+  var finger = { down: false, at: 0, rolled: 0, later: {}, timer: null };
+  ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (n) {
+    document.addEventListener(n, function (e) { finger.down = e.touches.length > 0; finger.at = Date.now(); }, { passive: true, capture: true });
+  });
+  document.addEventListener("scroll", function () { finger.rolled = Date.now(); }, { passive: true, capture: true });
+  function scrolling() {
+    var now = Date.now();
+    return (finger.down && now - finger.at < 4000) || (now - finger.at < 3000 && now - finger.rolled < 150);
+  }
+  function whenStill(key, draw) {
+    if (!scrolling()) { delete finger.later[key]; draw(); return; }
+    finger.later[key] = draw;
+    if (!finger.timer) finger.timer = setInterval(function () {
+      if (scrolling()) return;
+      clearInterval(finger.timer);
+      finger.timer = null;
+      var todo = finger.later;
+      finger.later = {};
+      Object.keys(todo).forEach(function (k) { todo[k](); });
+    }, 100);
+  }
+
+  // A tap on the map opens a sheet as the finger lifts; the browser then sends that tap's click to whatever the sheet
+  // put under it.
+  var sheetOpened = 0;
+  $("rollsheet").addEventListener("click", function (e) {
+    if (e.isTrusted && Date.now() - sheetOpened < 350) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  // The bottom sheet every dialog of the app uses (one at a time); returns its panel. The same sheet drawn again keeps
+  // its place.
   function openSheet(title, kind) {
     var root = $("rollsheet");
+    var was = root.querySelector(".panel"), top = was && root.dataset.kind === kind && root.dataset.title === title ? was.scrollTop : 0;
+    if (!was) sheetOpened = Date.now();
     clear(root);
+    root.dataset.title = title;
+    if (top) Promise.resolve().then(function () { panel.scrollTop = top; });
     root.classList.remove("hidden");
     root.dataset.kind = kind || "";
     var panel = add(root, el("div", "panel"));
@@ -353,7 +389,7 @@
         updateOwn();
         firstView();
         renderHeader();
-        renderSheet();
+        whenStill("sheet", renderSheet);
         renderMapUi();
         syncHandouts();
         emit("me", m);
@@ -988,7 +1024,7 @@
     var badge = $("ho-badge");
     badge.textContent = String(unseen);
     badge.classList.toggle("hidden", unseen === 0);
-    renderHandouts();
+    whenStill("handouts", renderHandouts);
   }
 
   function renderHandouts() {
@@ -1175,7 +1211,7 @@
     version: meta ? meta.getAttribute("content") : "", overlay: overlay, hideOverlay: hideOverlay,
     S: S, TV: TV, on: on, emit: emit, act: act, toast: toast, vibrate: vibrate, el: el, add: add, clear: clear, signed: signed,
     button: button, card: card, segment: segment, syncSegment: syncSegment, openSheet: openSheet, closeSheet: closeSheet,
-    sheetKind: sheetKind, openRoll: openRoll, advHint: advHint, advNote: advNote, condInfo: condInfo, character: character, sheet: sheet, policy: policy,
+    whenStill: whenStill, sheetKind: sheetKind, openRoll: openRoll, advHint: advHint, advNote: advNote, condInfo: condInfo, character: character, sheet: sheet, policy: policy,
     abilityName: abilityName, ordinal: ordinal, board: board, renderMapUi: renderMapUi, renderHeader: renderHeader,
     showTab: showTab, mySeat: mySeat, stripRoom: stripRoom, renderSheet: null, $: $
   };

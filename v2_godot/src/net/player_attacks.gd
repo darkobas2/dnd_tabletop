@@ -3,8 +3,9 @@ extends RefCounted
 
 ## A phone's attack (ROADMAP §6.4): the player picks one of the character's attacks (AttackMath.character_attacks) and a
 ## visible creature; the table rolls the d20 against its AC (or the target's save) and the damage at once, so the roll is
-## never taken back. The damage then waits for the DM ("Ask me first") or lands at once ("attacks" policy). The phone
-## learns hit or miss and the damage, never the AC. A real d20 (and damage total) from the player is used as given.
+## never taken back. It then waits for the DM ("Ask me first"), who may change the target or the numbers and confirms it
+## (AttackDialog.open_review), or lands at once ("attacks" policy). The phone learns hit or miss and the damage once
+## it counts, never the AC. A real d20 and what the player's damage dice show are used as given, the bonuses added.
 
 const MAX_DAMAGE := 999
 
@@ -77,11 +78,7 @@ static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 	if roll["hit"]:
 		dmg = AttackMath.roll_damage(Buffs.with_damage(o, c, target), roll["crit"], rng, "advantage" if mode == "adv" else "")
 		if real_dmg != null:
-			dmg["total"] = int(real_dmg)
-			for p: Dictionary in dmg["parts"]:
-				p["total"] = 0
-			if not (dmg["parts"] as Array).is_empty():
-				dmg["parts"][0]["total"] = int(real_dmg)
+			dmg = AttackMath.typed_damage(Buffs.with_damage(o, c, target), roll["crit"], int(real_dmg), "advantage" if mode == "adv" else "")
 		after = AttackMath.after_defenses(target, dmg["parts"], model.ruleset_id())
 	a["hit"] = roll["hit"]
 	a["crit"] = roll["crit"]
@@ -89,18 +86,33 @@ static func check(ctx: Dictionary, msg: Dictionary) -> Dictionary:
 	a["d20"] = roll["d20"]
 	a["mode"] = mode
 	a["damage"] = int(after["total"])
-	a["types"] = _types(dmg)
+	a["types"] = types_of(dmg)
 	a["ruleset"] = model.ruleset_id()
+	a["dmg"] = dmg
+	a["shown"] = int(real_dmg) if real_dmg != null else 0
+	a["extra"] = int(roll["total"]) - int(roll["d20"]) - int(o.get("bonus", 0)) + int(exh.get("d20_penalty", 0))
 	var why := PackedStringArray()
 	for x: Variant in sit["adv"]:
 		why.append("▲ " + str(x))
 	for x: Variant in sit["dis"]:
 		why.append("▼ " + str(x))
-	a["text"] = AttackMath.result_text(o, target.name, roll, dmg, int(after["total"])) + \
-		(" (%s)" % ", ".join(after["notes"]) if not (after["notes"] as Array).is_empty() else "") + \
-		(" — %s" % ", ".join(why) if not why.is_empty() else "")
-	a["public"] = _public(o, target.name, roll, int(after["total"]), a["types"])
+	a["ask"] = "%s at %s, rolled %d" % [o["name"], target.name, int(roll["total"])]
+	a.merge(attack_texts(o, target.name, roll, dmg, int(after["total"]), after["notes"], why))
 	return a
+
+
+## {text: the DM's line with the AC, public: everyone's}.
+static func attack_texts(o: Dictionary, target_name: String, roll: Dictionary, dmg: Dictionary, amount: int, notes: Array,
+		why: PackedStringArray) -> Dictionary:
+	return {"text": AttackMath.result_text(o, target_name, roll, dmg, amount) + (" (%s)" % ", ".join(notes) if not notes.is_empty() else "")
+		+ (" — %s" % ", ".join(why) if not why.is_empty() else ""), "public": _public(o, target_name, roll, amount, types_of(dmg))}
+
+
+static func save_texts(o: Dictionary, target_name: String, s: Dictionary, dc: int, amount: int, types: PackedStringArray) -> Dictionary:
+	var verdict := "saves" if s["saved"] else "fails"
+	return {"text": "%s: %s %s the DC %d %s save (%d) — %d %s damage" % [o["name"], target_name, verdict, dc, o["save"]["ability"],
+		int(s["total"]), amount, "/".join(types)],
+		"public": "%s: %s %s the save — %d %s damage" % [o["name"], target_name, verdict, amount, "/".join(types)]}
 
 
 static func _save_attack(a: Dictionary, o: Dictionary, target: CreatureState, rng: RandomNumberGenerator,
@@ -108,9 +120,8 @@ static func _save_attack(a: Dictionary, o: Dictionary, target: CreatureState, rn
 	var sv: Dictionary = o["save"]
 	var s := AttackMath.roll_save(target, str(sv["ability"]), int(sv["dc"]), {}, rng)
 	var dmg := AttackMath.roll_damage(o, false, rng)
-	if real_dmg != null and not (dmg["parts"] as Array).is_empty():
-		dmg["parts"][0]["total"] = int(real_dmg)
-		dmg["total"] = int(real_dmg)
+	if real_dmg != null:
+		dmg = AttackMath.typed_damage(o, false, int(real_dmg))
 	var full := int(AttackMath.after_defenses(target, dmg["parts"]).get("total", 0))
 	var amount := full
 	if bool(s["saved"]):
@@ -120,16 +131,16 @@ static func _save_attack(a: Dictionary, o: Dictionary, target: CreatureState, rn
 	a["total"] = int(s["total"])
 	a["d20"] = int(s["d20"])
 	a["damage"] = amount
-	a["types"] = _types(dmg)
+	a["types"] = types_of(dmg)
 	a["saved"] = bool(s["saved"])
-	var verdict := "saves" if s["saved"] else "fails"
-	a["text"] = "%s: %s %s the DC %d %s save (%d) — %d %s damage" % [o["name"], target.name, verdict, int(sv["dc"]),
-		sv["ability"], int(s["total"]), amount, "/".join(a["types"])]
-	a["public"] = "%s: %s %s the save — %d %s damage" % [o["name"], target.name, verdict, amount, "/".join(a["types"])]
+	a["dmg"] = dmg
+	a["shown"] = int(real_dmg) if real_dmg != null else 0
+	a["ask"] = "%s at %s" % [o["name"], target.name]
+	a.merge(save_texts(o, target.name, s, int(sv["dc"]), amount, a["types"]))
 	return a
 
 
-static func _types(dmg: Dictionary) -> PackedStringArray:
+static func types_of(dmg: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for p: Dictionary in dmg.get("parts", []):
 		if str(p.get("type", "")) != "" and not str(p["type"]) in out:

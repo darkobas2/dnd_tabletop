@@ -38,6 +38,7 @@ func _run() -> void:
 	b = Driver.new(self)
 	if check(b.start(), "the browser probe starts"):
 		await _test_attack()
+		await _test_scrolling()
 		await _test_console()
 	await b.stop()
 	PV.stop()
@@ -144,8 +145,9 @@ func _test_attack() -> void:
 	var hp := goblin.hp
 	check(await _click("#rollsheet button", "Attack!"), "⚔ Attack! sent")
 	check(await b.wait("document.getElementById('toasts').textContent.indexOf('Longsword at') >= 0", 5.0), "the toast tells the result: %s" % await _text("#toasts"))
-	var hit: bool = str(await _text("#toasts")).contains("damage")
-	check(goblin.hp == hp and (PV.requests.waiting().size() == (1 if hit else 0)), "the damage waits for the DM (hit: %s)" % hit)
+	check((await _text("#toasts")).contains("the DM confirms it") and goblin.hp == hp and PV.requests.waiting().size() == 1, "it waits for the DM")
+	PV.requests.approve(str(PV.requests.waiting()[0]["id"]))
+	check(await b.wait("/miss|hit/i.test(document.getElementById('toasts').textContent)", 5.0), "confirmed: the phone tells the result")
 	await _shot("phone_attack_result_390x844")
 	await _test_advantage()
 
@@ -178,6 +180,41 @@ func _test_advantage() -> void:
 	check(await b.eval("document.querySelector('#rollsheet .seg button.on').dataset.v") == "", "a Poisoned DEX save: no Disadvantage")
 	await b.eval("App.closeSheet && App.closeSheet()")
 	S.encounter.set_condition(pc.id, "Poisoned", false)
+
+
+## A long sheet scrolls inside the screen, and the table's updates do not take a swipe away.
+func _test_scrolling() -> void:
+	section("scrolling")
+	var crowd: Array[CreatureState] = []
+	for i in 14:
+		var c := CreatureState.create("Rat %d" % i, 3)
+		c.position = Vector2i(3 + i % 3, 6 + floori(i / 3.0))
+		S.encounter.add_creature(c)
+		crowd.append(c)
+	await b.eval("App.closeSheet()")
+	await b.wait("__board.snap.creatures.length > 14", 5.0)
+	check(await _click("#turnbar button", "Attack") and await b.wait("!!__board.target", 3.0)
+		and await _click("#aimbar button", "Pick from a list"), "a long list of targets")
+	var panel := "document.querySelector('#rollsheet .panel')"
+	check(await b.eval("(function(){var p=%s,r=p.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+1 && p.scrollHeight>p.clientHeight+50;})()" % panel) == true,
+		"the sheet stays inside the screen, the rest scrolls")
+	await b.command("drag", {"from": [195, 700], "to": [195, 250], "steps": 12, "touch": true})
+	check(await b.wait(panel + ".scrollTop > 100", 3.0), "a finger scrolls it")
+	check(await b.eval("(function(){var h=document.querySelector('#rollsheet h2').getBoundingClientRect(),p=%s.getBoundingClientRect();return Math.abs(h.top-p.top)<3;})()" % panel) == true,
+		"the title with its ✕ stays in sight")
+	await _shot("phone_attack_scrolled_390x844")
+	var top := float(await b.eval(panel + ".scrollTop"))
+	await b.eval("(function(){var l=document.querySelectorAll('#rollsheet .spellrow');l[l.length-1].click();})()")
+	check(absf(float(await b.eval(panel + ".scrollTop")) - top) < 3.0, "picking a target keeps the place")
+	await b.eval("App.closeSheet(); App.showTab('sheet')")
+	await b.eval("window.__card=document.querySelector('#sheet .card'); window.__finger=function(n,t){document.body.dispatchEvent(new TouchEvent(n,{bubbles:true,touches:t?[new Touch({identifier:1,target:document.body})]:[]}));}; __finger('touchstart', true)")
+	S.encounter.set_temp_hp(pc.id, 9)
+	check(await b.wait("App.character().hp_temp === 9", 5.0) and await b.eval("document.contains(__card)") == true,
+		"an update while a finger is down leaves the page alone")
+	await b.eval("__finger('touchend', false)")
+	check(await b.wait("!document.contains(__card)", 3.0), "and is drawn once it is lifted")
+	for c in crowd:
+		S.encounter.remove_creature(c.id)
 
 
 func _test_console() -> void:

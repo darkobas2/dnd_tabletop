@@ -29,9 +29,9 @@ func waiting() -> Array[Dictionary]:
 
 ## Yes to a waiting item: a sheet request is applied, a phone gets its character, a photo's request card opens, a
 ## withdrawn consent opens the AI token's delete confirmation.
-func approve(id: String) -> Dictionary:
+func approve(id: String, changed_to: Dictionary = {}) -> Dictionary:
 	if id.begins_with("p_"):
-		return hub.desk.approve(id)
+		return hub.desk.approve(id, changed_to)
 	if id.begins_with("l_"):
 		return hub.lobby.allow(id)
 	if id.begins_with("portrait:"):
@@ -140,6 +140,14 @@ func open_level_up(id: String) -> LevelUpDialog:
 	var seat_id := str(r.get("seat", ""))
 	d.leveled.connect(func(text: String) -> void: hub.desk.spells.taken(id, text, seat_id))
 	return d
+
+
+## A waiting attack for the DM's review: {creature (the attacker's id), attack (PlayerAttacks.check)}; {} when it is gone.
+func attack_of(id: String) -> Dictionary:
+	var e: Dictionary = hub.desk.find(id)
+	if e.is_empty() or (e["a"] as Dictionary).get("t") != "attack":
+		return {}
+	return {"creature": str(e["creature"]), "attack": e["a"]}
 
 
 ## The photo request card of a seat (null when it sent none).

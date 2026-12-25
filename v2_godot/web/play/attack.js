@@ -235,12 +235,12 @@
     var phys = add(panel, el("div", "row"));
     var d20 = add(phys, el("input", "grow"));
     d20.type = "number"; d20.inputMode = "numeric"; d20.min = "1"; d20.max = "20";
-    d20.placeholder = o.kind === "save" ? "Real damage dice total" : "Real d20 (kept die)";
+    d20.placeholder = o.kind === "save" ? "Damage dice (no bonus)" : "Real d20 (kept die)";
     var dmg = null;
     if (o.kind !== "save") {
       dmg = add(phys, el("input", "grow"));
       dmg.type = "number"; dmg.inputMode = "numeric"; dmg.min = "0"; dmg.max = "999";
-      dmg.placeholder = "Real damage total";
+      dmg.placeholder = "Damage dice (no bonus)";
     }
     add(phys, button("ghost", "Send", function () {
       var extra = {};
@@ -262,7 +262,7 @@
     if (!pick.target) { A.toast("Pick a target.", "warn"); return; }
     var msg = { t: "attack", key: pick.key, target: pick.target, adv: pick.adv, cb: function (a) {
       if (a.ok) {
-        A.toast(a.text + (a.waiting ? " — the DM applies it" : ""), a.crit ? "good" : (a.hit ? "" : "warn"), 6000);
+        A.toast(a.text + (a.waiting ? " — the DM confirms it" : ""), a.crit ? "good" : (a.hit || a.waiting ? "" : "warn"), 6000);
         A.vibrate(a.hit ? [40, 40, 40] : 40);
       }
       return false;
