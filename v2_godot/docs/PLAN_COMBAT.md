@@ -60,6 +60,19 @@ The new window, used for attacks, spells and areas:
   Rays and darts (Scorching Ray, Eldritch Blast, Magic Missile) are shared out over targets.
 - Healing and spells without a roll use the same window with only the part they need.
 - The phone's attack and spell sheets get the same two steps and words.
+- **What a spell asks for is always visible**, as one badge on every row of the spell list, on the spell itself and in the
+  roll window (table and phone):
+  `DEX save · DC 15 · half on success` / `Spell attack +7 vs AC` / `Hits by itself` / `No roll`. The DC is the caster's own.
+  In the roll window each target's row says what happens on a success and on a failure.
+- **Only what the creature has.** Attacks and spells it can use now come first, with what is left ("2 slots", "1/day").
+  Used up, not prepared or no action left: greyed out, with the reason. Everything else is behind one "Other…" entry for the
+  DM's exceptions.
+  - Characters: known and prepared spells, species and feat spells, weapons they carry.
+  - Monsters: today Cast lists every SRD spell and asks the DM for a DC. The stat blocks already say it ("spell save DC 17,
+    +9 to hit; At Will: …; 1/Day Each: …"; 36 in the 2014 rules and 49 in the 2024 rules), so that text is read into a spell
+    list with its DC, attack bonus and uses. A monster without spells has no Cast entry.
+  - Recharge and per-day attacks are counted: a used breath weapon stays grey until it recharges.
+  - The AI DM gets the same list, so it cannot use what a creature does not have.
 - Old dialogs go once their tests (attack, spells, monster resolve, 2D and 3D suites) are moved over.
 
 ## Phase 3: the numbers
