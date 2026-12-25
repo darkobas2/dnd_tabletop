@@ -211,6 +211,23 @@ func move_refusal(creature_id: String, to: Vector2i) -> String:
 	return "That is %d ft away; you have %d ft of movement left." % [cost, left]
 
 
+## What every creature has spent, for TableHistory: {creature id: {...}}.
+func spent_state() -> Dictionary:
+	var out := {}
+	for id: String in _state:
+		if not (_state[id] as Dictionary).is_empty():
+			out[id] = (_state[id] as Dictionary).duplicate()
+	return out
+
+
+func restore(state: Dictionary) -> void:
+	var before := spent_state()
+	_state = state
+	for id: String in before.merged(state):
+		if before.get(id, {}) != state.get(id, {}):
+			changed.emit(id)
+
+
 func _cast_slot(cast: String) -> String:
 	match cast:
 		"bonus_action":
@@ -236,7 +253,7 @@ func _model(creature_id: String) -> CharacterModel:
 
 
 func _on_log(entry: Dictionary) -> void:
-	if not in_combat():
+	if not in_combat() or encounter.restoring:
 		return
 	var data: Dictionary = entry.get("data", {}) if typeof(entry.get("data")) == TYPE_DICTIONARY else {}
 	var id := str(data.get("id", ""))
@@ -262,13 +279,15 @@ func _on_log(entry: Dictionary) -> void:
 
 
 func _on_turn(active: CreatureState, _round: int) -> void:
-	if active == null:
+	if active == null or encounter.restoring:
 		return
 	_state.erase(active.id)
 	changed.emit(active.id)
 
 
 func _on_combat_state(_on: bool) -> void:
+	if encounter.restoring:
+		return
 	var ids := _state.keys()
 	_state.clear()
 	for id: String in ids:

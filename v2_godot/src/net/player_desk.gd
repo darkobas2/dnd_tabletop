@@ -35,10 +35,14 @@ var paused := false
 ## func(character_id: String, creature: CreatureState) -> Dictionary: the character as the table shows it.
 var record_source: Callable
 ## The Session (its spells and the table's diagonal rule); null in tests without one.
-var session: Node = null
+var session: Node = null:
+	set(s):
+		session = s
+		_follow_history()
 ## Casts with areas and level-ups waiting for the DM.
 var spells: PlayerProposals
 
+var _history: TableHistory = null
 var _waiting: Array[Dictionary] = []
 var _changes: Array[Dictionary] = []
 var _requests: Dictionary = {}
@@ -360,6 +364,41 @@ func changes(seat_id: String = "") -> Array[Dictionary]:
 	return out
 
 
+## [param e] was undone or done again, here or with the table's own undo: the phone is told.
+func _mark(e: Dictionary, status: String) -> void:
+	e["status"] = status
+	# An undone death save may be rolled again in the same turn.
+	var c := str(e["undo"].get("creature", ""))
+	var turn := str(e.get("death_turn", ""))
+	if turn != "" and status == "applied":
+		_death_turns[c] = turn
+	elif turn != "" and _death_turns.get(c) == turn:
+		_death_turns.erase(c)
+	event_out.emit("notice", {"text": "The DM %s: %s." % ["undid" if status == "undone" else "did again", e["what"]], "level": "warn"},
+		str(e["seat"]), true)
+	seat_dirty.emit(str(e["seat"]))
+	changed.emit()
+
+
+## The table's undo and redo reach the changes the phones made.
+func _follow_history() -> void:
+	if _history != null:
+		_history.step_undone.disconnect(_on_step.bind(true))
+		_history.step_redone.disconnect(_on_step.bind(false))
+	_history = session.get("history") if session != null else null
+	if _history != null:
+		_history.step_undone.connect(_on_step.bind(true))
+		_history.step_redone.connect(_on_step.bind(false))
+
+
+func _on_step(id: int, undone: bool) -> void:
+	for e in _changes:
+		if int(e.get("step", 0)) == id:
+			_mark(e, "undone" if undone else "applied")
+		elif int(e.get("undo_step", 0)) == id:
+			_mark(e, "applied" if undone else "undone")
+
+
 ## Takes a phone's change back (the table must still show what it made): {ok, msg}.
 func undo(uid: String) -> Dictionary:
 	var e := {}
@@ -370,14 +409,8 @@ func undo(uid: String) -> Dictionary:
 		return {"ok": false, "msg": "That change is already undone." if not e.is_empty() else "That change is gone."}
 	var r := PlayerEdits.undo({"enc": enc, "sync": sync, "tracker": session.get("spells") if session != null else null}, e)
 	if r["ok"]:
-		e["status"] = "undone"
-		# An undone death save may be rolled again in the same turn.
-		var c := str(e["undo"].get("creature", ""))
-		if str(e.get("death_turn", "")) != "" and _death_turns.get(c) == e["death_turn"]:
-			_death_turns.erase(c)
-		event_out.emit("notice", {"text": "The DM undid: %s." % e["what"], "level": "warn"}, str(e["seat"]), true)
-		seat_dirty.emit(str(e["seat"]))
-		changed.emit()
+		e["undo_step"] = _history.settle() if _history != null else 0
+		_mark(e, "undone")
 		r["msg"] = "Undone: %s%s" % [e["text"], "; " + str(r["msg"]) if str(r["msg"]) != "" else ""]
 	return r
 
@@ -556,7 +589,8 @@ func decide(e: Dictionary, status: String, why: String = "") -> void:
 func note_change(seat: Dictionary, name: String, what: String, undo_entry: Dictionary, approved: bool = true) -> void:
 	_next += 1
 	_changes.append({"uid": "u_%d" % _next, "seat": seat["id"], "name": name, "what": what, "text": "%s: %s" % [dm_name(seat, name), what],
-		"undo": undo_entry, "at": Time.get_unix_time_from_system(), "status": "applied", "approved": approved, "death_turn": ""})
+		"undo": undo_entry, "at": Time.get_unix_time_from_system(), "status": "applied", "approved": approved, "death_turn": "",
+		"step": _history.settle() if _history != null else 0})
 	var mine := _changes.filter(func(e: Dictionary) -> bool: return e["seat"] == seat["id"])
 	if mine.size() > RING:
 		_changes.erase(mine[0])
@@ -564,6 +598,11 @@ func note_change(seat: Dictionary, name: String, what: String, undo_entry: Dicti
 
 
 func _apply(seat: Dictionary, ctx: Dictionary, a: Dictionary, approved: bool, placed: MapEffect = null) -> Dictionary:
+	if _history != null:
+		if placed != null:
+			_history.join_last()
+		else:
+			_history.settle()
 	if enc != null:
 		enc.log_source = "player:%s" % seat["id"]
 	var r := PlayerEdits.apply(ctx, a) if placed == null else PlayerSpells.apply_cast(ctx, a, placed)
@@ -577,11 +616,13 @@ func _apply(seat: Dictionary, ctx: Dictionary, a: Dictionary, approved: bool, pl
 		(_own.get_or_add(c.id, {}) as Dictionary)[str(a["name"])] = true
 	if a.get("t") == "death" and not bool(a.get("announced", false)):
 		_death_event(seat, ctx, a, int(r["roll"]), PlayerEdits.death_text(int(r["roll"]), str(r["result"])))
+	var step := _history.settle() if _history != null else 0
 	if r.has("undo"):
 		_next += 1
 		_changes.append({"uid": "u_%d" % _next, "seat": seat["id"], "name": ctx["name"], "what": what,
 			"text": "%s: %s" % [ctx["who"], what], "undo": r["undo"], "at": Time.get_unix_time_from_system(),
-			"status": "applied", "approved": approved, "death_turn": str(a.get("turn", "")), "effect": str(r.get("effect", ""))})
+			"status": "applied", "approved": approved, "death_turn": str(a.get("turn", "")), "effect": str(r.get("effect", "")),
+			"step": step})
 		var mine := _changes.filter(func(e: Dictionary) -> bool: return e["seat"] == seat["id"])
 		if mine.size() > RING:
 			_changes.erase(mine[0])

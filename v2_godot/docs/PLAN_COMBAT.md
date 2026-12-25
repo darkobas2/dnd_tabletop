@@ -1,13 +1,13 @@
 # Plan: undo, one roll window, correct character numbers
 
-Written 2026-12-25 from the code and the nine characters in `_characters/`. Nothing here is built yet.
+Written 2026-12-25 from the code and the nine characters in `_characters/`. Phase 1 is built (ARCHITECTURE §2a).
 
-## Phase 1: global undo
+## Phase 1: global undo (done)
 
 Today only some things can be undone, each in its own place: phone changes, the AI DM's creature changes, the last level.
 
 - ↶ **Undo** and ↷ **Redo** in the top bar, Ctrl+Z / Ctrl+Shift+Z. The tooltip names the step ("Undo: Goblin 2 takes 9
-  damage"); ▾ lists the last steps.
+  damage"); ⋯ "Undo back to…" lists the last steps.
 - New `TableHistory` (src/core, owned by Session). One DM action is one step: an attack with its log line, damage and
   Unconscious condition goes back together, and so does a fireball on six creatures.
 - Covers: HP, temp HP, conditions, buffs, moves, adding and removing creatures, areas, walls, cover, initiative and turns, what
@@ -120,3 +120,16 @@ the nine characters as recorded.
 
 Order: levels 1 to 5 of all twelve classes and the species first, since that is what the table plays; then 6 to 20.
 Features that change no number stay as text.
+
+## Phase 4: what the players see
+
+Asked 2026-12-25. Phones and the TV page (`web/play/board.js`) draw a flat 2D map with tokens, spell areas and the DM's cover. They
+do not get the 3D table, bright / dim / dark, fog or a character's own light and darkvision: on a dark map a phone shows every
+uncovered part and the visible creatures there. The living map runs only on the old shared page, behind a setting.
+
+1. **Light and sight:** the state sent to a phone holds the lighting and what its character sees (`Vision`); the rest is drawn dark, and
+   creatures the character cannot see are not sent at all. The TV shows what the whole party sees.
+2. **Living map and effects** on phones and the TV: the existing `living_map.js` on the new page, animated spell areas; a switch
+   per device, off by default on phones (battery).
+3. **3D for the TV:** a second window of the DM's app with the players' camera, without the HUD and without what they may not see. It
+   uses the real 3D table; a browser would need a second renderer and all models sent to it. Phones stay 2D.

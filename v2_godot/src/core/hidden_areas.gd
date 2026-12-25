@@ -114,5 +114,5 @@ func _on_hidden_changed() -> void:
 
 
 func _on_creature_changed(c: CreatureState, what: StringName) -> void:
-	if auto_reveal and what in [&"position", &"visibility"]:
+	if auto_reveal and not encounter.restoring and what in [&"position", &"visibility"]:
 		reveal_from(c)

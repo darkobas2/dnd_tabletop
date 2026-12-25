@@ -226,6 +226,8 @@ func _ready() -> void:
 	story_ui.panel.language_changed = dm_agent_ui.set_language
 	dock.visibility_changed.connect(_layout_panels)
 	_bind_encounter(Session.encounter)
+	Session.history.changed.connect(_refresh_undo)
+	_refresh_undo()
 	_bind_player_view()
 	set_view_mode(view_mode)
 
@@ -240,7 +242,8 @@ func _exit_tree() -> void:
 		dm_agent_ui.detach()
 	for pair: Array in [[Session.save_failed, _on_save_failed], [Session.character_sync_failed, _on_character_sync_failed],
 			[Session.encounter_started, _bind_encounter],
-			[Session.encounter_ended, _unbind_encounter], [Session.calibration_changed, _on_calibration_changed]]:
+			[Session.encounter_ended, _unbind_encounter], [Session.calibration_changed, _on_calibration_changed],
+			[Session.history.changed, _refresh_undo]]:
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):
 			sig.disconnect(pair[1])
@@ -848,6 +851,8 @@ func _build_top_bar() -> void:
 	root.add_child(top_bar)
 	top_bar.add_button(&"exit", "⬅ Exit", "Back to the launcher (Esc) — everything is saved",
 		func() -> void: exit_requested.emit())
+	top_bar.add_button(&"undo", "↶", "", undo, false, 1, &"ToolbarButton", "↶ Undo")
+	top_bar.add_button(&"redo", "↷", "", redo, false, 2, &"ToolbarButton", "↷ Redo")
 	title_label = top_bar.add_title()
 	effects_button = top_bar.add_menu_button(&"effects", "✨ Effects", "Place an area effect at the view center", 1)
 	_fill_effects_menu(effects_button.get_popup())
@@ -885,6 +890,7 @@ func _build_top_bar() -> void:
 	dock_button = top_bar.add_button(&"dock", "⚔ Combat", "Show/hide the combat dock (initiative, dice, log)",
 		func() -> void: dock.set_collapsed(not dock_button.button_pressed), true)
 	top_bar.add_more_button()
+	top_bar.add_more_submenu("↶ Undo back to…", _undo_steps)
 	top_bar.add_more_item("⛶ Fullscreen  (F)", func() -> void: toggle_requested.emit(&"fullscreen"), true,
 		func() -> bool: return fullscreen)
 	top_bar.add_more_item("🎬 Animate map…", open_animate_dialog)
@@ -903,6 +909,59 @@ func _build_top_bar() -> void:
 	top_bar.add_more_item("Clear all effects…", confirm_clear_effects)
 	top_bar.add_more_item("Clear walls…", confirm_clear_walls)
 	top_bar.add_more_submenu("🖼 Token outline", TokenDisplay.outline_menu)
+
+
+## The table's last change goes back (↶, Ctrl+Z).
+func undo() -> void:
+	_tell_undo(Session.history.undo(), "Undone", "Nothing to undo.")
+
+
+## ↷, Ctrl+Shift+Z.
+func redo() -> void:
+	_tell_undo(Session.history.redo(), "Redone", "Nothing to redo.")
+
+
+func _tell_undo(r: Dictionary, what: String, nothing: String) -> void:
+	if not r["ok"]:
+		show_toast(nothing)
+		return
+	if active_tool == &"place_effect": # the area may belong to the cast that is gone
+		tool_requested.emit(&"select")
+	var missed: PackedStringArray = r["missed"]
+	show_toast("%s: %s%s" % [what, r["label"], "" if missed.is_empty() else ". Changed since and left as it is: %s" % ", ".join(missed)],
+		&"info" if missed.is_empty() else &"warning")
+
+
+## The ⋯ menu's list of the last steps, newest first: picking one undoes everything back to it.
+func _undo_steps() -> Array:
+	var out := []
+	for s in Session.history.steps():
+		out.append([s["label"], false, func() -> void:
+			var n := Session.history.undo_to(int(s["id"]))
+			show_toast("%d step%s undone." % [n, "" if n == 1 else "s"])])
+	if out.is_empty():
+		out.append(["Nothing to undo", false, func() -> void: pass])
+	return out
+
+
+func _refresh_undo() -> void:
+	var h := Session.history
+	for row: Array in [[&"undo", h.can_undo(), "Undo", h.undo_label(), "Ctrl+Z"], [&"redo", h.can_redo(), "Redo", h.redo_label(), "Ctrl+Shift+Z"]]:
+		(top_bar.buttons[row[0]] as Button).disabled = not row[1]
+		top_bar.set_tooltip(row[0], "%s: %s  (%s)" % [row[2], row[3], row[4]] if row[3] != "" else "%s the last change on the table  (%s)" % [row[2], row[4]])
+
+
+## Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) on both tables; a text field keeps its own.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.alt_pressed or not k.is_command_or_control_pressed() or not k.keycode in [KEY_Z, KEY_Y] \
+			or is_text_input_focused():
+		return
+	get_viewport().set_input_as_handled()
+	if k.keycode == KEY_Y or k.shift_pressed:
+		redo()
+	else:
+		undo()
 
 
 func _fill_effects_menu(popup: PopupMenu) -> void:

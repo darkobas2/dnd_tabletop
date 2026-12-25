@@ -6,6 +6,8 @@ extends RefCounted
 
 ## A write to the store failed (once per failure streak; the next flush retries).
 signal failed(error: String)
+## edit() or an answer to V1's edits wrote the character.
+signal edited(character_id: String)
 
 var encounter: EncounterState = null
 ## creature id -> character id
@@ -120,6 +122,29 @@ func record(character_id: String) -> Dictionary:
 	return _records.get(character_id, {})
 
 
+func record_ids() -> Array:
+	return _records.keys()
+
+
+## The linked character has table state its file does not hold yet.
+func is_dirty(character_id: String) -> bool:
+	for cid: String in _dirty:
+		if links.get(cid) == character_id:
+			return true
+	return false
+
+
+## A creature that came back to the map (TableHistory) is its character again; its state goes into the file.
+func relink(creature_id: String, character_id: String) -> bool:
+	var c := encounter.get_creature(creature_id) if encounter != null else null
+	if c == null or not _records.has(character_id) or creature_of(character_id) != "":
+		return false
+	links[creature_id] = character_id
+	_pushed_token[creature_id] = c.token_path
+	_dirty[creature_id] = true
+	return true
+
+
 func has_pending_writes() -> bool:
 	return not _dirty.is_empty()
 
@@ -168,6 +193,7 @@ func edit(character_id: String, change: Callable, log_text: String = "", log_typ
 			last_error = CharacterStore.last_error
 		elif _records.has(character_id):
 			_records[character_id] = CharacterStore.last_record
+			edited.emit(character_id)
 		return stored
 	if _dirty.has(c.id):
 		flush()
@@ -193,6 +219,7 @@ func edit(character_id: String, change: Callable, log_text: String = "", log_typ
 	_push(c, holder["push"], log_text == "" and not quiet)
 	if log_text != "" and holder["changed"] and not quiet:
 		encounter.log_event(log_type, log_text, {"id": c.id, "character_id": character_id})
+	edited.emit(character_id)
 	return OK
 
 
@@ -298,6 +325,7 @@ func resolve_keys(take: Dictionary) -> Error:
 		if not _read_only.has(rid):
 			_records[rid] = CharacterStore.last_record
 		_push(c, holder["push"])
+		edited.emit(rid)
 		if not rest.is_empty():
 			var left := p.duplicate()
 			left["changes"] = rest

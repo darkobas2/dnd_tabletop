@@ -94,6 +94,8 @@ var _pending_changed: bool = false
 var _pending_combat: bool = false
 ## While apply_external() runs: view signals fire, nothing is journaled or marked dirty.
 var _external: bool = false
+## While TableHistory puts a step back: the values are all given, so nothing reacts to them (no expiry, no reveal).
+var restoring: bool = false
 
 
 ## Where each creature stood when the fight started (id -> cell), for reset_combat().
@@ -842,6 +844,96 @@ func make_pathfinder(id: String, rule: TabletopPathfinder.DiagonalRule = Tableto
 	return pf
 
 
+## TableHistory's writes come between these: one batch, nothing reacts.
+func begin_restore() -> void:
+	restoring = true
+	_begin()
+
+
+func end_restore() -> void:
+	_end()
+	restoring = false
+
+
+## [param fields] null takes the creature off the map; one that is not there is made from them; else they are written.
+func restore_creature(id: String, fields: Variant) -> void:
+	var c := get_creature(id)
+	if fields == null:
+		if c != null:
+			_remove_live(c)
+			_journal_remove(_j_c_added, _j_c_removed, _j_c_modified, id)
+			_j_combat = true
+			_emit_combat()
+			_emit_changed()
+	elif c != null:
+		c.apply_fields(fields)
+	else:
+		_add_live(CreatureState.from_dict(fields), true)
+		_journal_add(_j_c_added, _j_c_removed, _j_c_modified, id)
+		_j_combat = true
+		_emit_combat()
+		_emit_changed()
+
+
+## Like restore_creature().
+func restore_effect(id: String, fields: Variant) -> void:
+	var e := get_effect(id)
+	if fields == null:
+		if e != null:
+			effects.erase(e)
+			_journal_remove(_j_e_added, _j_e_removed, _j_e_modified, id)
+			effect_removed.emit(e)
+	elif e != null:
+		if e.apply_fields(fields).is_empty():
+			return
+		_journal_modify(_j_e_added, _j_e_modified, id)
+		effect_changed.emit(e)
+	else:
+		e = MapEffect.from_dict(fields)
+		effects.append(e)
+		_journal_add(_j_e_added, _j_e_removed, _j_e_modified, id)
+		effect_added.emit(e)
+	_emit_changed()
+
+
+## Cells -> on or off, for the walls and the cover.
+func restore_cells(wall_cells: Dictionary, hidden_cells: Dictionary) -> void:
+	for cell: Vector2i in wall_cells:
+		if bool(wall_cells[cell]) != walls.has(cell):
+			_set_wall_cell(cell, wall_cells[cell])
+	if not wall_cells.is_empty():
+		walls_changed.emit()
+		_emit_changed()
+	for cell: Vector2i in hidden_cells:
+		if hidden_cells[cell]:
+			hidden[cell] = true
+		else:
+			hidden.erase(cell)
+	if not hidden_cells.is_empty():
+		hidden_changed.emit()
+
+
+## The fight for TableHistory (restore_combat() takes it back).
+func combat_state() -> Dictionary:
+	var d := initiative.to_dict()
+	d["turn_taken"] = initiative.is_turn_taken()
+	d["starts"] = combat_start_positions.duplicate()
+	return d
+
+
+## [param out]: ids of the creatures that are not in the initiative.
+func restore_combat(state: Dictionary, out: Dictionary) -> void:
+	combat_start_positions = (state.get("starts", {}) as Dictionary).duplicate()
+	var members: Array[CreatureState] = []
+	for c in creatures:
+		if not out.has(c.id):
+			members.append(c)
+	if initiative.restore(members, state):
+		_j_combat = true
+		_emit_combat()
+		_emit_changed()
+
+
 func get_effect(id: String) -> MapEffect:
 	for e in effects:
 		if e.id == id:
@@ -1139,7 +1231,13 @@ func _sees(a: Vector2i, b: Vector2i) -> bool:
 	return true
 
 
-## Returns the PCs still waiting for a roll.
+## Who fights is seen: a hidden creature in the initiative is shown to the players. The DM can hide it again.
+func _show_fighter(c: CreatureState) -> void:
+	if not c.is_visible and not c.is_dead():
+		set_visible(c.id, true)
+
+
+## Returns the PCs still waiting for a roll. Hidden creatures in the initiative are shown.
 func start_combat() -> Array[CreatureState]:
 	_begin()
 	if not initiative.in_combat:
@@ -1229,6 +1327,8 @@ func set_in_initiative(id: String, on: bool) -> bool:
 		ok = initiative.add_combatant(c)
 		if ok:
 			log_event("initiative", "%s joins the initiative" % c.name, {"id": id})
+			if initiative.in_combat:
+				_show_fighter(c)
 	else:
 		ok = initiative.remove_combatant(c)
 		if ok:
@@ -1657,7 +1757,7 @@ func _on_order_changed() -> void:
 
 
 func _on_turn_changed(c: CreatureState, round_num: int) -> void:
-	if _mute > 0:
+	if _mute > 0 or restoring:
 		return
 	if c != null:
 		log_event("turn", "%s's turn (Round %d)" % [c.name, round_num], {"id": c.id, "round": round_num})
@@ -1667,10 +1767,13 @@ func _on_turn_changed(c: CreatureState, round_num: int) -> void:
 
 
 func _on_combat_state_changed(on: bool) -> void:
-	if _mute > 0:
+	if _mute > 0 or restoring:
 		return
 	_j_combat = true
 	log_event("combat", "Combat started!" if on else "Combat ended.", {})
+	if on:
+		for c in initiative.combatants.duplicate():
+			_show_fighter(c)
 
 
 func _on_initiative_changed(c: CreatureState, how: StringName, details: String) -> void:

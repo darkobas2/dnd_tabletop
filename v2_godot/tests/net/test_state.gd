@@ -150,6 +150,8 @@ func _test_initiative_and_turn() -> void:
 	var goblin2 := _by_name(enc, "Goblin 2")
 	enc.set_initiative(owl.id, 1)
 	enc.start_combat()   # rolls nothing else: every NPC has a value; Zoë (PC) stays un-rolled
+	check(goblin1.is_visible, "starting the fight shows the hidden Goblin 1")
+	enc.set_visible(goblin1.id, false)   # hidden again by the DM
 	var st := PlayerViewState.snapshot(enc, {}, false)
 	check(st["combat_started"] == true and st["round_number"] == 1, "combat started, round 1")
 	var order: Array = st["initiative_order"]

@@ -73,6 +73,7 @@ CampaignTemplate  TemplateCheck  TemplateBalance  TemplateInstaller  TemplatePre
 | `last_recovery_path` | `String` | emergency copy written by the last failed exit (`""` if none) |
 | `characters` | `CharacterSync` | the open encounter's player creatures linked to their characters (§17) |
 | `spells` | `SpellTracker` | spells at the open table: casts, Concentration, durations, emanations (§17.2); attached after `characters`, detached before it |
+| `history` | `TableHistory` | undo and redo of everything on the open table (§2a); attached last, detached first |
 | `APP_TITLE` | `const String` | the window and launcher title ("Interactive Tabletop"); `config/name` stays, it names the `user://` folder |
 
 Settings keys (`DEFAULT_SETTINGS`): `diagonal_rule` ("5-10-5" \| "5"), `corner_rule`
@@ -299,6 +300,25 @@ the template; an emanation leaves out its own creature), `out_of_bounds_creature
   when there were any (= needs saving). A pure re-ordering changes nothing (saves keep file order).
 - `set_geometry(geo)` — emits `geometry_changed`.
 
+### 2a. `TableHistory` (`res://src/core/table_history.gd`)
+
+Undo and redo of the open table. Nothing registers its changes: after `EncounterState.changed` / `hidden_changed` / `log_added`,
+`CharacterSync.edited` or `TurnEconomy.changed` the whole table is compared with its last image at the end of the frame, and
+what differs is one step (max 100), named by its first log line. The image holds creatures, areas, walls, cover, the fight, what
+turns spent, this turn's casts, the character links and the character files (`live_record()` without `rev`, `links` and time stamps).
+
+- `undo()` / `redo()` → `{ok, label, missed}`; `undo_to(id)`, `steps(n)`, `undo_label()`, `can_undo()`, signal `changed`. Only values
+  the step changed and the table still shows go back; the others stay and are named in `missed`.
+- `settle()` closes the step now and returns its id (phones and the AI DM do so around each action, and follow `step_undone` /
+  `step_redone`). `tag(name, closes)`: steps with the same tag right after each other are one (a cast, its area, its resolve).
+- `rebase()`: the table as it is now is the new start (another program's changes). `absorb()`: a character write's follow-ups belong to
+  the last step.
+- It writes through `EncounterState.begin_restore()` … `end_restore()`; while `restoring` is true SpellTracker, TurnEconomy and
+  HiddenAreas do not react. **New state on the table must be added to `_capture()` and `_apply()`**, and a new listener that
+  changes the table must check `restoring`. A creature that comes back is a new `CreatureState` with the same id.
+- Undone log lines carry `data.undone`; CampaignSummary and the AI DM skip them.
+- HUD: ↶ / ↷, Ctrl+Z, Ctrl+Shift+Z (Ctrl+Y), ⋯ "Undo back to…". Tests: `tests/test_history.gd`.
+
 ## 3. `CreatureState` (`class_name CreatureState extends RefCounted`)
 
 Fields (V1 keys, V1 key order in `to_dict()`): `id` (uuid4 str), `name`, `hp`, `hp_max` (≥1),
@@ -385,6 +405,7 @@ Sort: rolled first → initiative desc → modifier desc → PCs first → name 
 → previous order. Re-sorting never moves the turn (active tracked by id) once someone has acted; until
 the first `next_turn`/`prev_turn` of round 1 the turn follows the top of the order, so the players'
 rolls entered after Start begin the round on the highest initiative (`turn_changed` is emitted again).
+`EncounterState.start_combat()` also shows the hidden creatures that are in the initiative (so does joining a running fight).
 `start_combat() -> Array[CreatureState]` (rolls NPCs without initiative, round 1, first living
 creature active, returns PCs without initiative; no-op if empty/already in combat),
 `end_combat()` (values kept), `next_turn()/prev_turn() -> CreatureState` (null outside combat; skip

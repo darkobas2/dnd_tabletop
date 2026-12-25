@@ -34,6 +34,16 @@ var run_monsters := true
 var turn_ready: Callable = func() -> bool: return true
 ## Seconds a turn must stand before it is played (the DM may be stepping through the order).
 var turn_delay := 1.0
+## The table's undo (null in tests without one): its steps are followed, the brain hears what the DM took back.
+var history_steps: TableHistory = null:
+	set(h):
+		if history_steps != null:
+			history_steps.step_undone.disconnect(_on_step.bind(true))
+			history_steps.step_redone.disconnect(_on_step.bind(false))
+		history_steps = h
+		if h != null:
+			h.step_undone.connect(_on_step.bind(true))
+			h.step_redone.connect(_on_step.bind(false))
 ## Returns DmPrompt.build()'s campaign dictionary ({} = no campaign).
 var campaign_provider: Callable = func() -> Dictionary: return {}
 
@@ -47,6 +57,8 @@ var history: Array = []
 var _undo: Array[Dictionary] = []
 var _next_key := 1
 var _stop := false
+## What the DM took back while the brain was busy; told after its answer.
+var _undone_waiting := PackedStringArray()
 ## The brain used narrate in the answer being made (_think): its free text after that is a note for the DM.
 var _narrated := false
 ## Results from the phones that came while the brain was busy.
@@ -106,6 +118,9 @@ func _watch_turns(on: bool) -> void:
 
 
 func _on_turn_changed(c: CreatureState, round_num: int) -> void:
+	if tools.enc.restoring: # the DM went back to this turn: theirs to play or to hand over
+		_turn_told = _turn_key()
+		return
 	if c == null or _turn_told != "%d:%s" % [round_num, c.id]:
 		_turn_told = ""
 	_check_turn_soon()
@@ -162,18 +177,40 @@ func approve_all() -> void:
 
 
 func can_undo() -> bool:
-	return not _undo.is_empty()
+	return _undo.any(func(u: Dictionary) -> bool: return u["entry"]["status"] != "undone")
 
 
 ## Takes back the brain's last approved change of a creature or of the cover.
 func undo_last() -> void:
+	while not _undo.is_empty() and _undo.back()["entry"]["status"] == "undone":
+		_undo.pop_back()
 	if _undo.is_empty():
 		return
 	var u: Dictionary = _undo.pop_back()
+	if history_steps != null and int(u["step"]) > 0 and history_steps.last_id() == int(u["step"]):
+		_undo.append(u)
+		history_steps.undo() # _on_step does the rest
+		return
 	(u["undo"] as Callable).call()
-	(u["entry"] as Dictionary)["status"] = "undone"
-	history.append({"role": "user", "parts": [{"text": "(The DM undid: %s)" % (u["entry"] as Dictionary)["text"]}]})
+	_mark_undone(u["entry"], true)
+
+
+func _mark_undone(entry: Dictionary, undone: bool) -> void:
+	entry["status"] = "undone" if undone else "done"
+	var text := "(The DM %s: %s)" % ["undid" if undone else "did again", entry["text"]]
+	if busy: # never between the brain's action and its result
+		_undone_waiting.append(text)
+	else:
+		history.append({"role": "user", "parts": [{"text": text}]})
 	changed.emit()
+
+
+## The table's own undo or redo reached an action of the brain.
+func _on_step(id: int, undone: bool) -> void:
+	for i in range(_undo.size() - 1, -1, -1):
+		var u := _undo[i]
+		if int(u["step"]) == id and undone != (u["entry"]["status"] == "undone"):
+			_mark_undone(u["entry"], undone)
 
 
 func stop() -> void:
@@ -191,6 +228,7 @@ func clear() -> void:
 	if tools != null:
 		tools.awaiting.clear()
 	history.clear()
+	_undone_waiting.clear()
 	entries.clear()
 	_undo.clear()
 	changed.emit()
@@ -234,6 +272,9 @@ func _think() -> void:
 		if _stop:
 			break
 	busy = false
+	if not _undone_waiting.is_empty():
+		history.append({"role": "user", "parts": [{"text": "\n".join(_undone_waiting)}]})
+		_undone_waiting.clear()
 	changed.emit()
 	if _stop:
 		return
@@ -266,7 +307,10 @@ func _act(call: Dictionary) -> Dictionary:
 
 
 func _run(tool_name: String, args: Dictionary, entry: Dictionary) -> Dictionary:
+	if history_steps != null:
+		history_steps.settle()
 	var r := tools.run(tool_name, args)
+	var step := history_steps.settle() if history_steps != null else 0
 	if not entry.is_empty():
 		entry["status"] = "done" if r["ok"] else "failed"
 		if not r["ok"]:
@@ -275,7 +319,7 @@ func _run(tool_name: String, args: Dictionary, entry: Dictionary) -> Dictionary:
 		_say(str(args.get("text", "")))
 		_narrated = true
 	if r["ok"] and (r["undo"] as Callable).is_valid():
-		_undo.append({"undo": r["undo"], "entry": entry})
+		_undo.append({"undo": r["undo"], "entry": entry, "step": step})
 	changed.emit()
 	return r["result"]
 

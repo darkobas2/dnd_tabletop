@@ -51,9 +51,12 @@ func on_cast_done(r: Dictionary) -> void:
 	var info: Dictionary = r.get("info", {})
 	var e: MapEffect = r.get("effect")
 	var who := str(info.get("caster_name", ""))
+	# Placing the area, choosing who it lands on and resolving it belong to the cast: one undo.
+	Session.history.tag(TableHistory.cast_tag(info))
 	if bool(r.get("buff", false)) and Session.encounter != null:
 		var d := BuffTargetsDialog.new()
 		if d.open_for(Session.encounter, str(info.get("id", "")), info):
+			d.confirmed.connect(func() -> void: Session.history.tag(TableHistory.cast_tag(info), true))
 			hud.show_dialog(d)
 			return
 		d.queue_free()
@@ -94,6 +97,7 @@ func open_resolve(effect_id: String) -> ResolveSpellDialog:
 	d.message.connect(hud.show_toast)
 	d.resolved.connect(func(summary: String) -> void:
 		typed_bonuses = d.typed_bonuses()
+		Session.history.tag(TableHistory.cast_tag(d.info), true)
 		hud.show_toast(summary, &"success"))
 	hud.show_dialog(d)
 	return d

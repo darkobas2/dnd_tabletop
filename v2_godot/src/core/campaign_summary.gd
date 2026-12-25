@@ -28,6 +28,8 @@ static func build(entries: Array, creatures: Array, since: float = 0.0) -> Dicti
 			continue
 		var entry: Dictionary = e
 		var data: Dictionary = entry["data"] if typeof(entry.get("data")) == TYPE_DICTIONARY else {}
+		if Coerce.to_bool(data.get(TableHistory.UNDONE), false):
+			continue
 		var id := Coerce.to_str(data.get("id"), "")
 		if Coerce.to_str(entry.get("type"), "") == "summon" and id != "":
 			summons[id] = true

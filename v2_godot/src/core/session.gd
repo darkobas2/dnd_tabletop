@@ -81,6 +81,8 @@ var spells: SpellTracker = SpellTracker.new()
 var turns: TurnEconomy = TurnEconomy.new()
 ## The DM's cover over the open map (what the players have not discovered).
 var hidden_areas: HiddenAreas = HiddenAreas.new()
+## Undo and redo of everything on the open table.
+var history: TableHistory = TableHistory.new()
 
 ## Recovery copies written for the open encounter (removed once a save succeeds).
 var _recovery_paths: PackedStringArray = []
@@ -99,6 +101,8 @@ var _retry_delay: float = 0.0
 var _launch_rows: Dictionary = {}
 ## Token files of the party rows it was started with (a PC removed on the table is unticked there).
 var _launch_party: Dictionary = {}
+## Creature id -> [adventure config section, file, key, value before] its removal changed (undone with the removal).
+var _lowered: Dictionary = {}
 
 
 func _ready() -> void:
@@ -240,6 +244,7 @@ func _start(p_map_path: String, dims: Vector2i, roster_rows: Array, party_rows: 
 		for r in party_rows:
 			_launch_party[Coerce.to_str(r.get("token_path", r.get("path")), "").get_file()] = true
 		enc.creature_removed.connect(_lower_launch_row)
+		enc.creature_added.connect(_raise_launch_row)
 	_dirty = false
 	_fail_streak = 0
 	_retry_delay = 0.0
@@ -257,7 +262,9 @@ func _start(p_map_path: String, dims: Vector2i, roster_rows: Array, party_rows: 
 	if enc.load_error != "":
 		last_error = enc.load_error
 		load_failed.emit(enc.load_error)
+	history.attach(enc, characters, spells, turns)
 	encounter_started.emit(enc)
+	history.rebase()
 	if roster_changed:
 		_mark_dirty()
 	return OK if enc.load_error == "" else ERR_FILE_CORRUPT
@@ -427,7 +434,7 @@ func flush_save() -> Error:
 		_save_timer.stop()
 	if _max_timer != null:
 		_max_timer.stop()
-	characters.flush()
+	_flush_characters()
 	if encounter == null or not _dirty:
 		return OK
 	var err := ConfigManager.save_encounter(encounter)
@@ -466,10 +473,12 @@ func get_fail_streak() -> int:
 func check_external_now() -> Dictionary:
 	if encounter == null:
 		return {}
+	history.settle()
 	var res := ConfigManager.check_external(encounter)
 	if _merged_anything(res):
+		history.rebase()
 		external_change_merged.emit(res)
-	characters.flush()
+	_flush_characters()
 	return res
 
 
@@ -716,6 +725,7 @@ func _release_encounter() -> void:
 
 func _close_encounter() -> void:
 	_cancel_detection()
+	history.detach()
 	spells.detach()
 	turns.detach()
 	hidden_areas.detach()
@@ -726,6 +736,8 @@ func _close_encounter() -> void:
 		encounter.changed.disconnect(_on_encounter_changed)
 	if encounter != null and encounter.creature_removed.is_connected(_lower_launch_row):
 		encounter.creature_removed.disconnect(_lower_launch_row)
+		encounter.creature_added.disconnect(_raise_launch_row)
+	_lowered.clear()
 	_launch_rows.clear()
 	_launch_party.clear()
 	encounter = null
@@ -761,8 +773,18 @@ func _poll_external() -> void:
 		return
 	var res := ConfigManager.check_external(encounter, 3)
 	if _merged_anything(res):
+		history.rebase()
 		external_change_merged.emit(res)
-	characters.flush() # another program's HP changes of a character
+	_flush_characters() # another program's HP changes of a character
+
+
+## The characters' files catch up with the table: no step of their own.
+func _flush_characters() -> void:
+	if not characters.has_pending_writes():
+		return
+	history.settle()
+	characters.flush()
+	history.absorb()
 
 
 func _on_scene_changed() -> void:
@@ -791,7 +813,7 @@ static func _merged_anything(counts: Dictionary) -> bool:
 func _lower_launch_row(c: CreatureState) -> void:
 	var file := c.token_path.get_file()
 	if encounter != null and _launch_party.has(file):
-		_untick_party_row(file)
+		_untick_party_row(file, c.id)
 	if encounter == null or not _launch_rows.has(file):
 		return
 	var tokens: Variant = ConfigManager.load_adventure(adventure_dir).get("tokens")
@@ -803,6 +825,7 @@ func _lower_launch_row(c: CreatureState) -> void:
 			left += 1
 	var entry: Dictionary = tokens[file]
 	if Coerce.to_int(entry.get("count"), 1) > left:
+		_lowered[c.id] = ["tokens", file, "count", entry.get("count", 1)]
 		entry["count"] = left
 		if ConfigManager.update_adventure(adventure_dir, {"tokens": tokens}) != OK:
 			push_warning("Launcher row %s not lowered: %s" % [file, ConfigManager.last_error])
@@ -825,7 +848,7 @@ static func _category_of(path: String) -> String:
 
 ## The last creature of a party row removed on the table: the row is unticked (enabled false) so the next launch does
 ## not bring the character back; ticking it in the launcher does.
-func _untick_party_row(file: String) -> void:
+func _untick_party_row(file: String, creature_id: String) -> void:
 	for o in encounter.creatures:
 		if o.token_path.get_file() == file:
 			return
@@ -835,6 +858,21 @@ func _untick_party_row(file: String) -> void:
 	var entry: Dictionary = sprites[file]
 	if not Coerce.to_bool(entry.get("enabled"), true):
 		return
+	_lowered[creature_id] = ["player_sprites", file, "enabled", true]
 	entry["enabled"] = false
 	if ConfigManager.update_adventure(adventure_dir, {"player_sprites": sprites}) != OK:
 		push_warning("Party row %s not unticked: %s" % [file, ConfigManager.last_error])
+
+
+## The creature is back (the removal undone): so is what its launcher row said.
+func _raise_launch_row(c: CreatureState) -> void:
+	if not _lowered.has(c.id):
+		return
+	var was: Array = _lowered[c.id]
+	_lowered.erase(c.id)
+	var rows: Variant = ConfigManager.load_adventure(adventure_dir).get(was[0])
+	if typeof(rows) != TYPE_DICTIONARY or typeof((rows as Dictionary).get(was[1])) != TYPE_DICTIONARY:
+		return
+	rows[was[1]][was[2]] = was[3]
+	if ConfigManager.update_adventure(adventure_dir, {was[0]: rows}) != OK:
+		push_warning("Launcher row %s not put back: %s" % [was[1], ConfigManager.last_error])

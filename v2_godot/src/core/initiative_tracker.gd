@@ -235,6 +235,29 @@ func from_dict(d: Dictionary) -> void:
 		active_id = first.id if first != null else ""
 
 
+func is_turn_taken() -> bool:
+	return _turn_taken
+
+
+## TableHistory: [param members] fight, in the turn [param d] says (to_dict() + turn_taken). False when all of it
+## already was so.
+func restore(members: Array[CreatureState], d: Dictionary) -> bool:
+	var before := [combatants.duplicate(), to_dict(), _turn_taken]
+	combatants.assign(members)
+	_sort()
+	from_dict(d)
+	_turn_taken = bool(d.get("turn_taken", true))
+	var now := to_dict()
+	if before == [combatants, now, _turn_taken]:
+		return false
+	order_changed.emit()
+	if before[1]["in_combat"] != in_combat:
+		combat_state_changed.emit(in_combat)
+	if before[1] != now:
+		turn_changed.emit(get_active(), round_number)
+	return true
+
+
 func _roll_one(c: CreatureState) -> DiceRoller.RollResult:
 	var res := DiceRoller.roll_d20(c.initiative_modifier, rng, c.name)
 	c.set_initiative(float(res.total))

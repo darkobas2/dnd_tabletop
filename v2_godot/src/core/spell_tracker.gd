@@ -202,6 +202,24 @@ func turn_warnings(creature_id: String, spell: Dictionary, option: Dictionary, d
 	return out
 
 
+## The spells cast this turn and the last round seen, for TableHistory.
+func turn_casts() -> Dictionary:
+	return _turn_casts.duplicate(true)
+
+
+func last_round() -> int:
+	return _last_round
+
+
+func restore(casts: Dictionary, p_last_round: int) -> void:
+	_turn_casts = casts
+	_last_round = p_last_round
+	_concentrating.clear()
+	for c in encounter.creatures:
+		if c.has_condition(CONDITION):
+			_concentrating[c.id] = true
+
+
 func _turn_key() -> String:
 	var active := encounter.initiative.get_active()
 	return "%d:%s" % [encounter.initiative.round_number, active.id if active != null else ""]
@@ -381,6 +399,8 @@ func _on_check(c: CreatureState, dc: int, damage: int) -> void:
 
 
 func _on_creature_changed(c: CreatureState, what: StringName) -> void:
+	if encounter.restoring:
+		return
 	match what:
 		&"conditions":
 			var has := c.has_condition(CONDITION)
@@ -395,6 +415,8 @@ func _on_creature_changed(c: CreatureState, what: StringName) -> void:
 
 func _on_creature_removed(c: CreatureState) -> void:
 	_concentrating.erase(c.id)
+	if encounter.restoring:
+		return
 	SpellSummons.dismiss(encounter, c.id)
 	for e: MapEffect in encounter.effects.duplicate():
 		var s := e.spell()
@@ -436,7 +458,7 @@ func _follow(c: CreatureState) -> void:
 ## Durations end at the start of the caster's turn of the last round (or that round's first turn when the caster is out
 ## of the fight).
 func _on_turn(active: CreatureState, round_num: int) -> void:
-	if encounter == null or round_num <= 0:
+	if encounter == null or round_num <= 0 or encounter.restoring:
 		return
 	_last_round = round_num
 	for e: MapEffect in encounter.effects.duplicate():
@@ -469,7 +491,7 @@ func _on_turn(active: CreatureState, round_num: int) -> void:
 
 ## Spells cast out of combat count their rounds from the fight's first round; when it ends, what is left is kept.
 func _on_combat_state(on: bool) -> void:
-	if encounter == null:
+	if encounter == null or encounter.restoring:
 		return
 	_turn_casts.clear()
 	for e: MapEffect in encounter.effects.duplicate():

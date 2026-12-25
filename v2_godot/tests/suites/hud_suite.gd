@@ -65,6 +65,7 @@ func run(p_t) -> void:
 	_test_theme()
 	_test_layout_and_focus()
 	_test_top_bar_overflow()
+	await _test_undo()
 	_test_signals()
 	_test_controller_methods()
 	_test_view_mode()
@@ -293,6 +294,39 @@ func _test_top_bar_overflow() -> void:
 	_expect(hud.toggle_requested, func() -> void: m.id_pressed.emit(m.get_item_id(fs_idx)), [&"fullscreen"], "⋯ ▸ Fullscreen")
 	bar._fit()
 	t.check(bar.overflowed_ids().is_empty(), "back at the real width everything is visible again")
+
+
+func _test_undo() -> void:
+	t.section("undo and redo")
+	var bar := hud.top_bar
+	var c: CreatureState = enc.creatures[0]
+	S.history.rebase()
+	S.history.clear()
+	t.check((bar.buttons[&"undo"] as Button).disabled and (bar.buttons[&"redo"] as Button).disabled, "nothing to undo or redo")
+	var hp := c.hp
+	enc.set_hp(c.id, hp - 1)
+	await _frames(2)
+	var undo: Button = bar.buttons[&"undo"]
+	t.check(not undo.disabled and undo.tooltip_text.contains(c.name + " HP set to"), "↶ names the step: %s" % undo.tooltip_text)
+	undo.pressed.emit()
+	t.check(c.hp == hp and undo.disabled and not (bar.buttons[&"redo"] as Button).disabled, "↶ takes it back, ↷ is offered")
+	for keys: Array in [[true, hp - 1, "Ctrl+Shift+Z does it again"], [false, hp, "Ctrl+Z takes it back"]]:
+		var k := InputEventKey.new()
+		k.keycode = KEY_Z
+		k.pressed = true
+		k.ctrl_pressed = true
+		k.shift_pressed = keys[0]
+		t.root.push_input(k)
+		await _frames(1)
+		t.check_eq(c.hp, keys[1], keys[2])
+	enc.set_hp(c.id, hp - 1)
+	S.history.settle()
+	enc.set_hp(c.id, hp - 2)
+	S.history.settle()
+	var rows: Array = hud._undo_steps()
+	t.check(rows.size() == 2 and str(rows[0][0]).contains(str(hp - 2)), "⋯ lists the last steps, newest first")
+	(rows[1][2] as Callable).call()
+	t.check_eq(c.hp, hp, "picking one goes back to before it")
 
 
 func _record(a0: Variant = null, a1: Variant = null) -> void:

@@ -43,6 +43,7 @@ func _init(p_hud: TabletopHUD) -> void:
 	agent.tools = make_tools(Session.encounter)
 	_wire_next(agent.tools)
 	_wire_voice(agent.tools)
+	agent.history_steps = Session.history
 	agent.campaign_provider = campaign
 	agent.run_monsters = bool(Session.get_setting(SETTING_MONSTERS, true))
 	agent.turn_ready = func() -> bool:

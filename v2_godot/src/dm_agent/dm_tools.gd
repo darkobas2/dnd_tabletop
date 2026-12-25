@@ -423,7 +423,8 @@ func party() -> Array:
 
 
 func recent_log(count: int) -> Array:
-	var all := enc.log.get_entries()
+	var all := enc.log.get_entries().filter(func(e: Dictionary) -> bool:
+		return not bool((e["data"] as Dictionary).get(TableHistory.UNDONE, false)))
 	var out := []
 	for e in all.slice(maxi(0, all.size() - count)):
 		out.append("%s: %s" % [e.get("type", ""), e.get("text", "")])
