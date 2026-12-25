@@ -25,12 +25,15 @@ var undo_btn: Button
 var stop_btn: Button
 var talk_btn: Button
 var speak_check: CheckBox
+var monsters_check: CheckBox
 ## Push-to-talk pressed: true = start listening, false = stop and send (the HUD records and transcribes).
 var talk_toggled: Callable = func(_on: bool) -> void: pass
 ## While listening: the status line ("Listening… 3 s ▮▮▮▯▯").
 var listen_level: Callable = func() -> String: return ""
 ## The 🔊 switch (the HUD speaks the narration while it is on).
 var speak_toggled: Callable = func(_on: bool) -> void: pass
+## The "run the monsters" switch (the HUD saves it).
+var monsters_toggled: Callable = func(_on: bool) -> void: pass
 ## Called with the language the DM picked (the HUD saves it).
 var language_changed: Callable = func(_lang: String) -> void: pass
 
@@ -78,6 +81,17 @@ func _init(p_agent: DmAgent) -> void:
 	speak_check.tooltip_text = "Read the AI DM's narration aloud on this computer's speakers"
 	speak_check.toggled.connect(func(on: bool) -> void: speak_toggled.call(on))
 	opts.add_child(speak_check)
+	monsters_check = CheckBox.new()
+	monsters_check.focus_mode = Control.FOCUS_NONE
+	monsters_check.text = "Play the monsters' turns"
+	monsters_check.tooltip_text = "When a monster's turn comes up the AI DM plays it by itself (while this panel is open). " \
+		+ "Its moves and attacks still wait for your ✓."
+	monsters_check.button_pressed = agent.run_monsters
+	monsters_check.toggled.connect(func(on: bool) -> void:
+		agent.run_monsters = on
+		monsters_toggled.call(on)
+		agent.check_turn())
+	v.add_child(monsters_check)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

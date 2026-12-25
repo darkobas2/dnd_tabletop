@@ -46,10 +46,12 @@ func _run() -> void:
 	OS.unset_environment(GeminiHttp.ENV_KEY)
 	_test_tools()
 	_test_prompt()
+	_test_story()
 	_test_parse()
 	await _test_no_key()
 	await _test_agent()
 	await _test_rolls()
+	await _test_turns()
 	_test_rules()
 	await _test_voice()
 	await _test_voice_stream()
@@ -303,7 +305,8 @@ func _test_prompt() -> void:
 		"encounter": {"title": "Night Terror", "read_aloud": [{"title": "Temple", "text": "Vines cover the steps."}],
 			"notes": "The werewolf is Mavren.", "milestone": "Reach the temple"}}
 	var p := DmPrompt.build("sl", campaign, {"creatures": []})
-	check(p.contains("co-DM") and p.contains("Never act, roll or decide for a player character"), "the instructions")
+	check(p.contains("You are the Dungeon Master") and p.contains("Never act, roll or decide for a player character")
+		and p.contains("# Steering towards the goal") and p.contains("Let the players try anything"), "the instructions")
 	check(p.contains("Speak Slovenian"), "the table's language")
 	check(p.contains("## Read-aloud 0: Temple\nVines cover the steps.") and p.contains("## DM notes (secret)\nThe werewolf is Mavren."), "read-aloud texts, notes marked secret")
 	check(p.contains("Goal (milestone): Reach the temple") and p.contains("# The table now\n{\"creatures\":[]}"), "the goal and the table")
@@ -329,6 +332,61 @@ func _test_prompt() -> void:
 	write_text(DmPrompt.own_path(), "You are a grumpy dwarf DM.")
 	check(DmPrompt.build("en", {}, {}).begins_with("You are a grumpy dwarf DM."), "the DM's own instructions win")
 	ConfigManager.base_dir_override = ""
+
+
+func _test_story() -> void:
+	section("the adventure, the goal, the party, the notebook")
+	var scan := {"chapters": [{"encounters": [
+		{"id": "a", "title": "Town", "data": {"notes": "Marisol lost Teo."}},
+		{"id": "b", "title": "Stair", "data": {"notes": "Jaguars.", "quests": [{"id": "q1"}]}},
+		{"id": "c", "title": "Heart", "data": {"notes": {"Secrets": "The Regent wakes."}, "milestone": "Level 6"}}]}]}
+	var progress := {"encounters": {"a": {"status": "cleared", "summary": "They took the job."}, "b": {"status": "in_progress"}},
+		"quests": [{"id": "q1", "title": "Bring Teo Home", "status": "open", "notes": "He is below.\n\nReward: jade"},
+			{"id": "q2", "title": "Rubbings", "status": "open", "notes": "For Anselm."}, {"id": "q3", "title": "Old", "status": "done"}],
+		"sessions": [{"n": 1, "recap": "A wet start.", "timeline": [{"kind": "note", "text": "Rue stole a boat."}, {"kind": "encounter", "text": "Stair begins"}]}]}
+	var ad := DmStory.adventure(scan, "b", progress)
+	check(ad.contains("## Town (done)\nMarisol lost Teo.") and ad.contains("## Stair (the party is here now)") and not ad.contains("Jaguars.")
+		and ad.contains("## Heart (not played yet)\nSecrets: The Regent wakes."), "every encounter with its status and notes; the open one's stay in its section")
+	check(ad.contains("Open quest: Rubbings") and not ad.contains("Open quest: Old"), "the open quests")
+	var g := DmStory.goal(scan, "b", "Heart", progress)
+	check(g.contains("to \"Heart\"") and g.contains("Quest: Bring Teo Home. He is below.") and not g.contains("Rubbings")
+		and g.contains("Milestone ahead, at \"Heart\": Level 6"), "the goal: next, this encounter's quest, the milestone ahead")
+	check(DmStory.goal(scan, "c", "", progress).contains("last encounter"), "the last encounter ends the story")
+	check(DmStory.goal(scan, "nowhere", "", progress) == "", "no encounter: no goal")
+	var sf := DmStory.so_far(scan, progress, PackedStringArray(["Olga hates Harl."]))
+	check(sf.contains("Town: They took the job.") and sf.contains("Session 1: A wet start.") and sf.contains("Rue stole a boat.")
+		and not sf.contains("Stair begins") and sf.contains("- Olga hates Harl."), "summaries, recap, notes, the notebook")
+	check(DmStory.so_far({}, {}, PackedStringArray()) == "", "nothing yet: no section")
+
+	var dir := sandbox_abs("notebook")
+	DirAccess.make_dir_recursive_absolute(dir)
+	write_text(dir.path_join(DmStory.NOTEBOOK), "# The AI DM's notebook\n- One\n\n- Two\n")
+	check_eq(DmStory.notebook(dir), PackedStringArray(["One", "Two"]), "the notebook's lines, also after the DM edited it")
+	check(DmStory.notebook(sandbox_abs("nope")).is_empty() and not DmStory.remember("", "x"), "no campaign, no notebook")
+
+	var rue := DmStory.character({"id": "c_1", "name": "Rue", "ruleset": "srd-5.2.1", "species": {"id": "gnome", "lineage": "rock-gnome"},
+		"background": {"id": "acolyte"}, "classes": [{"id": "bard", "subclass": "college-of-lore", "level": 3}],
+		"abilities": {"base": {"STR": 8, "DEX": 14, "CON": 13, "INT": 14, "WIS": 10, "CHA": 16}, "increases": []},
+		"proficiencies": {"skills": ["history"], "expertise": ["history"]}, "backstory": "Anselm taught her.",
+		"spells": {"bard": {"cantrips": ["vicious-mockery"], "known": ["shatter"]}}, "state": {"slots_used": [1]}, "equipment": "Lute"})
+	check(rue["who"] == "Rock Gnome Bard 3 (College Of Lore), background Acolyte" and str(rue["skills"]).contains("History +6")
+		and rue["backstory"] == "Anselm taught her.", "who a character is: %s" % [rue])
+	check(str(rue["spells"]).begins_with("Vicious Mockery, Shatter") and str(rue["slots"]).begins_with("level 1: 3 of 4, level 2: 2 of 2") and rue["gear"] == "Lute",
+		"her spells, slots left and gear")
+	check(DmStory.character({}).is_empty(), "no record: nothing")
+	var p := DmPrompt.build("en", {"title": "X", "adventure": ad, "so_far": sf, "goal": g}, {}, [rue])
+	check(p.find("# The adventure") < p.find("# The story so far") and p.find("# The story so far") < p.find("## Rue")
+		and p.find("## Rue") < p.find("# The goal now\n") and p.find("# The goal now\n") < p.find("# The table now"), "all in the prompt, the goal just before the table")
+
+	var t := DmTools.new(_encounter())
+	var kept := []
+	check(DmTools.is_safe("remember") and not t.run("remember", {"text": "x"})["ok"], "remember: no approval; an error without a campaign")
+	t.remember_note = func(l: String) -> bool:
+		kept.append(l)
+		return true
+	check(t.run("remember", {"text": "Olga\nowes Rue."})["ok"] and kept == ["Olga owes Rue."] and not t.run("remember", {"text": " "})["ok"], "one line each")
+	t.character_info = func(c: CreatureState) -> Dictionary: return {"name": c.name}
+	check_eq(t.party(), [{"name": "Mira"}], "the party: players' characters only")
 
 
 func _test_parse() -> void:
@@ -474,6 +532,70 @@ func _test_rolls() -> void:
 	check(str(last.back()["parts"][0]["text"]).contains("Mira: Perception 15 vs DC 13: success"), "the phone's result goes to the brain by itself")
 	check(agent.entries.any(func(e: Dictionary) -> bool: return e["kind"] == &"roll"), "and shows in the panel")
 	agent.queue_free()
+
+
+## A monster's turn is played without the DM asking, once, and only when it may be.
+func _test_turns() -> void:
+	section("monsters' turns")
+	var enc := _encounter()
+	var ini := enc.initiative
+	var brain := FakeBrain.new()
+	var agent := DmAgent.new()
+	root.add_child(agent)
+	agent.brain = brain
+	agent.turn_delay = 0.0
+	agent.tools = DmTools.new(enc)
+	var told := func() -> int: return agent.history.filter(func(h: Dictionary) -> bool:
+		return str((h["parts"][0] as Dictionary).get("text", "")).begins_with("(It is now")).size()
+	for id: String in ["mira", "gob", "boss"]:
+		ini.add_combatant(enc.get_creature(id))
+	ini.set_initiative(enc.get_creature("gob"), 20)
+	ini.set_initiative(enc.get_creature("boss"), 15)
+	enc.initiative.start_combat()
+	await _frames(5)
+	check_eq(told.call(), 0, "the goblin is first, but Mira has no initiative yet: it waits")
+	brain.steps = [{"text": "Čaka."}]
+	ini.set_initiative(enc.get_creature("mira"), 10)
+	await _until(func() -> bool: return brain.steps.is_empty() and not agent.busy)
+	await _frames(5)
+	check_eq(told.call(), 1, "all rolled: the goblin's turn goes to the brain, once")
+	check(str(agent.history[0]["parts"][0]["text"]).contains("Goblin's turn (id gob), round 1"), "it says whose turn it is")
+
+	brain.steps = [{"calls": [{"name": "next_turn", "args": {}}]}, {"text": "Konec."}]
+	agent.send("Goblin konča.")
+	await _until(func() -> bool: return not agent.pending.is_empty())
+	agent.approve(int(agent.pending[0]["key"]))
+	await _until(func() -> bool: return told.call() == 2 and not agent.busy)
+	check_eq(ini.active_id, "boss", "the brain ended the goblin's turn")
+	check_eq(told.call(), 2, "and stopped there: the next monster's turn follows by itself")
+
+	ini.next_turn()
+	await _frames(5)
+	check_eq(told.call(), 2, "a player's turn waits for the player")
+	agent.run_monsters = false
+	ini.next_turn()
+	await _frames(5)
+	check_eq(told.call(), 2, "switched off: the monster waits for the DM")
+	agent.run_monsters = true
+	agent.turn_ready = func() -> bool: return false
+	await agent.check_turn()
+	check_eq(told.call(), 2, "not while the table is not ready (panel closed, microphone on)")
+	agent.turn_ready = func() -> bool: return true
+	await agent.check_turn()
+	check_eq(told.call(), 3, "it catches up afterwards")
+	ini.next_turn()
+	agent.stop()
+	await _frames(5)
+	check_eq(told.call(), 3, "a stopped turn is the DM's")
+	ini.end_combat()
+	await _frames(5)
+	check_eq(told.call(), 3, "nothing after the fight")
+	agent.queue_free()
+
+
+func _frames(n: int) -> void:
+	for _i in n:
+		await process_frame
 
 
 func _test_rules() -> void:

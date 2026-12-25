@@ -8,6 +8,7 @@ const SETTING_LANGUAGE := "dm_agent_language"
 const SETTING_MODEL := "dm_agent_model"
 const SETTING_SPEAK := "dm_agent_speak"
 const SETTING_VOICE := "dm_agent_voice"
+const SETTING_MONSTERS := "dm_agent_monsters"
 
 var hud: TabletopHUD
 var agent: DmAgent
@@ -17,6 +18,8 @@ var audio: DmAudio
 var voice: DmVoice
 var _to_speak: PackedStringArray = []
 var _speaking := false
+## The microphone is on or its words are being written down: a monster's turn waits, or the words would be lost.
+var _hearing := false
 ## The DM approved go_to_next_encounter: the table leaves once the agent's answer is done and spoken.
 var _leaving := false
 ## How long the table waits for the answer and its speech before it leaves anyway.
@@ -41,6 +44,9 @@ func _init(p_hud: TabletopHUD) -> void:
 	_wire_next(agent.tools)
 	_wire_voice(agent.tools)
 	agent.campaign_provider = campaign
+	agent.run_monsters = bool(Session.get_setting(SETTING_MONSTERS, true))
+	agent.turn_ready = func() -> bool:
+		return panel != null and panel.visible and not _hearing and not _leaving and DmBrainGemini.available() == ""
 	panel = DmAgentPanel.new(agent)
 	panel.visible = false
 	panel.set_language(str(Session.get_setting(SETTING_LANGUAGE, "en")))
@@ -61,6 +67,7 @@ func _init(p_hud: TabletopHUD) -> void:
 		if not on:
 			_to_speak.clear()
 			audio.stop_speaking()
+	panel.monsters_toggled = func(on: bool) -> void: Session.set_setting(SETTING_MONSTERS, on)
 	panel.talk_toggled = _on_talk
 	panel.listen_level = func() -> String:
 		return "Listening… %d s  %s" % [int(audio.recording_seconds()), DmAgentPanel.meter(audio.level())]
@@ -89,6 +96,13 @@ func detach() -> void:
 
 ## 🎤: start listening, or stop and send what the table said.
 func _on_talk(start: bool) -> void:
+	_hearing = true
+	await _talk(start)
+	_hearing = audio.is_recording()
+	agent.check_turn()
+
+
+func _talk(start: bool) -> void:
 	if start:
 		_to_speak.clear()
 		audio.stop_speaking()
@@ -204,6 +218,7 @@ func set_open(on: bool) -> void:
 	layout()
 	if on:
 		panel.input.grab_focus.call_deferred()
+		agent.check_turn()
 
 
 func layout() -> void:
@@ -224,6 +239,10 @@ static func make_tools(enc: EncounterState) -> DmTools:
 			if Coerce.to_str(rec.get("player"), "").strip_edges() != "":
 				out["player"] = Coerce.to_str(rec.get("player"), "").strip_edges()
 		return out
+	t.character_info = func(c: CreatureState) -> Dictionary:
+		return DmStory.character(Session.characters.record(Session.characters.character_of(c.id)))
+	t.remember_note = func(line: String) -> bool:
+		return DmStory.remember(str(StoryPanel.context_for(Session.map_path, "").get("dir", "")), line)
 	t.ask_phone = func(c: CreatureState, spec: Dictionary) -> String:
 		var seat := _seat_of(c)
 		if seat == "":
@@ -372,6 +391,11 @@ static func campaign() -> Dictionary:
 		var place := _place()
 		if not place.is_empty() and not (place["next"] as Dictionary).is_empty():
 			out["next"] = str(place["next"]["title"])
+		if not place.is_empty():
+			var progress := CampaignTracker.progress(str(ctx["dir"]))
+			out["adventure"] = DmStory.adventure(place["scan"], str(place["id"]), progress)
+			out["goal"] = DmStory.goal(place["scan"], str(place["id"]), str(out.get("next", "")), progress)
+			out["so_far"] = DmStory.so_far(place["scan"], progress, DmStory.notebook(str(ctx["dir"])))
 	return out
 
 

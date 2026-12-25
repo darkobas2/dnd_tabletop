@@ -8,7 +8,7 @@ extends RefCounted
 ## Run at once: they only read.
 const READ := ["look_at_table", "read_log", "creature_details", "look_up_rule"]
 ## Run at once when the DM lets safe actions go ahead: they change nothing on the map.
-const SAFE := ["narrate", "roll_dice", "ask_roll", "monster_saves", "monster_checks", "whisper", "show_read_aloud"]
+const SAFE := ["narrate", "roll_dice", "ask_roll", "monster_saves", "monster_checks", "whisper", "show_read_aloud", "remember"]
 const LOG_MAX := 40
 const ABILITIES := {"str": "STR", "strength": "STR", "dex": "DEX", "dexterity": "DEX", "con": "CON", "constitution": "CON",
 	"int": "INT", "intelligence": "INT", "wis": "WIS", "wisdom": "WIS", "cha": "CHA", "charisma": "CHA"}
@@ -38,6 +38,10 @@ var next_title: Callable = func() -> String: return ""
 ## (summary) -> {ok, error}: ends this scene or encounter for now and opens the next one (the table goes back to the
 ## launcher, which runs it). Only after the DM's ✓.
 var next_encounter: Callable = func(_summary: String) -> Dictionary: return {"ok": false, "error": "Not in a campaign."}
+## (line) -> written into the campaign's notebook; false = no campaign to keep it in.
+var remember_note: Callable = func(_line: String) -> bool: return false
+## creature -> who the character is, for the prompt ({name, who, player, skills, languages, spells, slots, gear, backstory}; {} = unknown).
+var character_info: Callable = func(_c: CreatureState) -> Dictionary: return {}
 var rules: DmRules
 var _answers := PackedStringArray()
 
@@ -123,6 +127,9 @@ static func declarations() -> Array:
 			["creature_id", "amount"]),
 		_decl("whisper", "A private message to one player's phone (what only their character notices, a secret).",
 			{"creature_id": id_p, "text": _p("STRING", "The message")}, ["creature_id", "text"]),
+		_decl("remember", "Write one line into your notebook, which you see in every later answer and session: a promise, "
+			+ "an NPC you invented, what the party learned, a consequence to come. The players never see it.",
+			{"text": _p("STRING", "One short line, with names")}, ["text"]),
 		_decl("show_read_aloud", "Read one of the encounter's read-aloud texts to the table word for word: it is spoken "
 			+ "aloud in your voice and shown on the players' phones and the TV. Do not narrate the same text yourself.",
 			{"index": _p("INTEGER", "Its number in the campaign section, from 0")}, ["index"]),
@@ -194,6 +201,7 @@ func describe(tool_name: String, args: Dictionary) -> String:
 		"remove_effect": return "✕ Remove the area %s" % _effect_name(str(args.get("effect_id", "")))
 		"set_temp_hp": return "🛡 %d temporary HP for %s" % [int(args.get("amount", 0)), who]
 		"whisper": return "🤫 To %s: %s" % [who, args.get("text", "")]
+		"remember": return "📝 Notes: %s" % args.get("text", "")
 		"show_read_aloud": return "📖 Read out read-aloud text %d" % int(args.get("index", 0))
 		"look_up_rule": return "📖 Looks up %s" % args.get("query", "")
 		"look_at_table": return "👀 Looks at the table"
@@ -297,6 +305,11 @@ func run(tool_name: String, args: Dictionary) -> Dictionary:
 			if text == "":
 				return _err("Nothing to whisper.")
 			return _ok({"sent": true}) if whisper_phone.call(c, text) else _err("%s's player has no phone connected: tell the DM." % c.name)
+		"remember":
+			var line := " ".join(str(args.get("text", "")).split("\n", false)).strip_edges()
+			if line == "":
+				return _err("Nothing to remember.")
+			return _ok({"noted": true}) if remember_note.call(line) else _err("No campaign is open: it only stays in this conversation.")
 		"show_read_aloud":
 			var i := int(args.get("index", 0))
 			var text := str(read_aloud_text.call(i)).strip_edges()
@@ -396,6 +409,16 @@ func snapshot() -> Dictionary:
 		out["combat"] = {"round": ini.round_number, "turn": _name_of(ini.active_id),
 			"order": ini.combatants.map(func(c: CreatureState) -> String:
 				return "%s (%s)" % [c.name, str(int(c.initiative)) if c.initiative_rolled else "no roll"])}
+	return out
+
+
+## Who the player characters on the table are, for the prompt.
+func party() -> Array:
+	var out := []
+	for c in enc.creatures:
+		var d: Dictionary = character_info.call(c) if c.is_player else {}
+		if not d.is_empty():
+			out.append(d)
 	return out
 
 

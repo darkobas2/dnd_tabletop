@@ -3,7 +3,8 @@ extends RefCounted
 
 ## The AI DM's system prompt, rebuilt every turn: the instructions (BASE/_dm_agent/instructions.md when the DM wrote
 ## their own, else data/dm_agent/instructions.md), the table's language, the campaign's current encounter (title,
-## read-aloud texts, notes, its milestone) and the table now (DmTools.snapshot).
+## read-aloud texts, notes, its milestone), the whole adventure and the story so far (DmStory), who the characters are
+## and the table now (DmTools.snapshot).
 
 const DEFAULT_FILE := "res://data/dm_agent/instructions.md"
 const RULES_FILE := "res://data/dm_agent/core_rules.md"
@@ -31,8 +32,9 @@ static func core_rules() -> String:
 	return FileAccess.get_file_as_string(RULES_FILE).strip_edges() if FileAccess.file_exists(RULES_FILE) else ""
 
 
-## [param campaign]: {title, ruleset, encounter (encounter.json data), chapter, next (the next encounter's title)} or {}; [param table]: DmTools.snapshot().
-static func build(language: String, campaign: Dictionary, table: Dictionary) -> String:
+## [param campaign]: {title, ruleset, encounter (encounter.json data), chapter, next (the next encounter's title), adventure,
+## so_far, goal (DmStory)} or {}; [param table]: DmTools.snapshot(); [param party]: DmTools.party().
+static func build(language: String, campaign: Dictionary, table: Dictionary, party: Array = []) -> String:
 	var out := PackedStringArray([instructions()])
 	out.append("# The table's language\nSpeak %s." % LANGUAGES.get(language, language))
 	var rs := str(campaign.get("ruleset", RulesDB.DEFAULT_RULESET))
@@ -41,7 +43,24 @@ static func build(language: String, campaign: Dictionary, table: Dictionary) -> 
 	var c := campaign_section(campaign)
 	if c != "":
 		out.append(c)
+	for part: String in [str(campaign.get("adventure", "")), str(campaign.get("so_far", "")), party_section(party),
+			str(campaign.get("goal", ""))]:
+		if part != "":
+			out.append(part)
 	out.append("# The table now\n" + JSON.stringify(table))
+	return "\n\n".join(out)
+
+
+static func party_section(party: Array) -> String:
+	if party.is_empty():
+		return ""
+	var out := PackedStringArray(["# The party\nWho the characters are. Speak to it: their skills, their past, what they care about."])
+	for d: Dictionary in party:
+		var l := "## %s\n%s" % [d.get("name", "?"), d.get("who", "")]
+		for k: String in ["player", "skills", "languages", "spells", "slots", "gear", "backstory"]:
+			if str(d.get(k, "")) != "":
+				l += "\n%s: %s" % [{"player": "Played by", "skills": "Trained in", "slots": "Spell slots left"}.get(k, k.capitalize()), d[k]]
+		out.append(l)
 	return "\n\n".join(out)
 
 

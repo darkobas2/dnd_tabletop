@@ -11,6 +11,9 @@ signal said(text: String)
 
 const MAX_STEPS := 12
 const MAX_HISTORY := 60
+## Tools that play a creature's turn: after one of them the turn is not announced to the brain again.
+const TURN_TOOLS: Array[String] = ["move_creature", "monster_attack", "save_attack", "next_turn"]
+const TURN_TEXT := "(It is now %s's turn (id %s), round %d. Play this turn: act by its tactics, then end it with next_turn.)"
 
 ## Anything with chat(system, contents, tools) -> {ok, error, content, text, calls} (a coroutine) and cancel().
 var brain: Object
@@ -18,11 +21,19 @@ var tools := DmTools.new():
 	set(t):
 		if tools != null and tools.rolls_in.is_connected(_on_rolls_in):
 			tools.rolls_in.disconnect(_on_rolls_in)
+		_watch_turns(false)
 		tools = t
+		_turn_told = ""
 		if tools != null:
 			tools.rolls_in.connect(_on_rolls_in)
+		_watch_turns(true)
 var language := "en"
 var auto_safe := true
+## Creatures the players do not run take their turns without the DM asking (while [member turn_ready] says so).
+var run_monsters := true
+var turn_ready: Callable = func() -> bool: return true
+## Seconds a turn must stand before it is played (the DM may be stepping through the order).
+var turn_delay := 1.0
 ## Returns DmPrompt.build()'s campaign dictionary ({} = no campaign).
 var campaign_provider: Callable = func() -> Dictionary: return {}
 
@@ -40,6 +51,8 @@ var _stop := false
 var _narrated := false
 ## Results from the phones that came while the brain was busy.
 var _rolls_waiting := PackedStringArray()
+## The turn ("round:id") the brain was told about or has played.
+var _turn_told := ""
 signal _decided
 
 
@@ -80,6 +93,54 @@ func _send_rolls() -> void:
 	await _think()
 
 
+func _watch_turns(on: bool) -> void:
+	if tools == null or tools.enc == null:
+		return
+	var ini := tools.enc.initiative
+	for pair: Array in [[ini.turn_changed, _on_turn_changed], [ini.order_changed, _check_turn_soon]]:
+		var sig: Signal = pair[0]
+		if on and not sig.is_connected(pair[1]):
+			sig.connect(pair[1])
+		elif not on and sig.is_connected(pair[1]):
+			sig.disconnect(pair[1])
+
+
+func _on_turn_changed(c: CreatureState, round_num: int) -> void:
+	if c == null or _turn_told != "%d:%s" % [round_num, c.id]:
+		_turn_told = ""
+	_check_turn_soon()
+
+
+func _check_turn_soon() -> void:
+	if not is_inside_tree() or _turn_key() == "" or _turn_key() == _turn_told:
+		return
+	await get_tree().create_timer(turn_delay).timeout
+	await check_turn()
+
+
+## The turn of a creature the players do not run, "" on any other turn and until every player has an initiative.
+func _turn_key() -> String:
+	if tools == null or tools.enc == null:
+		return ""
+	var ini := tools.enc.initiative
+	var c := ini.get_active()
+	if c == null or c.is_player or c.is_dead() or not ini.get_pending_players().is_empty():
+		return ""
+	return "%d:%s" % [ini.round_number, c.id]
+
+
+## Has the brain play the monster whose turn it is, once per turn; a busy brain gets to it when it is done.
+func check_turn() -> void:
+	var key := _turn_key()
+	if key == "" or key == _turn_told or busy or not run_monsters or brain == null or not bool(turn_ready.call()):
+		return
+	_turn_told = key
+	var c := tools.enc.initiative.get_active()
+	_add(&"note", "%s's turn" % c.name)
+	history.append({"role": "user", "parts": [{"text": TURN_TEXT % [c.name, c.id, tools.enc.initiative.round_number]}]})
+	await _think()
+
+
 ## The brain sees the table again and continues (after the DM changed something themselves).
 func nudge() -> void:
 	if not busy:
@@ -117,6 +178,7 @@ func undo_last() -> void:
 
 func stop() -> void:
 	_stop = true
+	_turn_told = _turn_key() # a stopped turn is the DM's
 	if brain != null and brain.has_method("cancel"):
 		brain.call("cancel")
 	for p in pending.duplicate():
@@ -145,7 +207,8 @@ func _think() -> void:
 	_narrated = false
 	for _step in MAX_STEPS:
 		_trim_history()
-		var system := DmPrompt.build(language, campaign_provider.call(), tools.snapshot() if tools.enc != null else {})
+		var system := DmPrompt.build(language, campaign_provider.call(), tools.snapshot() if tools.enc != null else {},
+			tools.party() if tools.enc != null else [])
 		var r: Dictionary = await brain.call("chat", system, history, DmTools.declarations())
 		if _stop:
 			break
@@ -172,14 +235,20 @@ func _think() -> void:
 			break
 	busy = false
 	changed.emit()
-	if not _stop and not _rolls_waiting.is_empty():
+	if _stop:
+		return
+	if not _rolls_waiting.is_empty():
 		await _send_rolls()
+	else:
+		await check_turn()
 
 
 func _act(call: Dictionary) -> Dictionary:
 	var tool_name := str(call["name"])
 	var args: Dictionary = call["args"]
 	var line := tools.describe(tool_name, args) if tools.enc != null else tool_name
+	if tool_name in TURN_TOOLS:
+		_turn_told = _turn_key()
 	if DmTools.is_read(tool_name) or (auto_safe and DmTools.is_safe(tool_name)):
 		return _run(tool_name, args, _add(&"action", line, "done") if not DmTools.is_read(tool_name) else {})
 	var entry := _add(&"action", line, "pending")
